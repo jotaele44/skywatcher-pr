@@ -85,6 +85,34 @@
       }
     },
     {
+      "id": "pr-grid-v2-cell-profile-api",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Read-only, receipt-verified PR Grid V2 Cell_Profile access and immutable grid-identity exposure. It is an internal federation/spatial contract surface, not a separate operator GUI. Canonical cross-domain cell handoff remains TheHub; geometry remains Spiderweb-only.",
+      "backend": {
+        "files": [
+          "server/backend/grid_v2_api.py"
+        ],
+        "endpoints": [
+          "GET /identity/{level}",
+          "GET /profile/{level}/{cell_id}"
+        ],
+        "symbols": [
+          "server/backend/grid_v2_api.py:cell_profile",
+          "server/backend/grid_v2_api.py:grid_identity_response"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_pr_grid_v2_api.py"
+        ],
+        "contract": [
+          "tests/test_gui_parity.py"
+        ]
+      }
+    },
+    {
       "id": "airspace-intelligence-console",
       "classification": "analysis",
       "status": "active",
@@ -906,6 +934,26 @@
         ],
         "e2e": [
           "frontend/tests/gui-parity.spec.mjs"
+        ]
+      }
+    },
+    {
+      "id": "type-check-error-ceiling",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "CI quality gate: fails a build when mypy or tsc reports more errors than the committed ceiling in configs/quality_ceilings.json. It is developer tooling run by ci.yml, not an operator workflow, and produces no analysis output for the GUI.",
+      "analysis": {
+        "files": [
+          "scripts/check_error_ceiling.py"
+        ],
+        "symbols": [
+          "scripts/check_error_ceiling.py:main"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_check_error_ceiling.py"
         ]
       }
     }
