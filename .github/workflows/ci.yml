@@ -118,7 +118,7 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: "22"
           cache: npm
@@ -129,6 +129,10 @@ jobs:
         run: npm run test:console
       - name: Lint
         run: npm run lint
+      # Gating by ratchet: fails when tsc reports more errors than the ceiling in
+      # configs/quality_ceilings.json. Lower the ceiling when you fix errors.
+      - name: Typecheck (error ceiling)
+        run: python3 ../scripts/check_error_ceiling.py tsc -- npx tsc -p ./jsconfig.json
       - name: Tests
         run: npm run test
       - name: Build
@@ -140,7 +144,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Assert isolated checkout
         run: test ! -e "$GITHUB_WORKSPACE/../thehub-pr"
-      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
       - name: Lock file is up to date
         run: uv lock --check
 
@@ -158,9 +162,12 @@ jobs:
         run: |
           command -v uv >/dev/null 2>&1 || python -m pip install -q uv
           uv sync --extra dev
-          uv pip install ruff mypy
+          # mypy is pinned so the error count the ceiling measures cannot move
+          # with a new mypy release.
+          uv pip install ruff mypy==2.4.1
       - name: Ruff
         run: uv run ruff check .
-      - name: Mypy (report-only)
-        continue-on-error: true
-        run: uv run python -m mypy
+      # Gating by ratchet: fails when mypy reports more errors than the ceiling in
+      # configs/quality_ceilings.json. Lower the ceiling when you fix errors.
+      - name: Mypy (error ceiling)
+        run: python3 scripts/check_error_ceiling.py mypy -- uv run python -m mypy
