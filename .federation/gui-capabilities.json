@@ -978,6 +978,57 @@
           "tests/test_check_error_ceiling.py"
         ]
       }
+    },
+    {
+      "id": "desktop-first-run-setup",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Shared desktop setup and launch step, rendered from thehub-pr/federation-templates/desktop/setup.py. Every launcher (the .app, .command, .sh and .bat, and the app's first-run-setup.command) runs it before the desktop GUI exists: it creates a private .venv and installs the Python requirements, finds or downloads Node.js and builds the dashboard, starts the app, and redoes setup when the requirements change. It is setup infrastructure, not a GUI workflow, so it has no route of its own; its command line is the launchers' entry point, not an operator terminal workflow.",
+      "backend": {
+        "files": [
+          "desktop/setup.py"
+        ],
+        "symbols": [
+          "desktop/setup.py:Console",
+          "desktop/setup.py:PythonTooOld",
+          "desktop/setup.py:SetupError",
+          "desktop/setup.py:build_frontend",
+          "desktop/setup.py:build_parser",
+          "desktop/setup.py:candidate_node_dirs",
+          "desktop/setup.py:choose_language",
+          "desktop/setup.py:explain_failure",
+          "desktop/setup.py:fingerprint",
+          "desktop/setup.py:git_is_usable",
+          "desktop/setup.py:install_private_node",
+          "desktop/setup.py:interactive",
+          "desktop/setup.py:is_current",
+          "desktop/setup.py:launch_once",
+          "desktop/setup.py:load_preferences",
+          "desktop/setup.py:log_dir",
+          "desktop/setup.py:node_archive_name",
+          "desktop/setup.py:node_is_new_enough",
+          "desktop/setup.py:npm_command",
+          "desktop/setup.py:open_url",
+          "desktop/setup.py:peek_language",
+          "desktop/setup.py:prefs_path",
+          "desktop/setup.py:private_node_bin",
+          "desktop/setup.py:requirement_files",
+          "desktop/setup.py:reset",
+          "desktop/setup.py:resolve_npm",
+          "desktop/setup.py:run_hook",
+          "desktop/setup.py:run_setup",
+          "desktop/setup.py:setting",
+          "desktop/setup.py:setup_with_retries",
+          "desktop/setup.py:start_failed",
+          "desktop/setup.py:system_language",
+          "desktop/setup.py:t",
+          "desktop/setup.py:venv_is_usable",
+          "desktop/setup.py:wait_for_retry",
+          "desktop/setup.py:without_git",
+          "desktop/setup.py:write_marker"
+        ]
+      }
     }
   ],
   "exceptions": []

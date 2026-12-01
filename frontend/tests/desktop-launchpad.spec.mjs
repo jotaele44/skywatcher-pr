@@ -71,23 +71,16 @@ test("has no serious accessibility violation with every option active", async ({
   expect(blocking, JSON.stringify(blocking, null, 2)).toEqual([]);
 });
 
-test("in Guest, the only violation is the runtime's dimmed locked options", async ({ page }) => {
-  // Known defect in the pinned shared runtime, not in this repository: it dims
-  // an Operator-only option in Guest with `.option.locked { opacity: .55 }`,
-  // which takes its help text to about 2.4:1. Fixed in the hub's prii_desktop
-  // (thehub-pr#435); tighten this test to zero violations when the
-  // requirements-desktop.txt pin moves past that fix. Anything else fails it.
+test("has no serious accessibility violation in Guest", async ({ page }) => {
+  // prii-desktop before 0.4.0 dimmed a whole Operator-only option in Guest
+  // (`.option.locked { opacity: .55 }`), help text included, to about 2.4:1,
+  // so this test used to expect exactly that one color-contrast violation.
+  // 0.4.0, the pin in requirements-desktop.txt, dims only the locked control
+  // (`.option.locked :is(input, select)`), so Guest is held to zero, like Operator.
   await openLaunchPad(page);
   await page.getByRole("radio", { name: /Guest/ }).check();
   const blocking = await blockingViolations(page);
-  expect(blocking.map(({ id }) => id)).toEqual(["color-contrast"]);
-  const insideLockedOption = await Promise.all(
-    blocking[0].nodes.map(({ target }) =>
-      page.locator(target.join(" ")).evaluate((node) => Boolean(node.closest(".option.locked"))),
-    ),
-  );
-  expect(insideLockedOption.length).toBeGreaterThan(0);
-  expect(insideLockedOption.every(Boolean)).toBe(true);
+  expect(blocking, JSON.stringify(blocking, null, 2)).toEqual([]);
 });
 
 test("Guest opens on the chosen page, may search, and is refused writes", async ({ page, request }) => {
