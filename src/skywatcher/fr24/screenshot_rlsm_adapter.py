@@ -427,7 +427,10 @@ def extract_into_rlsm(
                  image_path.suffix.lower(), len(data), width, height, phash,
                  "ok", "pending", "present")
             )
-            screenshot_id = int(cursor.lastrowid)
+            new_screenshot_id = cursor.lastrowid
+            if new_screenshot_id is None:
+                raise RuntimeError("RLSM screenshots INSERT returned no rowid")
+            screenshot_id = new_screenshot_id
         else:
             screenshot_id = int(row["screenshot_id"])
             if phash and not row["phash"]:
@@ -468,6 +471,8 @@ def extract_into_rlsm(
                    VALUES ('ocr',datetime('now'),'in_progress',1,0,0)"""
             ).lastrowid
             conn.commit()
+            if run_id is None:
+                raise RuntimeError("RLSM processing_runs INSERT returned no rowid")
             receipt = rlsm_ocr.process_screenshot(conn, screenshot_id, relative, run_id)
             conn.execute(
                 """UPDATE processing_runs SET ended_at=datetime('now'),

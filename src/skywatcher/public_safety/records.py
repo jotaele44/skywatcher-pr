@@ -32,20 +32,19 @@ def validate_event(row: Mapping[str, object]) -> dict:
     required = {"source_id", "source_record_id", "source_url", "event_id", "category", "status", "event_date", "publication", "record_sha256"}
     if set(row) - required:
         raise PublicSafetyError("unknown fields are not authorized")
-    for key in required:
-        _required(row.get(key), key)
+    checked = {key: _required(row.get(key), key) for key in required}
     if row["category"] not in CATEGORIES or row["status"] not in STATUSES or row["publication"] not in PUBLICATION:
         raise PublicSafetyError("unknown category/status/publication")
     if row["publication"] != "PUBLIC_AGGREGATE":
         raise PublicSafetyError("restricted data must not enter this public export")
     try:
-        date.fromisoformat(row["event_date"])
+        date.fromisoformat(checked["event_date"])
     except (TypeError, ValueError):
         raise PublicSafetyError("event_date must be ISO calendar date") from None
-    sha = row["record_sha256"]
+    sha = checked["record_sha256"]
     if len(sha) != 64 or any(c not in "0123456789abcdef" for c in sha):
         raise PublicSafetyError("record_sha256 must be lowercase SHA-256")
-    url = row["source_url"]
+    url = checked["source_url"]
     if not url.startswith("https://"):
         raise PublicSafetyError("source_url must use https")
     return deepcopy(dict(row))
