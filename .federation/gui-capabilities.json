@@ -687,6 +687,16 @@
         "symbols": [
           "src/skywatcher/core/ionosphere.py:canonical_bytes",
           "src/skywatcher/core/ionosphere.py:build_glotec_package"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_ionosphere_transport.py",
+          "tests/test_pitirre_observation.py"
+        ]
+      }
+    },
+    {
       "id": "public-safety-evidence-staging",
       "classification": "internal",
       "status": "active",
@@ -723,6 +733,10 @@
           "tests/test_public_safety_consumer.py",
           "tests/test_public_safety_changes.py",
           "tests/test_public_safety_catalog.py"
+        ]
+      }
+    },
+    {
       "id": "space-track-sky-finder",
       "classification": "analysis",
       "status": "active",
@@ -1016,8 +1030,6 @@
       },
       "tests": {
         "contract": [
-          "tests/test_ionosphere_transport.py",
-          "tests/test_pitirre_observation.py"
           "tests/test_desktop_launchpad.py"
         ],
         "e2e": [
@@ -1164,6 +1176,27 @@
           "desktop/setup.py:wait_for_retry",
           "desktop/setup.py:without_git",
           "desktop/setup.py:write_marker"
+        ]
+      }
+    },
+    {
+      "id": "terminology-crosswalk-v04",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Internal-only, non-destructive vocabulary compatibility adapter (docs/architecture/SKYWATCHER_V04_TERMINOLOGY_CROSSWALK.md). It maps display terms to governing evidence and certification states, does not modify the ingestion contract, classify sites or certify claims, and has no consumer entry point or user-facing surface. Any future GUI use requires separate wiring and end-to-end acceptance.",
+      "analysis": {
+        "files": [
+          "src/skywatcher/core/terminology_crosswalk.py"
+        ],
+        "symbols": [
+          "src/skywatcher/core/terminology_crosswalk.py:TerminologyResolution",
+          "src/skywatcher/core/terminology_crosswalk.py:resolve_term"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_terminology_crosswalk.py"
         ]
       }
     }
