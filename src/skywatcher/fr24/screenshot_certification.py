@@ -282,9 +282,9 @@ class ScreenshotCertification:
                 if row.get("filename")
                 else None,
             ]
-            identities = [item for item in identities if item is not None]
-            if identities:
-                canonical = identities[0]
+            present_identities = [item for item in identities if item is not None]
+            if present_identities:
+                canonical = present_identities[0]
                 if canonical in seen_raw:
                     duplicate_raw_identities += 1
                 seen_raw.add(canonical)
