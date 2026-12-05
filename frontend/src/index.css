@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./glass-sidebar.css";
 @config "../tailwind.config.js";
 
 @layer base {
