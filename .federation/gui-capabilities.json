@@ -280,7 +280,9 @@
           "frontend/src/components/skywatcher/SpatialFlightRenderer.jsx",
           "frontend/src/components/ProgramTimeline.jsx",
           "frontend/src/lib/flightIngestion.js",
-          "frontend/src/pages/FlightArchive.jsx"
+          "frontend/src/pages/FlightArchive.jsx",
+          "frontend/src/components/skywatcher/Layout.jsx",
+          "frontend/src/hooks/useGlassSidebar.js"
         ],
         "discoverability": [
           "frontend/src/components/skywatcher/Sidebar.jsx",
@@ -316,7 +318,8 @@
           "frontend/src/components/skywatcher/SpatialToolsPanel.test.jsx",
           "frontend/src/components/skywatcher/SpatialFlightRenderer.test.jsx",
           "frontend/src/lib/flightIngestion.test.js",
-          "frontend/src/lib/masterFlightLog.test.js"
+          "frontend/src/lib/masterFlightLog.test.js",
+          "frontend/src/components/skywatcher/Layout.test.jsx"
         ],
         "e2e": [
           "frontend/tests/gui-parity.spec.mjs",
