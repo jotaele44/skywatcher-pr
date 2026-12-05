@@ -1,46 +1,43 @@
-import React, { useState } from "react";
+import React from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { PanelLeft } from "lucide-react";
 import Sidebar from "./Sidebar";
 import TopStatusStrip from "./TopStatusStrip";
+import { useGlassSidebar } from "@/hooks/useGlassSidebar";
 import { scrollRegion } from "@/lib/scrollRegion";
 
 // Routes that render an edge-to-edge map instead of a padded page.
 const FULL_BLEED_ROUTES = new Set(["/live"]);
+const SIDEBAR_ID = "app-sidebar";
 
 export default function Layout() {
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const sidebar = useGlassSidebar();
   const { pathname } = useLocation();
   const fullBleed = FULL_BLEED_ROUTES.has(pathname);
+  // The floating panel pushes the page over while it is open on a wide screen.
+  const paddingLeft = sidebar.open && !sidebar.mobile ? "calc(18rem + 0.75rem)" : 0;
   return (
     <div className="flex h-screen flex-col bg-background text-foreground">
       <TopStatusStrip />
-      <div className="flex flex-1 overflow-hidden">
-        {/* Desktop sidebar */}
-        <div className="hidden md:block">
-          <Sidebar />
-        </div>
+      <div className="relative flex flex-1 overflow-hidden">
+        <Sidebar sidebar={sidebar} id={SIDEBAR_ID} />
 
-        {/* Mobile sidebar */}
-        {mobileOpen && (
-          <div className="fixed inset-0 z-40 md:hidden">
-            <div className="absolute inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
-            <div className="absolute left-0 top-0 h-full">
-              <Sidebar onNavigate={() => setMobileOpen(false)} />
-            </div>
-          </div>
-        )}
-
-        <div className="flex flex-1 flex-col overflow-hidden">
-          <div className="flex items-center gap-2 border-b border-border px-3 py-2 md:hidden">
+        <div
+          className="flex flex-1 flex-col overflow-hidden transition-[padding] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+          style={{ paddingLeft, transitionDuration: sidebar.instant ? "0ms" : undefined }}
+        >
+          <div className="flex items-center gap-2 border-b border-border px-3 py-2">
             <button
               type="button"
-              onClick={() => setMobileOpen((v) => !v)}
-              aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
-              aria-expanded={mobileOpen}
+              ref={sidebar.toggleRef}
+              onClick={sidebar.toggle}
+              aria-label={sidebar.open ? "Close navigation" : "Open navigation"}
+              aria-expanded={sidebar.open}
+              aria-controls={SIDEBAR_ID}
+              aria-keyshortcuts="Control+Backslash Meta+Backslash"
               className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-secondary text-foreground"
             >
-              {mobileOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
+              <PanelLeft className="h-4 w-4" aria-hidden="true" />
             </button>
             <span className="text-sm font-semibold">Skywatcher-PR</span>
           </div>

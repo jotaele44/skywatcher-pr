@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { axe } from 'vitest-axe';
@@ -23,6 +23,8 @@ function renderLayout() {
 }
 
 describe('Layout', () => {
+  afterEach(() => window.localStorage.clear());
+
   // The toggle holds only an icon. Without a name it was announced as
   // "button", on every route, at every phone width.
   it('names the mobile navigation toggle and reports whether it is open', () => {
@@ -41,6 +43,29 @@ describe('Layout', () => {
     renderLayout();
 
     expect(screen.getByRole('button', { name: 'Open navigation' })).toHaveClass('h-11', 'w-11');
+  });
+
+  it('shows the toggle at every width and remembers the desktop choice', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    try {
+      renderLayout();
+      // From 768px the panel starts open; hiding it is remembered.
+      const toggle = screen.getByRole('button', { name: 'Close navigation' });
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      fireEvent.click(toggle);
+      expect(screen.getByRole('button', { name: 'Open navigation' })).toHaveAttribute('aria-expanded', 'false');
+      expect(JSON.parse(window.localStorage.getItem('fd-sidebar:skywatcher-pr')).desktopOpen).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('toggles with Ctrl+Backslash', () => {
+    renderLayout();
+
+    fireEvent.keyDown(window, { key: '\\', ctrlKey: true });
+
+    expect(screen.getByRole('button', { name: 'Close navigation' })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('renders the routed page inside main, with no axe violations in the frame', async () => {
