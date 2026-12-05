@@ -148,7 +148,7 @@ export default function Sidebar({ sidebar, id }) {
       className="glass-sidebar"
       aria-label="Navigation"
       aria-hidden={sidebar.open ? undefined : true}
-      inert={!sidebar.open}
+      inert={sidebar.open ? undefined : ""}
       data-open={sidebar.open ? "true" : "false"}
       data-instant={sidebar.instant ? "true" : undefined}
       style={{ "--fd-sidebar-opacity": sidebar.opacity }}
