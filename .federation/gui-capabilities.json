@@ -1202,10 +1202,24 @@
     },
     {
       "id": "satim-dirt-path-tracing",
-      "classification": "internal",
+      "classification": "analysis",
       "status": "active",
       "requires_terminal": false,
-      "rationale": "SATIM visual-analysis engine primitive that traces dirt-path (unpaved track) candidates among vegetation as image-pixel centerlines and derives linear-corridor signals for satim_linear_corridor. It has no CLI, HTTP endpoint or standalone operator workflow; it is called in-process by SATIM detectors and tests. Exposing traced paths or overlays to users must receive a separate reachable GUI mapping and E2E test before exposure; this classification does not waive those gates.",
+      "rationale": "SATIM Dirt-Path Tracer: upload an aerial or satellite image, optionally drag a region to exclude map chrome, and trace dirt-path (unpaved track) candidates among vegetation. Results render as an overlay (observed track, inferred canopy bridges, junctions) with a confidence filter, per-path table and detail with linear-corridor signals, provenance (method version, source SHA-256, limitations), and JSON / overlay PNG export. The upload is analysed in memory and discarded; nothing is stored. Tracing is CPU-bound, so the endpoint sits behind the app write guard.",
+      "backend": {
+        "files": [
+          "server/backend/satim_paths_router.py"
+        ],
+        "endpoints": [
+          "POST /api/satim/dirt-paths"
+        ],
+        "symbols": [
+          "server/backend/satim_paths_router.py:parse_roi",
+          "server/backend/satim_paths_router.py:require_trace_access",
+          "server/backend/satim_paths_router.py:satim_dirt_paths",
+          "server/backend/satim_paths_router.py:trace_payload"
+        ]
+      },
       "analysis": {
         "files": [
           "src/skywatcher/satim/paths/__init__.py",
@@ -1224,9 +1238,36 @@
           "src/skywatcher/satim/paths/tracer.py:trace_dirt_paths_in_image"
         ]
       },
+      "frontend": {
+        "routes": [
+          "/satim/dirt-paths"
+        ],
+        "e2e_routes": [
+          "/satim/dirt-paths"
+        ],
+        "components": [
+          "frontend/src/pages/DirtPathTracer.jsx",
+          "frontend/src/lib/dirtPaths.js",
+          "frontend/src/api/federationClient.js"
+        ],
+        "discoverability": [
+          "frontend/src/components/skywatcher/Sidebar.jsx"
+        ]
+      },
       "tests": {
+        "backend": [
+          "tests/test_satim_dirt_paths_api.py"
+        ],
         "contract": [
-          "tests/test_satim_dirt_path_tracer.py"
+          "tests/test_satim_dirt_path_tracer.py",
+          "tests/test_gui_parity.py"
+        ],
+        "unit": [
+          "frontend/src/lib/dirtPaths.test.js",
+          "frontend/src/pages/DirtPathTracer.test.jsx"
+        ],
+        "e2e": [
+          "frontend/tests/gui-parity.spec.mjs"
         ]
       }
     }

@@ -50,6 +50,8 @@ if str(ROOT / "src") not in sys.path:
 from server.backend.cameras_router import require_reviewer
 from server.backend.cameras_router import router as cameras_router
 from server.backend.grid_v2_api import router as grid_v2_router
+from server.backend.satim_paths_router import require_trace_access
+from server.backend.satim_paths_router import router as satim_paths_router
 from server.backend.screenshot_router import router as screenshot_router  # noqa: E402
 from server.backend.spacetrack_router import router as spacetrack_router
 from skywatcher.fr24 import database as skywatcher_db
@@ -110,6 +112,7 @@ app.include_router(spacetrack_router)
 app.include_router(screenshot_router)
 app.include_router(cameras_router)
 app.include_router(grid_v2_router)
+app.include_router(satim_paths_router)
 
 def _flight_corpus_v4_contract() -> dict[str, Any]:
     path = ROOT / "config" / "flight_corpus_v4.json"
@@ -367,6 +370,8 @@ def require_write_access(request: Request) -> None:
 _WRITE_GUARD = [Depends(require_write_access)]
 # Sky Cameras reviewer routes use this same guard (the router fails closed without it).
 app.dependency_overrides[require_reviewer] = require_write_access
+# The dirt-path tracer is CPU-bound, so it is held to the same guard.
+app.dependency_overrides[require_trace_access] = require_write_access
 
 if not _WRITE_TOKEN:
     log.warning(
