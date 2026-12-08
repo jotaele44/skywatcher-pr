@@ -1199,6 +1199,131 @@
           "tests/test_terminology_crosswalk.py"
         ]
       }
+    },
+    {
+      "id": "gis-viewer-and-airspace-analysis",
+      "classification": "analysis",
+      "status": "active",
+      "requires_terminal": false,
+      "backend": {
+        "files": [
+          "server/backend/gis_api.py",
+          "server/backend/gis_wiring.py",
+          "src/skywatcher/gis_query.py",
+          "src/skywatcher/gis_catalog.py",
+          "src/skywatcher/gis_airspace.py",
+          "configs/gis_layer_catalog.json"
+        ],
+        "endpoints": [
+          "GET /catalog",
+          "GET /identify",
+          "GET /search",
+          "POST /query",
+          "POST /export",
+          "GET /layers/{layer_id}.geojson",
+          "POST /tracks/aoi",
+          "POST /scenario",
+          "GET /features/{layer_id}/{feature_id}/history"
+        ],
+        "symbols": [
+          "server/backend/gis_api.py:GisExportRequest",
+          "server/backend/gis_api.py:GisQueryRequest",
+          "server/backend/gis_api.py:build_gis_router",
+          "server/backend/gis_api.py:default_summary",
+          "server/backend/gis_wiring.py:AreaRequest",
+          "server/backend/gis_wiring.py:GisSources",
+          "server/backend/gis_wiring.py:ScenarioRequest",
+          "server/backend/gis_wiring.py:TracksAoiRequest",
+          "server/backend/gis_wiring.py:configure",
+          "server/backend/gis_wiring.py:feature_loader",
+          "server/backend/gis_wiring.py:gis_catalog",
+          "server/backend/gis_wiring.py:gis_feature_history",
+          "server/backend/gis_wiring.py:gis_layer_geojson",
+          "server/backend/gis_wiring.py:gis_scenario",
+          "server/backend/gis_wiring.py:gis_tracks_aoi",
+          "server/backend/gis_wiring.py:location_context",
+          "src/skywatcher/gis_airspace.py:TrackPoint",
+          "src/skywatcher/gis_airspace.py:contains",
+          "src/skywatcher/gis_airspace.py:corridor_relations",
+          "src/skywatcher/gis_airspace.py:iso_utc",
+          "src/skywatcher/gis_airspace.py:nearest_airport_relations",
+          "src/skywatcher/gis_airspace.py:time_in_area",
+          "src/skywatcher/gis_airspace.py:what_if_zone",
+          "src/skywatcher/gis_catalog.py:GisCatalogError",
+          "src/skywatcher/gis_catalog.py:build_gis_catalog",
+          "src/skywatcher/gis_query.py:FeatureParts",
+          "src/skywatcher/gis_query.py:GisQueryError",
+          "src/skywatcher/gis_query.py:QueryArea",
+          "src/skywatcher/gis_query.py:circle_ring",
+          "src/skywatcher/gis_query.py:distance_to_parts_m",
+          "src/skywatcher/gis_query.py:feature_anchor",
+          "src/skywatcher/gis_query.py:feature_bbox",
+          "src/skywatcher/gis_query.py:feature_identifier",
+          "src/skywatcher/gis_query.py:feature_parts",
+          "src/skywatcher/gis_query.py:features_to_csv",
+          "src/skywatcher/gis_query.py:fold_text",
+          "src/skywatcher/gis_query.py:identify",
+          "src/skywatcher/gis_query.py:intersects",
+          "src/skywatcher/gis_query.py:normalize_time",
+          "src/skywatcher/gis_query.py:parse_coordinate_text",
+          "src/skywatcher/gis_query.py:parse_geometry",
+          "src/skywatcher/gis_query.py:parse_time_range",
+          "src/skywatcher/gis_query.py:point_in_polygon",
+          "src/skywatcher/gis_query.py:query_layer",
+          "src/skywatcher/gis_query.py:search_features",
+          "src/skywatcher/gis_query.py:segments_intersect",
+          "src/skywatcher/gis_query.py:summarize"
+        ]
+      },
+      "frontend": {
+        "routes": [
+          "/"
+        ],
+        "e2e_routes": [
+          "/"
+        ],
+        "components": [
+          "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx",
+          "frontend/src/components/skywatcher/GisViewerControls.jsx",
+          "frontend/src/components/skywatcher/GisAnalysisPanel.jsx",
+          "frontend/src/lib/gis/gisApi.js",
+          "frontend/src/lib/gis/airspaceApi.js"
+        ],
+        "discoverability": [
+          "frontend/src/components/skywatcher/Sidebar.jsx"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_gis_api.py",
+          "tests/test_gis_airspace.py",
+          "tests/test_gis_catalog.py",
+          "tests/test_gis_query.py"
+        ],
+        "unit": [
+          "frontend/src/lib/gis/gis.test.js",
+          "frontend/src/lib/gis/airspaceApi.test.js",
+          "frontend/src/components/skywatcher/GisAnalysisPanel.test.jsx"
+        ],
+        "e2e": [
+          "frontend/tests/gui-parity.spec.mjs",
+          "frontend/tests/gis-viewer.spec.mjs"
+        ]
+      },
+      "analysis": {
+        "files": [
+          "src/skywatcher/gis_airspace.py"
+        ],
+        "symbols": [
+          "src/skywatcher/gis_airspace.py:TrackPoint",
+          "src/skywatcher/gis_airspace.py:contains",
+          "src/skywatcher/gis_airspace.py:corridor_relations",
+          "src/skywatcher/gis_airspace.py:iso_utc",
+          "src/skywatcher/gis_airspace.py:nearest_airport_relations",
+          "src/skywatcher/gis_airspace.py:time_in_area",
+          "src/skywatcher/gis_airspace.py:what_if_zone"
+        ]
+      }
     }
   ],
   "exceptions": []

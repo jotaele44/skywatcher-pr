@@ -47,10 +47,14 @@ if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
 # Load after the src bootstrap: the screenshot router imports skywatcher.fr24.
-from server.backend.screenshot_router import router as screenshot_router  # noqa: E402
 from server.backend.cameras_router import require_reviewer
 from server.backend.cameras_router import router as cameras_router
+from server.backend.gis_wiring import GisSources
+from server.backend.gis_wiring import configure as configure_gis
+from server.backend.gis_wiring import core_router as gis_core_router
+from server.backend.gis_wiring import domain_router as gis_domain_router
 from server.backend.grid_v2_api import router as grid_v2_router
+from server.backend.screenshot_router import router as screenshot_router  # noqa: E402
 from server.backend.spacetrack_router import router as spacetrack_router
 from skywatcher.fr24 import database as skywatcher_db
 from skywatcher.fr24.acquisition_receipts import (
@@ -110,6 +114,11 @@ app.include_router(spacetrack_router)
 app.include_router(screenshot_router)
 app.include_router(cameras_router)
 app.include_router(grid_v2_router)
+# GIS viewer API: catalog/identify/search/query/export plus tracks-in-area, what-if
+# zone, history and per-layer GeoJSON (docs/GIS_VIEWER_API.md). Its loaders are
+# injected at the end of this module, once the endpoint functions exist.
+app.include_router(gis_core_router, prefix="/api")
+app.include_router(gis_domain_router, prefix="/api")
 
 def _flight_corpus_v4_contract() -> dict[str, Any]:
     path = ROOT / "config" / "flight_corpus_v4.json"
@@ -1604,3 +1613,22 @@ def geo_municipios_observation_density() -> dict[str, Any]:
         "snapshot_state": "MUTABLE_RUNTIME_SOURCE" if RLSM_DB.is_file() else "COMMITTED_SYNTHETIC_ONLY",
     }
     return municipios
+
+
+# The GIS viewer reads through these, so it serves exactly what /api/geo/* serves.
+configure_gis(
+    GisSources(
+        adsb_rows=_adsb_rows,
+        rlsm_positions=load_rlsm_spatial_observations,
+        observations_geojson=geo_observations,
+        airports_geojson=geo_airports,
+        zones_geojson=geo_infrastructure,
+        corridors_geojson=geo_corridors,
+        density_geojson=geo_municipios_observation_density,
+        municipios_geojson=geo_municipios,
+        adsb_db=ADSB_DB,
+        rlsm_db=RLSM_DB,
+        municipios_path=MUNICIPIOS_PATH,
+        zones_available=PuertoRicoInfrastructure is not None,
+    )
+)

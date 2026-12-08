@@ -21,6 +21,11 @@ projection. It renders:
   (`_line_string()`) as the Spiderweb bridge export. This degrades to an empty
   FeatureCollection when no ADS-B poller has run yet (the normal diagnostic
   state) rather than erroring.
+- A GIS viewer API and analysis tools over those layers (`/api/gis/*`): a layer
+  catalog, identify, search, polygon query with a time range, export, time-in-area
+  for ADS-B tracks, a what-if zone scenario (always `HYPOTHESIS`) and aircraft
+  relations (nearest airport, containing corridor). The map's **GIS** toggle exposes
+  them. See [GIS_VIEWER_API.md](GIS_VIEWER_API.md).
 
 ## Deferred: SATIM raster layer
 

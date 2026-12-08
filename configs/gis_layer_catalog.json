@@ -1,0 +1,142 @@
+{
+  "_comment": "GIS viewer layer catalog for skywatcher-pr (gis-layer-catalog/1.0). Built into GET /gis/catalog by src/skywatcher/gis_catalog.py and validated against schemas/gis_layer_catalog_v1.schema.json (mirrored byte-for-byte from spiderweb-pr, the spatial contract authority). Field names are the properties the backing features carry; loaders live in server/backend/gis_wiring.py, which also serves every layer at GET /gis/layers/{layer_id}.geojson. Rules carried over from spiderweb-pr: min_zoom/max_zoom stay null until measured; exportable is true only for PUBLIC layers; classification is null with a stated reason when the data cannot support it.",
+  "version": "gis_layer_catalog_v0_1",
+  "defaults": {
+    "query_modes": ["point", "radius", "bbox", "polygon"],
+    "access_default": "PUBLIC",
+    "status": "active"
+  },
+  "layers": [
+    {
+      "layer_id": "observations",
+      "title": "Airspace observations (committed synthetic package)",
+      "category": "Observations",
+      "group": "observations",
+      "source": {"kind": "geojson", "url": "/api/gis/layers/observations.geojson"},
+      "geometry_types": ["Point"],
+      "default_visible": true,
+      "identify_fields": ["observation_id", "event_datetime", "location_name", "municipality", "altitude_ft", "bearing", "duration_seconds", "signal_type", "source_type", "evidence_tier", "confidence", "geometry_status", "temporal_status", "synthetic"],
+      "search_fields": ["observation_id", "location_name", "municipality"],
+      "temporal_field": "event_datetime",
+      "classification": {"field": "signal_type", "method": "categorical"},
+      "precision_field": "geometry_status",
+      "documents_ref": "artifact_path"
+    },
+    {
+      "layer_id": "rlsm_aircraft_positions",
+      "title": "Aircraft positions georeferenced from FR24 screenshots (RLSM)",
+      "category": "Observations",
+      "group": "observations",
+      "access_default": "RESTRICTED",
+      "source": {"kind": "geojson", "url": "/api/gis/layers/rlsm_aircraft_positions.geojson"},
+      "geometry_types": ["Point"],
+      "default_visible": false,
+      "identify_fields": ["aircraft_obs_id", "registration", "callsign", "aircraft_type", "altitude_ft", "speed_kt", "heading_deg", "operator_text", "position_method", "position_confidence", "position_error_m", "observed_at", "screenshot_id"],
+      "search_fields": ["registration", "callsign", "operator_text", "aircraft_obs_id"],
+      "temporal_field": "observed_at",
+      "classification": {"field": "position_method", "method": "categorical"},
+      "precision_field": "position_error_m"
+    },
+    {
+      "layer_id": "airports",
+      "title": "Airports and landing sites",
+      "category": "Aviation infrastructure",
+      "group": "airfields",
+      "source": {"kind": "geojson", "url": "/api/gis/layers/airports.geojson"},
+      "geometry_types": ["Point"],
+      "default_visible": true,
+      "identify_fields": ["airport_id", "name", "icao", "iata", "municipality", "elevation_ft", "runway_length_m", "runway_surface", "operational_status", "ownership", "landing_type", "confidence", "source"],
+      "search_fields": ["name", "icao", "iata", "airport_id", "municipality"],
+      "classification": {"field": "landing_type", "method": "categorical"}
+    },
+    {
+      "layer_id": "restricted_zones",
+      "title": "Infrastructure buffers (modelled, not official airspace)",
+      "category": "Airspace",
+      "group": "zones",
+      "source": {"kind": "geojson", "url": "/api/gis/layers/restricted_zones.geojson"},
+      "geometry_types": ["Polygon"],
+      "default_visible": false,
+      "identify_fields": ["feature_id", "name", "type", "operator", "sector", "radius_nm", "operational_notes"],
+      "search_fields": ["name", "feature_id", "operator"],
+      "classification": {"field": "type", "method": "categorical"}
+    },
+    {
+      "layer_id": "corridors",
+      "title": "Flight corridors (modelled)",
+      "category": "Airspace",
+      "group": "zones",
+      "source": {"kind": "geojson", "url": "/api/gis/layers/corridors.geojson"},
+      "geometry_types": ["Polygon"],
+      "default_visible": false,
+      "identify_fields": ["corridor_id", "name", "purpose", "typical_operator", "activity_level", "width_nm"],
+      "search_fields": ["name", "corridor_id", "typical_operator"],
+      "classification": {"field": "activity_level", "method": "categorical"}
+    },
+    {
+      "layer_id": "adsb_tracks",
+      "title": "ADS-B tracks",
+      "category": "Tracks",
+      "group": "tracks",
+      "access_default": "RESTRICTED",
+      "source": {"kind": "geojson", "url": "/api/gis/layers/adsb_tracks.geojson"},
+      "geometry_types": ["LineString"],
+      "default_visible": false,
+      "identify_fields": ["icao24", "callsign", "point_count", "first_seen_utc", "last_seen_utc"],
+      "search_fields": ["icao24", "callsign"],
+      "temporal_field": "first_seen_utc"
+    },
+    {
+      "layer_id": "aircraft_relations",
+      "title": "Aircraft relations (nearest airport, containing corridor)",
+      "category": "Tracks",
+      "group": "relations",
+      "access_default": "RESTRICTED",
+      "source": {"kind": "geojson", "url": "/api/gis/layers/aircraft_relations.geojson"},
+      "geometry_types": ["LineString"],
+      "default_visible": false,
+      "identify_fields": ["relation_id", "aircraft_id", "relation", "method", "target_layer_id", "target_id", "target_name", "distance_m"],
+      "search_fields": ["aircraft_id", "target_name"],
+      "classification": {"field": "relation", "method": "categorical"},
+      "network_ref": "aircraft_relations"
+    },
+    {
+      "layer_id": "observation_density",
+      "title": "Observations per municipio",
+      "category": "Density",
+      "group": "boundaries",
+      "source": {"kind": "geojson", "url": "/api/gis/layers/observation_density.geojson"},
+      "geometry_types": ["Polygon", "MultiPolygon"],
+      "default_visible": false,
+      "identify_fields": ["name", "geoid", "observation_count", "observation_density_norm"],
+      "search_fields": [],
+      "classification": {"field": "observation_count", "method": "quantile"}
+    },
+    {
+      "layer_id": "municipios",
+      "title": "Municipios",
+      "category": "Boundaries",
+      "group": "boundaries",
+      "source": {"kind": "geojson", "url": "/api/gis/layers/municipios.geojson"},
+      "geometry_types": ["Polygon", "MultiPolygon"],
+      "default_visible": false,
+      "identify_fields": ["name", "geoid"],
+      "search_fields": ["name", "geoid"]
+    },
+    {
+      "layer_id": "n400ah_tracks",
+      "title": "N400AH structured flight tracks",
+      "category": "Tracks",
+      "group": "tracks",
+      "access_default": "RESTRICTED",
+      "status": "blocked",
+      "blocked_reason": "Only ingestion receipts are committed under data/flight_tracks/N400AH (hashes, quality flags, continuity edges); the 12,455 normalized track points are not in the checkout, so there is no geometry to serve.",
+      "source": {"kind": "none", "url": null},
+      "geometry_types": ["LineString"],
+      "default_visible": false,
+      "identify_fields": [],
+      "search_fields": [],
+      "query_modes": []
+    }
+  ]
+}

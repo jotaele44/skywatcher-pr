@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Radar, MapPin } from "lucide-react";
@@ -6,6 +6,10 @@ import { appParams } from "@/lib/app-params";
 import { parseObservationDensityGeojson } from "@/lib/observation-density";
 import { useSpatialTools, SpatialToolsPanel } from "./SpatialToolsPanel";
 import TrackTimeScrubber from "./TrackTimeScrubber";
+import { GisViewerControls, useGisViewer } from "./GisViewerControls";
+import { GisAnalysisPanel, useGisAnalysis } from "./GisAnalysisPanel";
+import { createGisClient } from "@/lib/gis/gisApi";
+import { createAirspaceClient } from "@/lib/gis/airspaceApi";
 
 // AWS's free public elevation tile set — no API key, same free-public-tile
 // precedent as the OSM raster basemap already used above.
@@ -40,6 +44,16 @@ const OSM_STYLE = /** @type {import("maplibre-gl").StyleSpecification} */ ({
     { id: "osm", type: "raster", source: "osm", paint: { "raster-opacity": 0.55, "raster-saturation": -0.4 } },
   ],
 });
+
+// Catalog layer id -> GL source id for the layers this map draws natively.
+const GIS_LAYER_SOURCES = {
+  observations: "observations",
+  airports: "airports",
+  restricted_zones: "zones",
+  corridors: "corridors",
+  municipios: "municipios",
+};
+const gisSourceIdFor = (layerId) => GIS_LAYER_SOURCES[layerId];
 
 const EMPTY = /** @type {import("geojson").FeatureCollection} */ ({
   type: "FeatureCollection",
@@ -126,6 +140,7 @@ export default function PuertoRicoMapShell({
   const [showMunicipios, setShowMunicipios] = useState(false);
   const [showTools, setShowTools] = useState(false);
   const [showTrackScrubber, setShowTrackScrubber] = useState(false);
+  const [showGis, setShowGis] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [densityState, setDensityState] = useState(IDLE_DENSITY_STATE);
   const [densityRequest, setDensityRequest] = useState(0);
@@ -372,6 +387,37 @@ export default function PuertoRicoMapShell({
   );
   const spatialTools = useSpatialTools({ mapRef, mapReady, targets: spatialToolTargets, interactionLockRef: spatialToolActiveRef });
 
+  const gisClient = useMemo(() => createGisClient(appParams.apiBaseUrl), []);
+  const airspaceClient = useMemo(() => createAirspaceClient(appParams.apiBaseUrl), []);
+  const gisActiveLayers = useMemo(
+    () => ["observations", "airports", ...(showZones ? ["restricted_zones"] : []), ...(showCorridors ? ["corridors"] : []), ...(showMunicipios ? ["municipios"] : [])],
+    [showZones, showCorridors, showMunicipios],
+  );
+  const applyGisLayerVisibility = useCallback((visible) => {
+    if (visible.restricted_zones !== undefined) setShowZones(true);
+    if (visible.corridors !== undefined) setShowCorridors(true);
+    if (visible.municipios !== undefined) setShowMunicipios(true);
+  }, []);
+  const gisViewer = useGisViewer({
+    mapRef,
+    mapReady,
+    client: gisClient,
+    producerRepo: "skywatcher-pr",
+    homeView: { center: PR_CENTER, zoom: 8.2 },
+    activeLayers: gisActiveLayers,
+    sourceIdFor: gisSourceIdFor,
+    applyLayerVisibility: applyGisLayerVisibility,
+  });
+  const gisAnalysis = useGisAnalysis({
+    mapRef,
+    mapReady,
+    client: gisClient,
+    airspace: airspaceClient,
+    catalog: gisViewer.catalog,
+    interactionLockRef: spatialToolActiveRef,
+    onActivate: () => spatialTools.setMode("off"),
+  });
+
   return (
     <div className="relative overflow-hidden rounded-xl border border-border bg-[hsl(220_34%_4%)]">
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
@@ -387,6 +433,7 @@ export default function PuertoRicoMapShell({
           <ToggleChip label="Municipios" active={showMunicipios} onClick={toggleMunicipios} />
           <ToggleChip label="Tools" active={showTools} onClick={() => setShowTools((v) => !v)} />
           <ToggleChip label="Track" active={showTrackScrubber} onClick={() => setShowTrackScrubber((v) => !v)} />
+          <ToggleChip label="GIS" active={showGis} onClick={() => setShowGis((v) => !v)} />
           {diagnostic && (
             <span className="ml-1 rounded-full border border-[hsl(262_52%_60%/0.35)] bg-[hsl(262_52%_60%/0.14)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[hsl(262_60%_76%)]">
               Diagnostic / Sample
@@ -434,6 +481,8 @@ export default function PuertoRicoMapShell({
       )}
 
       {showTools && <SpatialToolsPanel {...spatialTools} />}
+      {showGis && <GisViewerControls {...gisViewer} />}
+      {showGis && <GisAnalysisPanel {...gisAnalysis} />}
       {showTrackScrubber && <TrackTimeScrubber map={mapRef.current} mapReady={mapReady} />}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-4 py-2 text-[10px] text-muted-foreground">
