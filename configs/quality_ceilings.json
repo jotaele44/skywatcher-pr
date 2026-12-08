@@ -3,11 +3,11 @@
   "schema_version": "prii_quality_ceilings_v1",
   "ceilings": {
     "mypy": {
-      "max_errors": 40,
+      "max_errors": 37,
       "pattern": ": error:",
       "ok_exit_codes": [0, 1],
       "incomplete_patterns": ["errors prevented further checking"],
-      "measured": "2026-11-27 on main 91b8a96, mypy 2.4.1, scope [tool.mypy].files in pyproject.toml"
+      "measured": "2026-12-08, mypy 2.4.1, scope [tool.mypy].files in pyproject.toml; 37 after typing observed_days and the queue sort keys in fr24/flight_coverage.py (was 50 on main 01c3d34)"
     },
     "tsc": {
       "max_errors": 265,
