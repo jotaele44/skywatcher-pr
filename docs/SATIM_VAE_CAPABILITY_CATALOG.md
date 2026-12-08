@@ -21,7 +21,7 @@ Authority: `docs/architecture/VISUAL_REASONING_CANONICAL_SPEC_v0_2.md`. Schema: 
 |---|---:|---|
 | `PIXEL_DETECTOR_PROVISIONAL` | 17 | Reads pixels and emits this element today; thresholds are uncalibrated or provisional. |
 | `SCORING_ENGINE_ONLY` | 38 | Scores signals for this element supplied upstream (by a person or another detector); no pixel detector yet. |
-| `RLSM_EXTRACTION` | 6 | Pixel extraction exists in the RLSM/FR24 screenshot stack; SATIM consumes it as a mask or input. |
+| `UPSTREAM_EXTRACTION` | 6 | Pixel extraction exists in another grouping (RLSM screen mining or FPIM track extraction); SATIM consumes it as a mask or input. |
 | `DECLARED_IN_SPEC` | 34 | Named with rules in the canonical visual-reasoning spec; no implementation yet. |
 | `PROPOSED` | 67 | Added by this catalog; no specification or implementation yet. |
 | **Total** | **162** | |
@@ -47,13 +47,13 @@ Authority: `docs/architecture/VISUAL_REASONING_CANONICAL_SPEC_v0_2.md`. Schema: 
 
 | ID | Element | Status | Pri | Geometry | Must rule out | Never implies | Code |
 |---|---|---|---|---|---|---|---|
-| VAE-UI-001 | **App chrome and status bar** (RLSM) — Device status bar, app header, logos and buttons overlaid on the map. | `RLSM_EXTRACTION` | P0 | POLYGON | bright roofs or roads at frame edges | ground content | `fr24/ui_segmenter.py` |
+| VAE-UI-001 | **App chrome and status bar** (RLSM) — Device status bar, app header, logos and buttons overlaid on the map. | `UPSTREAM_EXTRACTION` | P0 | POLYGON | bright roofs or roads at frame edges | ground content | `fr24/ui_segmenter.py` |
 | VAE-UI-002 | **Map attribution and watermark** (RLSM) — Provider logos and legal text (for example the Apple Maps mark) drawn over imagery. | `PROPOSED` | P0 | POLYGON | white roofs, boats or road markings | imagery acquisition date or provider | — |
-| VAE-UI-003 | **Playback timeline and control panel** (RLSM) — Flight-playback scrubber, date/time panel and close controls in tracker screenshots. | `RLSM_EXTRACTION` | P0 | POLYGON | large flat roofs or parking lots | imagery acquisition time | `fr24/ui_segmenter.py`; `fr24/region_ocr.py` |
-| VAE-UI-004 | **Map text labels and place names** (RLSM) — Rendered street names, place names and POI labels, read by OCR. | `RLSM_EXTRACTION` | P0 | POINT | painted ground text or signage in imagery | exact location from the name alone; that the named place is the imaged feature | `fr24/rlsm_ocr.py`; `fr24/region_ocr.py` |
-| VAE-UI-005 | **Aircraft icons and markers** (RLSM) — Rendered aircraft symbols and selected-aircraft markers in tracker screenshots. | `RLSM_EXTRACTION` | P0 | POINT | real aircraft on the ground in imagery | aircraft identity without the tracker data; physical aircraft presence in the imagery | `fr24/rlsm_aircraft_markers.py`; `fr24/rlsm_icons.py` |
-| VAE-UI-006 | **Rendered flight-track lines** (RLSM) — Coloured track polylines drawn by the tracker over the map. | `RLSM_EXTRACTION` | P0 | LINE | painted road markings; dirt tracks of similar hue | a ground feature; flight behaviour (FPIM owns that) | `fr24/track_vectorizer.py`; `fr24/route_extractor.py` |
-| VAE-UI-007 | **POI pins and map icons** (RLSM) — Rendered POI pins, airport/heliport symbols and other map-layer icons. | `RLSM_EXTRACTION` | P1 | POINT | roof equipment, vehicles | that the POI is the imaged feature | `fr24/rlsm_standalone_icons.py` |
+| VAE-UI-003 | **Playback timeline and control panel** (RLSM) — Flight-playback scrubber, date/time panel and close controls in tracker screenshots. | `UPSTREAM_EXTRACTION` | P0 | POLYGON | large flat roofs or parking lots | imagery acquisition time | `fr24/ui_segmenter.py`; `fr24/region_ocr.py` |
+| VAE-UI-004 | **Map text labels and place names** (RLSM) — Rendered street names, place names and POI labels, read by OCR. | `UPSTREAM_EXTRACTION` | P0 | POINT | painted ground text or signage in imagery | exact location from the name alone; that the named place is the imaged feature | `fr24/rlsm_ocr.py`; `fr24/region_ocr.py` |
+| VAE-UI-005 | **Aircraft icons and markers** (RLSM) — Rendered aircraft symbols and selected-aircraft markers in tracker screenshots. | `UPSTREAM_EXTRACTION` | P0 | POINT | real aircraft on the ground in imagery | aircraft identity without the tracker data; physical aircraft presence in the imagery | `fr24/rlsm_aircraft_markers.py`; `fr24/rlsm_icons.py` |
+| VAE-UI-006 | **Rendered flight-track lines** (FPIM) — Coloured track polylines drawn by the tracker over the map. | `UPSTREAM_EXTRACTION` | P0 | LINE | painted road markings; dirt tracks of similar hue | a ground feature; flight behaviour (FPIM owns that) | `fr24/track_vectorizer.py`; `fr24/route_extractor.py` |
+| VAE-UI-007 | **POI pins and map icons** (RLSM) — Rendered POI pins, airport/heliport symbols and other map-layer icons. | `UPSTREAM_EXTRACTION` | P1 | POINT | roof equipment, vehicles | that the POI is the imaged feature | `fr24/rlsm_standalone_icons.py` |
 | VAE-UI-008 | **Vector map overlay vs imagery** (RLSM) — Cartographic road lines, boundaries and fills drawn over or instead of imagery. | `PROPOSED` | P1 | LINE | real paved roads in imagery | that a drawn road exists on the ground at imagery time | — |
 | VAE-UI-009 | **Scale bar and north indicator** (RLSM) — Map scale bar and compass/north arrow, used for GSD and orientation. | `PROPOSED` | P2 | POINT | straight roads or fences | — | — |
 

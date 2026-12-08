@@ -6,8 +6,9 @@ Terrain and imagery context only. SATIM classifies visual/geometric artifacts
 and visible scene features in screenshots and satellite/aerial imagery. It owns
 image provenance, registration, image-production artifacts, terrain/landcover
 observations, multi-epoch imagery tests, and bounded visual candidates. It
-contains no flight-behavior or mission/purpose logic. It imports Core; it must
-not import FPIM or CORRIM.
+contains no flight-behavior or mission/purpose logic. It imports Core and RLSM
+(screen-state masks, see `docs/MODULE_SPEC_RLSM.md`); it must not import FPIM or
+CORRIM.
 
 This file describes current implementation ownership. The canonical visual
 reasoning decision surface is defined by
@@ -24,7 +25,7 @@ reasoning decision surface is defined by
 | `satim_fit.py`, `satim_geometry.py`, `satim_ground_truth.py`, `satim_patchwork.py` | Geometry, fit, reference and patchwork imagery helpers. |
 | `satim_visual_route_gap.py` | Legacy mixed visual/route surface retained for compatibility. Any track-behavior interpretation belongs to FPIM; it is not a canonical SATIM visual-reasoning input. |
 | `fr24/calibration/**/*.py` | Legacy visual calibration stack. Ownership is determined per function: RLSM owns extraction/OCR primitives, SATIM owns imagery classification/artifact calibration, and FPIM owns route/flight-path interpretation. |
-| `fr24/satim_engine.py`, `fr24/satim_engine_core.py` | Legacy integrated visual calibration orchestrator/runner; the filename does not make cross-domain outputs SATIM findings. |
+| `fr24/satim_engine.py`, `fr24/satim_engine_core.py` | Legacy integrated visual calibration orchestrator/runner; the filename does not make cross-domain outputs SATIM findings. `fr24/satim_engine_patch_probe.py` is an unreferenced two-line helper in the same bucket, scheduled for deletion. |
 | `src/skywatcher/satim/**/*.py` | Canonical SATIM package surfaces, including the artifact taxonomy/pipeline. |
 | `src/skywatcher/satim/paths/` | Dirt-path (unpaved track) tracing among vegetation: soil-response ribbon detection, skeleton centerlines with termini/junctions, occlusion bridging reported as inferred, a JSON result (`schemas/satim_dirt_path_trace_v0_1.schema.json`), an overlay renderer, and imagery-only signals for `satim_linear_corridor.py`. Served by `POST /api/satim/dirt-paths` (`server/backend/satim_paths_router.py`, write-guarded, stores nothing) and the **Dirt-Path Tracer** page (`/satim/dirt-paths`, `frontend/src/pages/DirtPathTracer.jsx`). |
 | `src/skywatcher/satim/capabilities.py` | Loads, validates and renders the **VAE capability catalog** (`configs/visual_reasoning/satim_vae_capability_catalog_v0_1.json`, schema `schemas/satim_vae_capability_catalog_v0_1.schema.json`): every visual element the engine should identify, with required evidence, negative controls, forbidden implications and honest implementation status. Human-readable copy: [`docs/SATIM_VAE_CAPABILITY_CATALOG.md`](SATIM_VAE_CAPABILITY_CATALOG.md) (generated; do not hand-edit). |

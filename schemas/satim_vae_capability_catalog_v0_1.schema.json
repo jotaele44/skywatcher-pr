@@ -14,11 +14,11 @@
     "status_definitions": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["PIXEL_DETECTOR_PROVISIONAL", "SCORING_ENGINE_ONLY", "RLSM_EXTRACTION", "DECLARED_IN_SPEC", "PROPOSED"],
+      "required": ["PIXEL_DETECTOR_PROVISIONAL", "SCORING_ENGINE_ONLY", "UPSTREAM_EXTRACTION", "DECLARED_IN_SPEC", "PROPOSED"],
       "properties": {
         "PIXEL_DETECTOR_PROVISIONAL": {"type": "string"},
         "SCORING_ENGINE_ONLY": {"type": "string"},
-        "RLSM_EXTRACTION": {"type": "string"},
+        "UPSTREAM_EXTRACTION": {"type": "string"},
         "DECLARED_IN_SPEC": {"type": "string"},
         "PROPOSED": {"type": "string"}
       }
@@ -51,9 +51,9 @@
           "family": {"type": "string"},
           "name": {"type": "string", "minLength": 1},
           "definition": {"type": "string", "minLength": 1},
-          "owner": {"enum": ["SATIM", "RLSM"]},
+          "owner": {"enum": ["SATIM", "RLSM", "FPIM"]},
           "geometry": {"enum": ["SCENE", "POINT", "LINE", "POLYGON", "RASTER"]},
-          "status": {"enum": ["PIXEL_DETECTOR_PROVISIONAL", "SCORING_ENGINE_ONLY", "RLSM_EXTRACTION", "DECLARED_IN_SPEC", "PROPOSED"]},
+          "status": {"enum": ["PIXEL_DETECTOR_PROVISIONAL", "SCORING_ENGINE_ONLY", "UPSTREAM_EXTRACTION", "DECLARED_IN_SPEC", "PROPOSED"]},
           "priority": {"enum": ["P0", "P1", "P2", "P3"]},
           "terminal_states": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[A-Z0-9_]+$"}},
           "required_evidence": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},

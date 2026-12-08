@@ -14,7 +14,7 @@
   "status_definitions": {
     "PIXEL_DETECTOR_PROVISIONAL": "Reads pixels and emits this element today; thresholds are uncalibrated or provisional.",
     "SCORING_ENGINE_ONLY": "Scores signals for this element supplied upstream (by a person or another detector); no pixel detector yet.",
-    "RLSM_EXTRACTION": "Pixel extraction exists in the RLSM/FR24 screenshot stack; SATIM consumes it as a mask or input.",
+    "UPSTREAM_EXTRACTION": "Pixel extraction exists in another grouping (RLSM screen mining or FPIM track extraction); SATIM consumes it as a mask or input.",
     "DECLARED_IN_SPEC": "Named with rules in the canonical visual-reasoning spec; no implementation yet.",
     "PROPOSED": "Added by this catalog; no specification or implementation yet."
   },
@@ -265,7 +265,7 @@
       "definition": "Device status bar, app header, logos and buttons overlaid on the map.",
       "owner": "RLSM",
       "geometry": "POLYGON",
-      "status": "RLSM_EXTRACTION",
+      "status": "UPSTREAM_EXTRACTION",
       "priority": "P0",
       "terminal_states": [
         "MASKED",
@@ -331,7 +331,7 @@
       "definition": "Flight-playback scrubber, date/time panel and close controls in tracker screenshots.",
       "owner": "RLSM",
       "geometry": "POLYGON",
-      "status": "RLSM_EXTRACTION",
+      "status": "UPSTREAM_EXTRACTION",
       "priority": "P0",
       "terminal_states": [
         "MASKED",
@@ -365,7 +365,7 @@
       "definition": "Rendered street names, place names and POI labels, read by OCR.",
       "owner": "RLSM",
       "geometry": "POINT",
-      "status": "RLSM_EXTRACTION",
+      "status": "UPSTREAM_EXTRACTION",
       "priority": "P0",
       "terminal_states": [
         "TEXT_OBSERVED",
@@ -400,7 +400,7 @@
       "definition": "Rendered aircraft symbols and selected-aircraft markers in tracker screenshots.",
       "owner": "RLSM",
       "geometry": "POINT",
-      "status": "RLSM_EXTRACTION",
+      "status": "UPSTREAM_EXTRACTION",
       "priority": "P0",
       "terminal_states": [
         "MASKED",
@@ -431,9 +431,9 @@
       "family": "SCREEN_UI",
       "name": "Rendered flight-track lines",
       "definition": "Coloured track polylines drawn by the tracker over the map.",
-      "owner": "RLSM",
+      "owner": "FPIM",
       "geometry": "LINE",
-      "status": "RLSM_EXTRACTION",
+      "status": "UPSTREAM_EXTRACTION",
       "priority": "P0",
       "terminal_states": [
         "MASKED",
@@ -467,7 +467,7 @@
       "definition": "Rendered POI pins, airport/heliport symbols and other map-layer icons.",
       "owner": "RLSM",
       "geometry": "POINT",
-      "status": "RLSM_EXTRACTION",
+      "status": "UPSTREAM_EXTRACTION",
       "priority": "P1",
       "terminal_states": [
         "MASKED",

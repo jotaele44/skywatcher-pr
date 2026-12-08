@@ -113,3 +113,23 @@ def test_only_corrim_may_combine_satim_and_fpim():
             if {"satim", "fpim"} <= imported_buckets:
                 violations.append(f"{_rel_path(py_file)} (bucket={bucket!r}) imports both satim and fpim")
     assert not violations, "\n".join(violations)
+
+
+def test_every_file_has_exactly_one_bucket():
+    owners: dict[str, set[str]] = {}
+    for bucket in MODULE_BOUNDARIES:
+        for py_file in _files_for_bucket(bucket):
+            owners.setdefault(_rel_path(py_file), set()).add(bucket)
+    doubled = {path: sorted(buckets) for path, buckets in owners.items() if len(buckets) > 1}
+    assert not doubled, doubled
+
+
+def test_rlsm_imports_no_analytical_bucket():
+    """RLSM reads screens; SATIM, FPIM and ingest consume it, never the reverse."""
+    violations = []
+    for py_file in _files_for_bucket("rlsm"):
+        for imported in _imported_names(py_file):
+            target = _bucket_of(imported)
+            if target not in (None, "core", "rlsm"):
+                violations.append(f"{_rel_path(py_file)} imports {imported!r} (bucket={target!r})")
+    assert not violations, "\n".join(violations)

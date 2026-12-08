@@ -29,7 +29,7 @@ MARKDOWN_PATH = REPO_ROOT / "docs" / "SATIM_VAE_CAPABILITY_CATALOG.md"
 STATUS_ORDER = (
     "PIXEL_DETECTOR_PROVISIONAL",
     "SCORING_ENGINE_ONLY",
-    "RLSM_EXTRACTION",
+    "UPSTREAM_EXTRACTION",
     "DECLARED_IN_SPEC",
     "PROPOSED",
 )
@@ -82,8 +82,10 @@ def validate_catalog(catalog: dict[str, Any], *, repo_root: Path | None = None) 
             problems.append(f"{element_id}: status {status} names no implementation")
         if status not in IMPLEMENTED_STATUSES and element["implementations"]:
             problems.append(f"{element_id}: status {status} but names implementations")
-        if status == "RLSM_EXTRACTION" and element["owner"] != "RLSM":
-            problems.append(f"{element_id}: RLSM_EXTRACTION status requires the RLSM owner")
+        if status == "UPSTREAM_EXTRACTION" and element["owner"] == "SATIM":
+            problems.append(
+                f"{element_id}: UPSTREAM_EXTRACTION names the non-SATIM grouping that extracts it"
+            )
     return problems
 
 
@@ -147,7 +149,7 @@ def render_markdown(catalog: dict[str, Any]) -> str:
             "|---|---|---|---|---|---|---|---|",
         ]
         for e in members:
-            owner = " (RLSM)" if e["owner"] == "RLSM" else ""
+            owner = f" ({e['owner']})" if e["owner"] != "SATIM" else ""
             code = _cell([f"`{path}`" for path in e["implementations"]])
             lines.append(
                 f"| {e['id']} | **{e['name']}**{owner} — {e['definition']} | `{e['status']}` | {e['priority']} "

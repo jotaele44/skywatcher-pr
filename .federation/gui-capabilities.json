@@ -1296,6 +1296,32 @@
           "tests/test_satim_vae_capability_catalog.py"
         ]
       }
+    },
+    {
+      "id": "imagery-ecosystem-registry",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Internal-only organisation registry for every imagery module, script, skill and surface (configs/imagery_ecosystem_registry_v0_1.json, rendered to docs/IMAGERY_ECOSYSTEM.md). The module loads the registry, checks it against the repository and the boundary manifest, and renders its Markdown; it reads no imagery, changes no data and has no consumer entry point. The workflows it documents keep their own capability entries and GUI surfaces.",
+      "analysis": {
+        "files": [
+          "src/skywatcher/core/imagery_ecosystem.py"
+        ],
+        "symbols": [
+          "src/skywatcher/core/imagery_ecosystem.py:boundary_buckets",
+          "src/skywatcher/core/imagery_ecosystem.py:discovered_files",
+          "src/skywatcher/core/imagery_ecosystem.py:file_owners",
+          "src/skywatcher/core/imagery_ecosystem.py:load_registry",
+          "src/skywatcher/core/imagery_ecosystem.py:render_markdown",
+          "src/skywatcher/core/imagery_ecosystem.py:validate_registry",
+          "src/skywatcher/core/imagery_ecosystem.py:write_markdown"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_imagery_ecosystem_registry.py"
+        ]
+      }
     }
   ],
   "exceptions": []
