@@ -186,9 +186,9 @@ def what_if_zone(
     synthetic = any(i["layer_id"] == "observations" for i in impacted)
     notes = [
         "Retrospective geometry test: which recorded aircraft and observations fall inside the drawn area. "
-        "It is not an airspace rule, a restriction, or a finding about any operator.",
+        + "It is not an airspace rule, a restriction, or a finding about any operator.",
         "Track entries are located between recorded samples; a track that clips the area between two samples "
-        "is counted as entering, with no duration (see /gis/tracks/aoi).",
+        + "is counted as entering, with no duration (see /gis/tracks/aoi).",
     ]
     if synthetic:
         notes.append("Includes observations from the committed synthetic package (synthetic: true), not real sightings.")
