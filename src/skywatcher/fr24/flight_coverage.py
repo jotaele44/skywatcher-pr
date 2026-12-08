@@ -254,8 +254,11 @@ def build_coverage_ledger(
             and row.get("pointCount", 0) > 0
             and _date_from_iso(row.get("startTimeUtc")) is not None
         ]
-        observed_days = sorted({_date_from_iso(row.get("startTimeUtc")) for row in counted})
-        observed_days = [item for item in observed_days if item is not None]
+        observed_days: list[date] = sorted({
+            day
+            for row in counted
+            if (day := _date_from_iso(row.get("startTimeUtc"))) is not None
+        })
         intervals = [
             (observed_days[i] - observed_days[i - 1]).days
             for i in range(1, len(observed_days))
@@ -431,10 +434,10 @@ def build_coverage_ledger(
 
     state_order = {"RECOVERABLE": 0, "PARTLY_RECOVERABLE": 1, "BEYOND_LOOKBACK": 2}
     queue.sort(key=lambda item: (
-        {"P1": 0, "P2": 1, "P3": 2, "X": 3}.get(item.get("priority_tier"), 9),
+        {"P1": 0, "P2": 1, "P3": 2, "X": 3}.get(str(item.get("priority_tier")), 9),
         -int(item.get("priority_score") or 0),
         {"WATCH": 0, "EMPTY": 1, "VERIFY": 2, "GAP": 3, "STALE": 4, "KML": 5}.get(item["type"], 9),
-        state_order.get(item.get("state"), 9),
+        state_order.get(str(item.get("state")), 9),
         item["identity"],
         item.get("from") or "",
     ))
