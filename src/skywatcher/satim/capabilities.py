@@ -35,6 +35,7 @@ STATUS_ORDER = (
 )
 # Statuses that claim code exists; such elements must name the code.
 IMPLEMENTED_STATUSES = frozenset(STATUS_ORDER[:3])
+_SCHEMA_PATH = "schemas/satim_vae_capability_catalog_v0_1.schema.json"
 _GENERATED_NOTICE = (
     "<!-- Generated from configs/visual_reasoning/satim_vae_capability_catalog_v0_1.json"
     " by skywatcher.satim.capabilities.render_markdown. Edit the JSON, then regenerate. -->"
@@ -118,8 +119,7 @@ def render_markdown(catalog: dict[str, Any]) -> str:
         "",
         catalog["scope"],
         "",
-        f"Authority: `{catalog['authority']}`. "
-        "Schema: `schemas/satim_vae_capability_catalog_v0_1.schema.json`.",
+        f"Authority: `{catalog['authority']}`. Schema: `{_SCHEMA_PATH}`.",
         "",
         "## Global guardrails",
         "",

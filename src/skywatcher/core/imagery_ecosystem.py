@@ -32,6 +32,11 @@ MARKDOWN_PATH = REPO_ROOT / "docs" / "IMAGERY_ECOSYSTEM.md"
 # Plan actions that relocate code or need a destination.
 _NEEDS_TARGET_PATH = frozenset({"MOVE"})
 _NEEDS_TARGET_GROUPING = frozenset({"RECLASSIFY"})
+_SCHEMA_AND_CATALOG_LINE = (
+    "Schema: `schemas/imagery_ecosystem_registry_v0_1.schema.json`. "
+    "What each SATIM visual element requires: "
+    "[SATIM VAE capability catalog](SATIM_VAE_CAPABILITY_CATALOG.md)."
+)
 _GENERATED_NOTICE = (
     "<!-- Generated from configs/imagery_ecosystem_registry_v0_1.json by"
     " skywatcher.core.imagery_ecosystem.render_markdown. Edit the JSON, then regenerate. -->"
@@ -185,8 +190,7 @@ def render_markdown(registry: dict[str, Any]) -> str:
         "",
         registry["scope"],
         "",
-        "Schema: `schemas/imagery_ecosystem_registry_v0_1.schema.json`. "
-        "What each SATIM visual element requires: [SATIM VAE capability catalog](SATIM_VAE_CAPABILITY_CATALOG.md).",
+        _SCHEMA_AND_CATALOG_LINE,
         "",
         "## Groupings",
         "",
