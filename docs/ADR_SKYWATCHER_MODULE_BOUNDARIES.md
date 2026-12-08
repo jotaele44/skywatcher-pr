@@ -295,7 +295,7 @@ bucket would assign every `from fr24 import …` to that bucket.
 - every imagery file belongs to exactly one registry component;
 - the registry's groupings agree with this manifest.
 
-Physical moves into `src/skywatcher/rlsm/` and the other canonical packages
+Physical moves into a new src/skywatcher/rlsm package and the other canonical packages
 are planned in phases 1–4 of the registry, with re-export shims as in the
 original reorganization.
 

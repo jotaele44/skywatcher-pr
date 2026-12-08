@@ -35,6 +35,10 @@ STATUS_ORDER = (
 )
 # Statuses that claim code exists; such elements must name the code.
 IMPLEMENTED_STATUSES = frozenset(STATUS_ORDER[:3])
+_GENERATED_NOTICE = (
+    "<!-- Generated from configs/visual_reasoning/satim_vae_capability_catalog_v0_1.json"
+    " by skywatcher.satim.capabilities.render_markdown. Edit the JSON, then regenerate. -->"
+)
 
 
 def load_catalog(path: Path | None = None) -> dict[str, Any]:
@@ -110,8 +114,7 @@ def render_markdown(catalog: dict[str, Any]) -> str:
     lines = [
         f"# {catalog['title']}",
         "",
-        "<!-- Generated from configs/visual_reasoning/satim_vae_capability_catalog_v0_1.json"
-        " by skywatcher.satim.capabilities.render_markdown. Edit the JSON, then regenerate. -->",
+        _GENERATED_NOTICE,
         "",
         catalog["scope"],
         "",

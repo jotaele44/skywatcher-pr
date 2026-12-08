@@ -32,6 +32,10 @@ MARKDOWN_PATH = REPO_ROOT / "docs" / "IMAGERY_ECOSYSTEM.md"
 # Plan actions that relocate code or need a destination.
 _NEEDS_TARGET_PATH = frozenset({"MOVE"})
 _NEEDS_TARGET_GROUPING = frozenset({"RECLASSIFY"})
+_GENERATED_NOTICE = (
+    "<!-- Generated from configs/imagery_ecosystem_registry_v0_1.json by"
+    " skywatcher.core.imagery_ecosystem.render_markdown. Edit the JSON, then regenerate. -->"
+)
 
 
 def load_registry(path: Path | None = None) -> dict[str, Any]:
@@ -177,8 +181,7 @@ def render_markdown(registry: dict[str, Any]) -> str:
     lines = [
         f"# {registry['title']}",
         "",
-        "<!-- Generated from configs/imagery_ecosystem_registry_v0_1.json by"
-        " skywatcher.core.imagery_ecosystem.render_markdown. Edit the JSON, then regenerate. -->",
+        _GENERATED_NOTICE,
         "",
         registry["scope"],
         "",
@@ -234,7 +237,9 @@ def render_markdown(registry: dict[str, Any]) -> str:
                 f" (phase {plan['phase']})" if plan["phase"] is not None else ""
             )
             if plan["target_path"]:
-                action += f" → `{plan['target_path']}`"
+                # Plain text, not a code path: the destination does not exist yet,
+                # and docs-sync treats backticked paths as claims that it does.
+                action += f" → planned location {plan['target_path']}"
             if plan["target_grouping"]:
                 action += f" → {plan['target_grouping']}"
             if plan["note"]:

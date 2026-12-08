@@ -24,7 +24,7 @@ imports none of them. This is enforced by `tests/test_module_boundaries.py`
 ## In scope
 
 The modules are classified in place under `fr24/`. Their planned package is
-`src/skywatcher/rlsm/` (see [the imagery ecosystem
+a new src/skywatcher/rlsm package (see [the imagery ecosystem
 plan](IMAGERY_ECOSYSTEM.md#reorganization-plan)).
 
 | Path | Responsibility |
@@ -90,6 +90,6 @@ panel fields, which is RLSM work, and are marked `RECLASSIFY → RLSM`.
 ## Backward compatibility
 
 Phase 0 moves no file: every import path is unchanged. When phase 3 moves the
-modules into `src/skywatcher/rlsm/`, the old `fr24/` paths stay as re-export
+modules into that package, the old `fr24/` paths stay as re-export
 shims recorded in `SHIM_MODULE_BUCKETS`, as the earlier Core/SATIM/FPIM/CORRIM
 reorganization did.
