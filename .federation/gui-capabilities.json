@@ -1199,6 +1199,36 @@
           "tests/test_terminology_crosswalk.py"
         ]
       }
+    },
+    {
+      "id": "satim-dirt-path-tracing",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "SATIM visual-analysis engine primitive that traces dirt-path (unpaved track) candidates among vegetation as image-pixel centerlines and derives linear-corridor signals for satim_linear_corridor. It has no CLI, HTTP endpoint or standalone operator workflow; it is called in-process by SATIM detectors and tests. Exposing traced paths or overlays to users must receive a separate reachable GUI mapping and E2E test before exposure; this classification does not waive those gates.",
+      "analysis": {
+        "files": [
+          "src/skywatcher/satim/paths/__init__.py",
+          "src/skywatcher/satim/paths/corridor.py",
+          "src/skywatcher/satim/paths/models.py",
+          "src/skywatcher/satim/paths/tracer.py"
+        ],
+        "symbols": [
+          "src/skywatcher/satim/paths/corridor.py:corridor_signals",
+          "src/skywatcher/satim/paths/models.py:DirtPathTraceResult",
+          "src/skywatcher/satim/paths/models.py:PathNode",
+          "src/skywatcher/satim/paths/models.py:TracedPath",
+          "src/skywatcher/satim/paths/tracer.py:render_overlay",
+          "src/skywatcher/satim/paths/tracer.py:soil_score",
+          "src/skywatcher/satim/paths/tracer.py:trace_dirt_paths",
+          "src/skywatcher/satim/paths/tracer.py:trace_dirt_paths_in_image"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_satim_dirt_path_tracer.py"
+        ]
+      }
     }
   ],
   "exceptions": []

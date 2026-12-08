@@ -26,6 +26,7 @@ reasoning decision surface is defined by
 | `fr24/calibration/**/*.py` | Legacy visual calibration stack. Ownership is determined per function: RLSM owns extraction/OCR primitives, SATIM owns imagery classification/artifact calibration, and FPIM owns route/flight-path interpretation. |
 | `fr24/satim_engine.py`, `fr24/satim_engine_core.py` | Legacy integrated visual calibration orchestrator/runner; the filename does not make cross-domain outputs SATIM findings. |
 | `src/skywatcher/satim/**/*.py` | Canonical SATIM package surfaces, including the artifact taxonomy/pipeline. |
+| `src/skywatcher/satim/paths/` | Dirt-path (unpaved track) tracing among vegetation: soil-response ribbon detection, skeleton centerlines with termini/junctions, occlusion bridging reported as inferred, a JSON result (`schemas/satim_dirt_path_trace_v0_1.schema.json`), an overlay renderer, and imagery-only signals for `satim_linear_corridor.py`. Engine primitive with no CLI or GUI yet. |
 | `src/skywatcher/satim/landscape/` | Generic landscape morphology, empirically calibrated agricultural-mosaic candidates, complete competing-class vectors, benchmark gates, and provisional image-pixel field segmentation. This package is SATIM-only and may not consume flight behavior, route proximity, operator identity, or CORRIM findings. |
 
 Also SATIM-family, but excluded from the boundary AST walk because neither
@@ -48,6 +49,18 @@ imports repository implementation code (only declared standalone dependencies):
   identity, crop identity, ownership, operator identity, or legal land-use identity.
 - Production promotion requires both `VALIDATED` calibration and an independently
   closed benchmark with zero unexplained holdout residue.
+
+## Dirt-path tracing guardrails
+
+- A traced path is a `DIRT_PATH_CANDIDATE` in image-pixel coordinates. It is not
+  a confirmed road, legal right of way, ownership, access, use frequency or
+  purpose, and every result carries `review_required: true`.
+- Spans bridged across canopy occlusion are reported in `inferred_spans_px` and
+  lower `observed_fraction`; they are never presented as observed track.
+- Corridor signals the tracer cannot observe (utility assets, drainage,
+  recurrence) are omitted rather than set to zero.
+- All output-affecting constants are stamped into each result under
+  `method_constants` with the `method_version`.
 
 ## Out of scope
 
