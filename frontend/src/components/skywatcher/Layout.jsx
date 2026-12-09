@@ -16,13 +16,16 @@ export default function Layout() {
   const fullBleed = FULL_BLEED_ROUTES.has(pathname);
   // The floating panel pushes the page over while it is open on a wide screen.
   const paddingLeft = sidebar.open && !sidebar.mobile ? "calc(18rem + 0.75rem)" : 0;
+  // Behind the full-screen mobile overlay nothing may take focus. React 18 wants "" or undefined, not a boolean.
+  const covered = sidebar.mobile && sidebar.open ? "" : undefined;
   return (
     <div className="flex h-screen flex-col bg-background text-foreground">
-      <TopStatusStrip />
+      <div inert={covered}><TopStatusStrip /></div>
       <div className="relative flex flex-1 overflow-hidden">
         <Sidebar sidebar={sidebar} id={SIDEBAR_ID} />
 
         <div
+          inert={covered}
           className="flex flex-1 flex-col overflow-hidden transition-[padding] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
           style={{ paddingLeft, transitionDuration: sidebar.instant ? "0ms" : undefined }}
         >
