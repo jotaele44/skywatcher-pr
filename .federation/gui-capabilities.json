@@ -1201,6 +1201,129 @@
       }
     },
     {
+      "id": "satim-dirt-path-tracing",
+      "classification": "analysis",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "SATIM Dirt-Path Tracer: upload an aerial or satellite image, optionally drag a region to exclude map chrome, and trace dirt-path (unpaved track) candidates among vegetation. Results render as an overlay (observed track, inferred canopy bridges, junctions) with a confidence filter, per-path table and detail with linear-corridor signals, provenance (method version, source SHA-256, limitations), and JSON / overlay PNG export. The upload is analysed in memory and discarded; nothing is stored. Tracing is CPU-bound, so the endpoint sits behind the app write guard.",
+      "backend": {
+        "files": [
+          "server/backend/satim_paths_router.py"
+        ],
+        "endpoints": [
+          "POST /api/satim/dirt-paths"
+        ],
+        "symbols": [
+          "server/backend/satim_paths_router.py:parse_roi",
+          "server/backend/satim_paths_router.py:require_trace_access",
+          "server/backend/satim_paths_router.py:satim_dirt_paths",
+          "server/backend/satim_paths_router.py:trace_payload"
+        ]
+      },
+      "analysis": {
+        "files": [
+          "src/skywatcher/satim/paths/__init__.py",
+          "src/skywatcher/satim/paths/corridor.py",
+          "src/skywatcher/satim/paths/models.py",
+          "src/skywatcher/satim/paths/tracer.py"
+        ],
+        "symbols": [
+          "src/skywatcher/satim/paths/corridor.py:corridor_signals",
+          "src/skywatcher/satim/paths/models.py:DirtPathTraceResult",
+          "src/skywatcher/satim/paths/models.py:PathNode",
+          "src/skywatcher/satim/paths/models.py:TracedPath",
+          "src/skywatcher/satim/paths/tracer.py:render_overlay",
+          "src/skywatcher/satim/paths/tracer.py:soil_score",
+          "src/skywatcher/satim/paths/tracer.py:trace_dirt_paths",
+          "src/skywatcher/satim/paths/tracer.py:trace_dirt_paths_in_image"
+        ]
+      },
+      "frontend": {
+        "routes": [
+          "/satim/dirt-paths"
+        ],
+        "e2e_routes": [
+          "/satim/dirt-paths"
+        ],
+        "components": [
+          "frontend/src/pages/DirtPathTracer.jsx",
+          "frontend/src/lib/dirtPaths.js",
+          "frontend/src/api/federationClient.js"
+        ],
+        "discoverability": [
+          "frontend/src/components/skywatcher/Sidebar.jsx"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_satim_dirt_paths_api.py"
+        ],
+        "contract": [
+          "tests/test_satim_dirt_path_tracer.py",
+          "tests/test_gui_parity.py"
+        ],
+        "unit": [
+          "frontend/src/lib/dirtPaths.test.js",
+          "frontend/src/pages/DirtPathTracer.test.jsx"
+        ],
+        "e2e": [
+          "frontend/tests/gui-parity.spec.mjs"
+        ]
+      }
+    },
+    {
+      "id": "satim-vae-capability-catalog",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Internal-only requirements registry for the SATIM Visual Analysis Engine (configs/visual_reasoning/satim_vae_capability_catalog_v0_1.json, rendered to docs/SATIM_VAE_CAPABILITY_CATALOG.md). The module loads the catalog, checks its consistency and renders its Markdown copy; it reads no imagery, classifies nothing and has no consumer entry point. Each catalogued element that gains a detector gets its own capability entry and GUI surface, as satim-dirt-path-tracing did.",
+      "analysis": {
+        "files": [
+          "src/skywatcher/satim/capabilities.py"
+        ],
+        "symbols": [
+          "src/skywatcher/satim/capabilities.py:crosswalk_keys",
+          "src/skywatcher/satim/capabilities.py:elements_by_id",
+          "src/skywatcher/satim/capabilities.py:load_catalog",
+          "src/skywatcher/satim/capabilities.py:render_markdown",
+          "src/skywatcher/satim/capabilities.py:summary",
+          "src/skywatcher/satim/capabilities.py:validate_catalog",
+          "src/skywatcher/satim/capabilities.py:write_markdown"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_satim_vae_capability_catalog.py"
+        ]
+      }
+    },
+    {
+      "id": "imagery-ecosystem-registry",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Internal-only organisation registry for every imagery module, script, skill and surface (configs/imagery_ecosystem_registry_v0_1.json, rendered to docs/IMAGERY_ECOSYSTEM.md). The module loads the registry, checks it against the repository and the boundary manifest, and renders its Markdown; it reads no imagery, changes no data and has no consumer entry point. The workflows it documents keep their own capability entries and GUI surfaces.",
+      "analysis": {
+        "files": [
+          "src/skywatcher/core/imagery_ecosystem.py"
+        ],
+        "symbols": [
+          "src/skywatcher/core/imagery_ecosystem.py:boundary_buckets",
+          "src/skywatcher/core/imagery_ecosystem.py:discovered_files",
+          "src/skywatcher/core/imagery_ecosystem.py:file_owners",
+          "src/skywatcher/core/imagery_ecosystem.py:load_registry",
+          "src/skywatcher/core/imagery_ecosystem.py:render_markdown",
+          "src/skywatcher/core/imagery_ecosystem.py:validate_registry",
+          "src/skywatcher/core/imagery_ecosystem.py:write_markdown"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_imagery_ecosystem_registry.py"
+        ]
+      }
+    },
+    {
       "id": "gis-viewer-and-airspace-analysis",
       "classification": "analysis",
       "status": "active",

@@ -6,3 +6,6 @@ astronomy-engine==2.1.19
 sgp4==2.27
 # Sky Cameras submissions (multipart form + video upload parsing).
 python-multipart>=0.0.9
+# SATIM Dirt-Path Tracer (POST /api/satim/dirt-paths): image decoding, incl. HEIC screenshots.
+Pillow>=10.0
+pillow-heif>=1.8.1; platform_system != 'Windows'

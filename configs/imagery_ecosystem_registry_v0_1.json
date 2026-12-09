@@ -1,0 +1,1965 @@
+{
+  "schema_version": "skywatcher.imagery_ecosystem.v0.1",
+  "title": "Skywatcher imagery ecosystem registry",
+  "scope": "Every module, script, skill, service and GUI surface in skywatcher-pr that acquires, reads, analyses, calibrates, correlates or exports satellite, aerial or map-screenshot imagery, organised by owning grouping and pipeline stage, with the reorganization plan for each. Groupings that own boundary-manifest buckets must agree with src/skywatcher/core/module_boundaries.py.",
+  "discovery": [
+    "fr24/*.py",
+    "fr24/calibration/*.py",
+    "fr24/calibration/features/*.py",
+    "satim_*.py",
+    "src/skywatcher/satim/*.py",
+    "src/skywatcher/satim/*/*.py",
+    "src/skywatcher/fr24/*.py",
+    "src/skywatcher/ai_imagery/*.py",
+    "imagery/*.py",
+    "imagery/providers/*.py",
+    "gebco/*.py",
+    "fr24_image_skill/*.py",
+    "poi_attribution/*.py",
+    "skills/*/SKILL.md",
+    "scripts/*satim*.py",
+    "scripts/*rlsm*.py",
+    "scripts/*fr24*.py",
+    "scripts/*vision*.py",
+    "scripts/*imagery*.py",
+    "scripts/*gebco*.py",
+    "scripts/*ocr*.py",
+    "scripts/*screenshot*.py",
+    "server/backend/satim_*.py",
+    "server/backend/screenshot_*.py",
+    "tools/satim_*/pyproject.toml"
+  ],
+  "discovery_exclusions": [
+    "fr24/__init__.py",
+    "fr24/calibration/__init__.py",
+    "fr24/calibration/features/__init__.py",
+    "imagery/providers/__init__.py",
+    "poi_attribution/__init__.py",
+    "gebco/__init__.py",
+    "fr24_image_skill/__init__.py"
+  ],
+  "stages": [
+    {
+      "id": "ACQUIRE",
+      "name": "Acquire",
+      "description": "Obtain imagery or screenshots from providers, devices or exports."
+    },
+    {
+      "id": "CUSTODY",
+      "name": "Custody",
+      "description": "Hash, identify, deduplicate, inventory and reconcile sources; nothing is analysed yet."
+    },
+    {
+      "id": "SCREEN_PARSE",
+      "name": "Screen parse",
+      "description": "Read screen state: UI chrome, zones, OCR text, icons, aircraft markers (RLSM)."
+    },
+    {
+      "id": "GEOREFERENCE",
+      "name": "Georeference",
+      "description": "Tie pixels to ground through labels, anchors, control points and terrain."
+    },
+    {
+      "id": "VISUAL_ANALYSIS",
+      "name": "Visual analysis",
+      "description": "Identify ground features and imagery artifacts in pixels (SATIM)."
+    },
+    {
+      "id": "FLIGHT_CONTEXT",
+      "name": "Flight context",
+      "description": "Extract and fuse flight tracks and trace POIs along them (FPIM)."
+    },
+    {
+      "id": "CORRELATE",
+      "name": "Correlate",
+      "description": "Combine imagery findings with flight context, then bind identity outside SATIM (CORRIM, attribution)."
+    },
+    {
+      "id": "CALIBRATE_VALIDATE",
+      "name": "Calibrate and validate",
+      "description": "Calibrate thresholds, benchmark against gold data, certify pipelines."
+    },
+    {
+      "id": "REVIEW_EXPORT",
+      "name": "Review and export",
+      "description": "Human review, GUI surfaces, exports and federation handoff."
+    }
+  ],
+  "groupings": [
+    {
+      "id": "CORE",
+      "name": "Core",
+      "description": "Shared primitives, reference registries and boundary governance. Importable by everyone.",
+      "boundary_bucket": "core",
+      "spec": "docs/MODULE_SPEC_CORE.md"
+    },
+    {
+      "id": "IMAGERY_ACQUISITION",
+      "name": "Imagery acquisition",
+      "description": "Fetching satellite tiles from external providers.",
+      "boundary_bucket": null,
+      "spec": "imagery/README.md"
+    },
+    {
+      "id": "TERRAIN_REFERENCE",
+      "name": "Terrain reference",
+      "description": "Bathymetry and terrain derivatives used as reference, not evidence.",
+      "boundary_bucket": null,
+      "spec": null
+    },
+    {
+      "id": "FR24_INGEST",
+      "name": "FR24 ingest",
+      "description": "Screenshot custody, corpus operations, review and export: the integration tier around RLSM and FPIM.",
+      "boundary_bucket": "fr24_ingest",
+      "spec": "docs/ADR_SKYWATCHER_MODULE_BOUNDARIES.md"
+    },
+    {
+      "id": "RLSM",
+      "name": "RLSM (Restricted/Lossless Screenshot Mining)",
+      "description": "Reads screen state from map-app screenshots: UI, zones, OCR, labels, icons, aircraft markers and georeference.",
+      "boundary_bucket": "rlsm",
+      "spec": "docs/MODULE_SPEC_RLSM.md"
+    },
+    {
+      "id": "SATIM",
+      "name": "SATIM",
+      "description": "Satellite/screenshot imagery visual analysis: ground features and imagery artifacts.",
+      "boundary_bucket": "satim",
+      "spec": "docs/MODULE_SPEC_SATIM.md"
+    },
+    {
+      "id": "FPIM",
+      "name": "FPIM",
+      "description": "Flight path and behaviour context: tracks, fusion and POI tracing.",
+      "boundary_bucket": "fpim",
+      "spec": "docs/MODULE_SPEC_FPIM.md"
+    },
+    {
+      "id": "CORRIM",
+      "name": "CORRIM",
+      "description": "The only grouping that combines SATIM and FPIM outputs.",
+      "boundary_bucket": "corrim",
+      "spec": "docs/MODULE_SPEC_CORRIM.md"
+    },
+    {
+      "id": "AI_IMAGERY",
+      "name": "AI imagery (ADR 0006)",
+      "description": "Provider-neutral model-vision lanes run beside deterministic extraction.",
+      "boundary_bucket": null,
+      "spec": null
+    },
+    {
+      "id": "ATTRIBUTION",
+      "name": "Attribution",
+      "description": "POI identity and operator attribution: the external identity-binding boundary.",
+      "boundary_bucket": null,
+      "spec": null
+    },
+    {
+      "id": "LEGACY",
+      "name": "Legacy",
+      "description": "Quarantined mixed-domain surfaces awaiting retirement.",
+      "boundary_bucket": "legacy",
+      "spec": "docs/ADR_SKYWATCHER_MODULE_BOUNDARIES.md"
+    }
+  ],
+  "plan_actions": {
+    "KEEP": "Already in its canonical place and grouping.",
+    "CLASSIFIED_IN_PLACE": "Brought into the boundary manifest by this change without moving.",
+    "CLASSIFY": "Still needs a boundary-manifest bucket.",
+    "RECLASSIFY": "Owned by the wrong grouping; target_grouping names the right one.",
+    "MERGE_VARIANTS": "Several parallel implementations of one job; converge on one certified implementation.",
+    "MOVE": "Relocate into target_path with re-export shims at the old paths.",
+    "RETIRE": "Delete once nothing depends on it."
+  },
+  "phases": [
+    {
+      "phase": 0,
+      "name": "Classify in place (this change)",
+      "description": "Add the rlsm boundary bucket; classify the 65 previously unclassified fr24/ modules into rlsm, fpim, fr24_ingest and satim; enforce that every file has one bucket and that RLSM imports no analytical bucket."
+    },
+    {
+      "phase": 1,
+      "name": "Correct groupings and retire dead code",
+      "description": "Rename the behaviour-analytics rlsm_ scripts into FPIM and review the forecast against the no-intent ontology; add an ai_imagery bucket; delete satim_engine_patch_probe.py."
+    },
+    {
+      "phase": 2,
+      "name": "Merge parallel variants",
+      "description": "Collapse serial/parallel/strict/certified OCR runners, legacy/certified extractors and icons, v1/v2 intelligence pipelines and audits, the three tail-recovery passes and the flight-track variants into one certified implementation each."
+    },
+    {
+      "phase": 3,
+      "name": "Move into canonical packages",
+      "description": "Create src/skywatcher/rlsm/ and move RLSM, SATIM root scoring and calibration, FPIM track extraction and FR24 ops into their packages, leaving re-export shims recorded in SHIM_MODULE_BUCKETS."
+    },
+    {
+      "phase": 4,
+      "name": "Retire shims and legacy",
+      "description": "Delete the re-export shims once nothing imports them, and retire the quarantined legacy surfaces after their replacements are certified."
+    }
+  ],
+  "components": [
+    {
+      "id": "ECO-CORE-01",
+      "grouping": "CORE",
+      "name": "Geodesy and screenshot colour constants",
+      "summary": "Shared geodesic primitives and the FR24 screenshot colour-detection constants every screen reader uses.",
+      "kind": "MODULE",
+      "stages": [
+        "SCREEN_PARSE",
+        "GEOREFERENCE"
+      ],
+      "paths": [
+        "src/skywatcher/core/geo_utils.py",
+        "src/skywatcher/core/route_visual_constants.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-CORE-02",
+      "grouping": "CORE",
+      "name": "Boundary manifest and ecosystem registry loader",
+      "summary": "The import-boundary manifest (enforced by tests/test_module_boundaries.py) and the loader for this registry.",
+      "kind": "MODULE",
+      "stages": [
+        "CALIBRATE_VALIDATE"
+      ],
+      "paths": [
+        "src/skywatcher/core/module_boundaries.py",
+        "src/skywatcher/core/imagery_ecosystem.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-CORE-03",
+      "grouping": "CORE",
+      "name": "Static reference registries",
+      "summary": "Airspace footprint gazetteer and the FR24 POI/icon reference registry that screen readers and POI tracing match against.",
+      "kind": "MODULE",
+      "stages": [
+        "GEOREFERENCE",
+        "FLIGHT_CONTEXT"
+      ],
+      "paths": [
+        "src/skywatcher/registry/airspace_footprints.py",
+        "src/skywatcher/registry/fr24_poi_icons.py"
+      ],
+      "vae_elements": [
+        "VAE-UI-007"
+      ],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-CORE-04",
+      "grouping": "CORE",
+      "name": "Aviation micro-infrastructure contracts and skill",
+      "summary": "Truth contracts and geometry adjudication for helipads, aprons, hangars and landing zones, with the agent skill that applies them without promoting proximity into identity.",
+      "kind": "SKILL",
+      "stages": [
+        "VISUAL_ANALYSIS",
+        "CORRELATE"
+      ],
+      "paths": [
+        "src/skywatcher/core/aviation_microinfrastructure.py",
+        "src/skywatcher/core/aviation_geometry_adjudication.py",
+        "skills/aviation-microinfrastructure-adjudication/SKILL.md"
+      ],
+      "vae_elements": [
+        "VAE-LIN-015",
+        "VAE-LIN-016"
+      ],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-ACQ-01",
+      "grouping": "IMAGERY_ACQUISITION",
+      "name": "Imagery MCP server",
+      "summary": "FastMCP server that fetches, caches, manifests and compares satellite tiles and routes tile metadata into the satellite-manifest ingest.",
+      "kind": "SERVICE",
+      "stages": [
+        "ACQUIRE",
+        "CUSTODY"
+      ],
+      "paths": [
+        "imagery/__init__.py",
+        "imagery/server.py",
+        "imagery/cache.py",
+        "imagery/config.py",
+        "imagery/geo.py",
+        "imagery/manifest.py",
+        "imagery/models.py",
+        "imagery/sink.py",
+        "imagery/compare.py"
+      ],
+      "vae_elements": [
+        "VAE-SRC-001"
+      ],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": "imagery/compare.py is a lightweight pixel diff; any change finding must go through SATIM temporal change (VAE-TMP-*) with artifact adjudication before it is reported."
+      }
+    },
+    {
+      "id": "ECO-ACQ-02",
+      "grouping": "IMAGERY_ACQUISITION",
+      "name": "Imagery providers",
+      "summary": "Provider adapters for NASA GIBS, Copernicus Data Space and Sentinel Hub behind one interface.",
+      "kind": "PACKAGE",
+      "stages": [
+        "ACQUIRE"
+      ],
+      "paths": [
+        "imagery/providers/*.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-TER-01",
+      "grouping": "TERRAIN_REFERENCE",
+      "name": "GEBCO bathymetry and terrain derivatives",
+      "summary": "Fetches GEBCO bathymetry for the Puerto Rico extent and computes slope and other terrain derivatives used as terrain reference.",
+      "kind": "PACKAGE",
+      "stages": [
+        "ACQUIRE",
+        "GEOREFERENCE"
+      ],
+      "paths": [
+        "gebco/*.py",
+        "scripts/fetch_gebco_pr.py"
+      ],
+      "vae_elements": [
+        "VAE-TER-001"
+      ],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-ING-01",
+      "grouping": "FR24_INGEST",
+      "name": "Screenshot source, identity and metadata",
+      "summary": "Where screenshots come from, their stable identity, duplicate detection and EXIF/file metadata.",
+      "kind": "MODULE",
+      "stages": [
+        "ACQUIRE",
+        "CUSTODY"
+      ],
+      "paths": [
+        "src/skywatcher/fr24/screenshot_source.py",
+        "src/skywatcher/fr24/screenshot_identity.py",
+        "src/skywatcher/fr24/screenshot_metadata.py",
+        "src/skywatcher/fr24/duplicate_detection.py"
+      ],
+      "vae_elements": [
+        "VAE-SRC-001",
+        "VAE-SRC-002"
+      ],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-ING-02",
+      "grouping": "FR24_INGEST",
+      "name": "Operator screenshot intake",
+      "summary": "Durable fail-closed screenshot jobs, certification, the scoped RLSM extraction adapter, the upload API and the FR24 Intake page.",
+      "kind": "SERVICE",
+      "stages": [
+        "CUSTODY",
+        "SCREEN_PARSE",
+        "REVIEW_EXPORT"
+      ],
+      "paths": [
+        "src/skywatcher/fr24/screenshot_jobs.py",
+        "src/skywatcher/fr24/screenshot_certification.py",
+        "src/skywatcher/fr24/screenshot_rlsm_adapter.py",
+        "server/backend/screenshot_router.py",
+        "frontend/src/pages/FR24Intake.jsx"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-ING-03",
+      "grouping": "FR24_INGEST",
+      "name": "OCR abstraction and telemetry parsing",
+      "summary": "Wraps RLSM region OCR and parses/validates the telemetry fields (altitude, speed, coordinates) read from panels.",
+      "kind": "MODULE",
+      "stages": [
+        "SCREEN_PARSE"
+      ],
+      "paths": [
+        "src/skywatcher/fr24/flightradar24_ocr.py",
+        "src/skywatcher/fr24/ocr_normalization.py",
+        "src/skywatcher/fr24/telemetry_parser.py",
+        "src/skywatcher/fr24/telemetry_validation.py"
+      ],
+      "vae_elements": [
+        "VAE-UI-004"
+      ],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-ING-04",
+      "grouping": "FR24_INGEST",
+      "name": "Flight corpus and reconstruction",
+      "summary": "Transactional flight-corpus persistence, coverage and acquisition ledgers and flight reconstruction from screenshot observations.",
+      "kind": "MODULE",
+      "stages": [
+        "FLIGHT_CONTEXT",
+        "CUSTODY"
+      ],
+      "paths": [
+        "src/skywatcher/fr24/flight_corpus.py",
+        "src/skywatcher/fr24/flight_coverage.py",
+        "src/skywatcher/fr24/flight_reconstruction.py",
+        "src/skywatcher/fr24/acquisition_receipts.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": "Flight reconstruction is FPIM semantics hosted in the ingest tier; it may only consume FPIM track outputs, never re-derive behaviour."
+      }
+    },
+    {
+      "id": "ECO-ING-05",
+      "grouping": "FR24_INGEST",
+      "name": "Ingest database, review status and CLI support",
+      "summary": "SQLite schema and migrations, review-status handling, CLI helpers and the gated, no-intent mission classification.",
+      "kind": "MODULE",
+      "stages": [
+        "CUSTODY",
+        "REVIEW_EXPORT"
+      ],
+      "paths": [
+        "src/skywatcher/fr24/__init__.py",
+        "src/skywatcher/fr24/database.py",
+        "src/skywatcher/fr24/database_migrations.py",
+        "src/skywatcher/fr24/review_status.py",
+        "src/skywatcher/fr24/cli_support.py",
+        "src/skywatcher/fr24/mission_classification.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": "mission_classification.py must stay inside the revised no-intent policy; it is not an imagery output."
+      }
+    },
+    {
+      "id": "ECO-ING-06",
+      "grouping": "FR24_INGEST",
+      "name": "Observation projection and federation export",
+      "summary": "Review-only MFL projection, Spiderweb export/intake adapters, event and selected-candidate exports and the Observations page.",
+      "kind": "MODULE",
+      "stages": [
+        "REVIEW_EXPORT"
+      ],
+      "paths": [
+        "src/skywatcher/fr24/screenshot_mfl_projection.py",
+        "src/skywatcher/fr24/spiderweb_export.py",
+        "fr24/spiderweb_adapter.py",
+        "fr24/event_export.py",
+        "fr24/selected_export.py",
+        "frontend/src/pages/Observations.jsx"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "CLASSIFIED_IN_PLACE",
+        "phase": 0,
+        "target_path": null,
+        "target_grouping": null,
+        "note": "fr24/ exporters were unclassified until this registry; they now sit in the fr24_ingest boundary bucket."
+      }
+    },
+    {
+      "id": "ECO-ING-07",
+      "grouping": "FR24_INGEST",
+      "name": "Corpus batch operations",
+      "summary": "Full-corpus batch planning and running, daily batch, log verification, manifest audit, screenshot inventory and sidecar reconciliation.",
+      "kind": "MODULE",
+      "stages": [
+        "CUSTODY"
+      ],
+      "paths": [
+        "fr24/batch_plan.py",
+        "fr24/batch_run.py",
+        "fr24/batch_status.py",
+        "fr24/todays_batch.py",
+        "fr24/log_verify.py",
+        "fr24/manifest_audit.py",
+        "fr24/screenshot_inventory.py",
+        "fr24/sidecar_reconcile.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "MOVE",
+        "phase": 3,
+        "target_path": "src/skywatcher/fr24/ops/",
+        "target_grouping": null,
+        "note": "Classified in place into fr24_ingest by this change (phase 0); the move adds re-export shims at the old paths."
+      }
+    },
+    {
+      "id": "ECO-ING-08",
+      "grouping": "FR24_INGEST",
+      "name": "Review queues, dashboards and temporal waves",
+      "summary": "Dashboard data and queues, manual review queue, review-queue builder, review state, field selection, fused dedup and the temporal-wave pipeline and dashboard.",
+      "kind": "MODULE",
+      "stages": [
+        "REVIEW_EXPORT",
+        "FLIGHT_CONTEXT"
+      ],
+      "paths": [
+        "fr24/dashboard_data.py",
+        "fr24/dashboard_queue.py",
+        "fr24/manual_review_queue.py",
+        "fr24/review_queue_builder.py",
+        "fr24/review_state.py",
+        "fr24/field_select.py",
+        "fr24/fused_dedup.py",
+        "fr24/temporal_wave_pipeline.py",
+        "fr24/temporal_wave_dashboard_data.py",
+        "frontend/src/pages/ManualReview.jsx"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "MOVE",
+        "phase": 3,
+        "target_path": "src/skywatcher/fr24/review/",
+        "target_grouping": null,
+        "note": "Classified in place into fr24_ingest by this change (phase 0)."
+      }
+    },
+    {
+      "id": "ECO-ING-09",
+      "grouping": "FR24_INGEST",
+      "name": "Screenshot harvest and intake CLIs",
+      "summary": "Quota-aware harvest, checkpoints, packet intake, control-plane and source-drop loaders, media-identity reconciliation, review batches and the icon reference library import.",
+      "kind": "SCRIPT",
+      "stages": [
+        "ACQUIRE",
+        "CUSTODY",
+        "REVIEW_EXPORT"
+      ],
+      "paths": [
+        "scripts/fr24_harvest.py",
+        "scripts/fr24_checkpoint.py",
+        "scripts/fr24_vision_ingest.py",
+        "scripts/ingest_fr24_screenshot_packet.py",
+        "scripts/load_fr24_control_plane.py",
+        "scripts/load_fr24_source_drop.py",
+        "scripts/reconcile_fr24_media_identity.py",
+        "scripts/build_fr24_bbox_icon_review_batch.py",
+        "scripts/build_fr24_capture_review_worklist.py",
+        "scripts/import_fr24_icon_reference_library.py",
+        "scripts/rlsm_normalize_takeout.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": "rlsm_normalize_takeout.py normalizes a photo export into the corpus convention: custody work despite its rlsm_ prefix."
+      }
+    },
+    {
+      "id": "ECO-ING-10",
+      "grouping": "FR24_INGEST",
+      "name": "FR24 image-analysis skill",
+      "summary": "Hybrid orchestration package and agent skill that run screen parsing, SATIM visual analysis and review export on FR24 images in triage, standard or forensic mode.",
+      "kind": "SKILL",
+      "stages": [
+        "SCREEN_PARSE",
+        "VISUAL_ANALYSIS",
+        "REVIEW_EXPORT"
+      ],
+      "paths": [
+        "fr24_image_skill/*.py",
+        "skills/skywatcher-fr24-image-analysis/SKILL.md"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-ING-11",
+      "grouping": "FR24_INGEST",
+      "name": "Screenshot-to-MFL skill",
+      "summary": "Agent skill that stages screenshot/PDF/ZIP evidence with provenance and derives reviewable aircraft-field observations without fabricating flight history.",
+      "kind": "SKILL",
+      "stages": [
+        "CUSTODY",
+        "SCREEN_PARSE",
+        "REVIEW_EXPORT"
+      ],
+      "paths": [
+        "skills/screenshot-to-mfl/SKILL.md"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-RLSM-01",
+      "grouping": "RLSM",
+      "name": "UI segmentation, zones and frame state",
+      "summary": "Segments app chrome, panels and map area; defines portrait/landscape zones; preprocesses zone crops; persists frame, map-state and GUI-artifact observations.",
+      "kind": "MODULE",
+      "stages": [
+        "SCREEN_PARSE"
+      ],
+      "paths": [
+        "fr24/ui_segmenter.py",
+        "fr24/rlsm_zones.py",
+        "fr24/rlsm_preprocess.py",
+        "fr24/rlsm_frame_artifacts.py"
+      ],
+      "vae_elements": [
+        "VAE-UI-001",
+        "VAE-UI-002",
+        "VAE-UI-003",
+        "VAE-UI-008",
+        "VAE-SRC-002"
+      ],
+      "plan": {
+        "action": "CLASSIFIED_IN_PLACE",
+        "phase": 0,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-RLSM-02",
+      "grouping": "RLSM",
+      "name": "Corpus OCR runners",
+      "summary": "Serial, parallel, strict and certified OCR runners over the screenshot corpus, word-level boxes and partial-frame extraction.",
+      "kind": "MODULE",
+      "stages": [
+        "SCREEN_PARSE"
+      ],
+      "paths": [
+        "fr24/rlsm_ocr.py",
+        "fr24/rlsm_ocr_parallel.py",
+        "fr24/rlsm_ocr_strict.py",
+        "fr24/rlsm_ocr_certified.py",
+        "fr24/rlsm_wordboxes.py",
+        "fr24/rlsm_partial_extract.py"
+      ],
+      "vae_elements": [
+        "VAE-UI-004"
+      ],
+      "plan": {
+        "action": "MERGE_VARIANTS",
+        "phase": 2,
+        "target_path": "src/skywatcher/rlsm/ocr/",
+        "target_grouping": null,
+        "note": "Four runners share one job: merge into one fail-closed engine with serial/parallel modes; certified behaviour becomes the default."
+      }
+    },
+    {
+      "id": "ECO-RLSM-03",
+      "grouping": "RLSM",
+      "name": "FR24 panel OCR probe, parse and fusion",
+      "summary": "Region OCR of FR24 panels, field parsing, multi-pass OCR fusion and the OCR analysis vector.",
+      "kind": "MODULE",
+      "stages": [
+        "SCREEN_PARSE"
+      ],
+      "paths": [
+        "fr24/ocr_probe.py",
+        "fr24/ocr_parse.py",
+        "fr24/ocr_fusion.py",
+        "fr24/ocr_analysis_vector.py",
+        "fr24/region_ocr.py",
+        "fr24/region_parse.py"
+      ],
+      "vae_elements": [
+        "VAE-UI-004"
+      ],
+      "plan": {
+        "action": "MOVE",
+        "phase": 3,
+        "target_path": "src/skywatcher/rlsm/panels/",
+        "target_grouping": null,
+        "note": "Classified in place into the rlsm bucket by this change (phase 0)."
+      }
+    },
+    {
+      "id": "ECO-RLSM-04",
+      "grouping": "RLSM",
+      "name": "Structured extractors and provenance",
+      "summary": "Parses stored OCR observations into aircraft, labels and fields, with field-level provenance backfill.",
+      "kind": "MODULE",
+      "stages": [
+        "SCREEN_PARSE"
+      ],
+      "paths": [
+        "fr24/rlsm_extractors.py",
+        "fr24/rlsm_extractors_certified.py",
+        "fr24/rlsm_provenance.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "MERGE_VARIANTS",
+        "phase": 2,
+        "target_path": "src/skywatcher/rlsm/extract/",
+        "target_grouping": null,
+        "note": "Legacy and certified extractors converge on the certified contract."
+      }
+    },
+    {
+      "id": "ECO-RLSM-05",
+      "grouping": "RLSM",
+      "name": "Map and GUI icons",
+      "summary": "Adjacent and standalone icon detection, with conservative certified variants and truncation receipts.",
+      "kind": "MODULE",
+      "stages": [
+        "SCREEN_PARSE"
+      ],
+      "paths": [
+        "fr24/rlsm_icons.py",
+        "fr24/rlsm_icons_certified.py",
+        "fr24/rlsm_standalone_icons.py",
+        "fr24/rlsm_standalone_icons_certified.py"
+      ],
+      "vae_elements": [
+        "VAE-UI-007"
+      ],
+      "plan": {
+        "action": "MERGE_VARIANTS",
+        "phase": 2,
+        "target_path": "src/skywatcher/rlsm/icons/",
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-RLSM-06",
+      "grouping": "RLSM",
+      "name": "Aircraft markers",
+      "summary": "Fail-closed localization of the selected aircraft glyph, its pixel centroid and rotation.",
+      "kind": "MODULE",
+      "stages": [
+        "SCREEN_PARSE"
+      ],
+      "paths": [
+        "fr24/rlsm_aircraft_markers.py"
+      ],
+      "vae_elements": [
+        "VAE-UI-005"
+      ],
+      "plan": {
+        "action": "MOVE",
+        "phase": 3,
+        "target_path": "src/skywatcher/rlsm/markers/",
+        "target_grouping": null,
+        "note": "Classified in place into the rlsm bucket by this change (phase 0)."
+      }
+    },
+    {
+      "id": "ECO-RLSM-07",
+      "grouping": "RLSM",
+      "name": "Place labels, gazetteer and anchors",
+      "summary": "GNIS-backed gazetteer for map labels, endpoint place-name harvest, geo-anchors and per-screenshot calibration anchors.",
+      "kind": "MODULE",
+      "stages": [
+        "GEOREFERENCE"
+      ],
+      "paths": [
+        "fr24/rlsm_gazetteer.py",
+        "fr24/zone_label_harvest.py",
+        "fr24/rlsm_geo_anchors.py",
+        "fr24/rlsm_anchors.py"
+      ],
+      "vae_elements": [
+        "VAE-UI-004",
+        "VAE-REL-004"
+      ],
+      "plan": {
+        "action": "MOVE",
+        "phase": 3,
+        "target_path": "src/skywatcher/rlsm/georef/",
+        "target_grouping": null,
+        "note": "Classified in place into the rlsm bucket by this change (phase 0)."
+      }
+    },
+    {
+      "id": "ECO-RLSM-08",
+      "grouping": "RLSM",
+      "name": "Georeference and spatial truth",
+      "summary": "Evidence-gated screenshot and aircraft georeferencing, the spatial-truth schema migration and the Spatial Truth page.",
+      "kind": "MODULE",
+      "stages": [
+        "GEOREFERENCE"
+      ],
+      "paths": [
+        "fr24/rlsm_georeference.py",
+        "fr24/rlsm_spatial_schema.py",
+        "frontend/src/pages/SpatialTruth.jsx"
+      ],
+      "vae_elements": [
+        "VAE-REL-004",
+        "VAE-SRC-004"
+      ],
+      "plan": {
+        "action": "MOVE",
+        "phase": 3,
+        "target_path": "src/skywatcher/rlsm/georef/",
+        "target_grouping": null,
+        "note": "Classified in place into the rlsm bucket by this change (phase 0). Imports integration/geo_calibration.py, which is unclassified."
+      }
+    },
+    {
+      "id": "ECO-RLSM-09",
+      "grouping": "RLSM",
+      "name": "Screenshot-intelligence pipeline and certification",
+      "summary": "Single-command corpus pipeline, the end-to-end screenshot-intelligence pipeline (v1 and certified v2), its audits and deterministic export.",
+      "kind": "MODULE",
+      "stages": [
+        "SCREEN_PARSE",
+        "CALIBRATE_VALIDATE",
+        "REVIEW_EXPORT"
+      ],
+      "paths": [
+        "fr24/rlsm_pipeline.py",
+        "fr24/rlsm_intelligence_pipeline.py",
+        "fr24/rlsm_intelligence_pipeline_v2.py",
+        "fr24/rlsm_intelligence_audit.py",
+        "fr24/rlsm_intelligence_audit_v2.py",
+        "fr24/rlsm_intelligence_export.py",
+        "run-rlsm.sh"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "MERGE_VARIANTS",
+        "phase": 2,
+        "target_path": "src/skywatcher/rlsm/pipeline/",
+        "target_grouping": null,
+        "note": "v1 and v2 pipelines/audits run side by side; v2's certified stage policy becomes the only path."
+      }
+    },
+    {
+      "id": "ECO-RLSM-10",
+      "grouping": "RLSM",
+      "name": "Corpus source, coverage and search",
+      "summary": "Source-file availability and reconciliation, coverage report, CSV/JSONL export and provenance-aware corpus search.",
+      "kind": "MODULE",
+      "stages": [
+        "CUSTODY",
+        "REVIEW_EXPORT"
+      ],
+      "paths": [
+        "fr24/rlsm_source_availability.py",
+        "fr24/rlsm_source_reconcile.py",
+        "fr24/rlsm_coverage.py",
+        "fr24/rlsm_export.py",
+        "fr24/rlsm_cave_search.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "MOVE",
+        "phase": 3,
+        "target_path": "src/skywatcher/rlsm/corpus/",
+        "target_grouping": null,
+        "note": "Classified in place into the rlsm bucket by this change (phase 0)."
+      }
+    },
+    {
+      "id": "ECO-RLSM-11",
+      "grouping": "RLSM",
+      "name": "OCR recovery passes",
+      "summary": "Diacritic re-extraction, tail-number recovery (raw text, text mining, Levenshtein, re-OCR), heading recovery, side-field mining, OCR benchmarking and registry validation.",
+      "kind": "SCRIPT",
+      "stages": [
+        "SCREEN_PARSE",
+        "CALIBRATE_VALIDATE"
+      ],
+      "paths": [
+        "scripts/rlsm_diacritic_repoi.py",
+        "scripts/rlsm_ocr_retry_tails.py",
+        "scripts/rlsm_recover_tails_by_rawtext.py",
+        "scripts/rlsm_recover_tails_textmine.py",
+        "scripts/rlsm_recover_tails_levenshtein.py",
+        "scripts/rlsm_heading_vision.py",
+        "scripts/rlsm_side_mining.py",
+        "scripts/rlsm_ocr_bench.py",
+        "scripts/skywatcher_ocr_registry_validation_pass.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "MERGE_VARIANTS",
+        "phase": 2,
+        "target_path": null,
+        "target_grouping": null,
+        "note": "Three tail-recovery passes become one recovery stage with ordered strategies and per-field provenance."
+      }
+    },
+    {
+      "id": "ECO-RLSM-12",
+      "grouping": "RLSM",
+      "name": "Unlabeled POI and icon passes",
+      "summary": "Re-detection of unlabeled map features with UI masking, their geocoding and clustering, icon clustering and icon crop materialisation.",
+      "kind": "SCRIPT",
+      "stages": [
+        "SCREEN_PARSE",
+        "GEOREFERENCE"
+      ],
+      "paths": [
+        "scripts/rlsm_redetect_unlabeled.py",
+        "scripts/rlsm_geocode_unlabeled.py",
+        "scripts/rlsm_cluster_unlabeled_pois.py",
+        "scripts/rlsm_icon_cluster.py",
+        "scripts/rlsm_capture_icon_crops.py"
+      ],
+      "vae_elements": [
+        "VAE-UI-007"
+      ],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-RLSM-13",
+      "grouping": "RLSM",
+      "name": "Corpus operations CLIs",
+      "summary": "Corpus inventory, quality audit, source-availability reconciliation, cluster-first review worklist and calibration sync to the visual pipeline.",
+      "kind": "SCRIPT",
+      "stages": [
+        "CUSTODY",
+        "CALIBRATE_VALIDATE",
+        "REVIEW_EXPORT"
+      ],
+      "paths": [
+        "scripts/rlsm_inventory.py",
+        "scripts/rlsm_quality_audit.py",
+        "scripts/rlsm_reconcile_source_availability.py",
+        "scripts/rlsm_review_worklist.py",
+        "scripts/sync_rlsm_calibration.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-SAT-01",
+      "grouping": "SATIM",
+      "name": "VAE capability catalog",
+      "summary": "Requirements catalog of every visual element the engine should identify, with honest status.",
+      "kind": "MODULE",
+      "stages": [
+        "CALIBRATE_VALIDATE"
+      ],
+      "paths": [
+        "src/skywatcher/satim/capabilities.py",
+        "src/skywatcher/satim/__init__.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-SAT-02",
+      "grouping": "SATIM",
+      "name": "Artifact assessment protocol",
+      "summary": "Artifact taxonomy, engine, compound artifacts, confidence ledger, gold fixtures, restriction gate and the classifier CLI.",
+      "kind": "PACKAGE",
+      "stages": [
+        "VISUAL_ANALYSIS",
+        "CALIBRATE_VALIDATE"
+      ],
+      "paths": [
+        "src/skywatcher/satim/artifacts/*.py",
+        "scripts/classify_satim_artifacts.py"
+      ],
+      "vae_elements": [
+        "VAE-ART-001",
+        "VAE-ART-012",
+        "VAE-ART-014"
+      ],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-SAT-03",
+      "grouping": "SATIM",
+      "name": "Landscape morphology",
+      "summary": "Pixel feature extractor, agricultural-mosaic classifier with twelve negative controls, calibration, benchmark and field segmentation.",
+      "kind": "PACKAGE",
+      "stages": [
+        "VISUAL_ANALYSIS",
+        "CALIBRATE_VALIDATE"
+      ],
+      "paths": [
+        "src/skywatcher/satim/landscape/*.py"
+      ],
+      "vae_elements": [
+        "VAE-VEG-001",
+        "VAE-AGR-001",
+        "VAE-AGR-002"
+      ],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-SAT-04",
+      "grouping": "SATIM",
+      "name": "Dirt-path tracer",
+      "summary": "Traces unpaved tracks among vegetation, served by the dirt-path API and the Dirt-Path Tracer page.",
+      "kind": "PACKAGE",
+      "stages": [
+        "VISUAL_ANALYSIS",
+        "REVIEW_EXPORT"
+      ],
+      "paths": [
+        "src/skywatcher/satim/paths/*.py",
+        "server/backend/satim_paths_router.py",
+        "frontend/src/pages/DirtPathTracer.jsx"
+      ],
+      "vae_elements": [
+        "VAE-LIN-001",
+        "VAE-LIN-006"
+      ],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-SAT-05",
+      "grouping": "SATIM",
+      "name": "Provisional signal adapter",
+      "summary": "Offline adapter from legacy SATIM outputs to ADR 0006 provisional signals.",
+      "kind": "MODULE",
+      "stages": [
+        "REVIEW_EXPORT"
+      ],
+      "paths": [
+        "src/skywatcher/satim/provisional_signal.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-SAT-06",
+      "grouping": "SATIM",
+      "name": "Feature scoring engines",
+      "summary": "Root scoring modules for cut/fill, linear corridors, patchwork, road ends, water features and temporal change; they score signals supplied upstream.",
+      "kind": "MODULE",
+      "stages": [
+        "VISUAL_ANALYSIS"
+      ],
+      "paths": [
+        "satim_cut_fill.py",
+        "satim_linear_corridor.py",
+        "satim_patchwork.py",
+        "satim_road_end.py",
+        "satim_water_feature.py",
+        "satim_temporal_change.py"
+      ],
+      "vae_elements": [
+        "VAE-EXC-013",
+        "VAE-LIN-012",
+        "VAE-HYD-001",
+        "VAE-TMP-001"
+      ],
+      "plan": {
+        "action": "MOVE",
+        "phase": 3,
+        "target_path": "src/skywatcher/satim/scoring/",
+        "target_grouping": null,
+        "note": "Move with re-export shims at the root, recorded in SHIM_MODULE_BUCKETS, as the earlier module reorg did."
+      }
+    },
+    {
+      "id": "ECO-SAT-07",
+      "grouping": "SATIM",
+      "name": "Artifact, seam and geometry filters",
+      "summary": "Artifact filter, tile-seam classifier and causal-origin firewall, parallax/mosaic-seam geometry, render-diff auto-labelling and the contradiction resolver.",
+      "kind": "MODULE",
+      "stages": [
+        "VISUAL_ANALYSIS"
+      ],
+      "paths": [
+        "satim_artifact_filter.py",
+        "satim_tile_seam_classifier.py",
+        "satim_geometry.py",
+        "satim_render_diff.py",
+        "satim_contradiction_resolver.py"
+      ],
+      "vae_elements": [
+        "VAE-ART-001",
+        "VAE-ART-008"
+      ],
+      "plan": {
+        "action": "MOVE",
+        "phase": 3,
+        "target_path": "src/skywatcher/satim/artifacts/filters/",
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-SAT-08",
+      "grouping": "SATIM",
+      "name": "Calibration engine and ground truth",
+      "summary": "Calibration engine, ensemble calibrator, empirical re-fit, shared labelled-outcome store and the Calibration page.",
+      "kind": "MODULE",
+      "stages": [
+        "CALIBRATE_VALIDATE"
+      ],
+      "paths": [
+        "satim_calibration.py",
+        "satim_ensemble_calibrator.py",
+        "satim_fit.py",
+        "satim_ground_truth.py",
+        "frontend/src/pages/Calibration.jsx"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "MOVE",
+        "phase": 3,
+        "target_path": "src/skywatcher/satim/calibration/",
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-SAT-09",
+      "grouping": "SATIM",
+      "name": "Layered calibration stack",
+      "summary": "L1 segmenter, L2 route, L3 OCR, L4 registry and L5 synthetic-boundary/seam-shadow calibration, feature families, candidate extraction, GIS overlay and multi-date validation.",
+      "kind": "PACKAGE",
+      "stages": [
+        "CALIBRATE_VALIDATE",
+        "VISUAL_ANALYSIS"
+      ],
+      "paths": [
+        "fr24/calibration/*.py",
+        "fr24/calibration/features/*.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "MOVE",
+        "phase": 3,
+        "target_path": "src/skywatcher/satim/calibration/layers/",
+        "target_grouping": null,
+        "note": "l3_ocr_scoring.py and l1_segmenter_calibration.py calibrate RLSM extraction, and l2_route_calibration.py calibrates FPIM route extraction: on the move they go to their owners' calibration packages."
+      }
+    },
+    {
+      "id": "ECO-SAT-10",
+      "grouping": "SATIM",
+      "name": "Engine protocol runner",
+      "summary": "Manifest-driven SATIM engine protocol runner.",
+      "kind": "MODULE",
+      "stages": [
+        "VISUAL_ANALYSIS",
+        "CALIBRATE_VALIDATE"
+      ],
+      "paths": [
+        "fr24/satim_engine.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "MOVE",
+        "phase": 3,
+        "target_path": "src/skywatcher/satim/engine/",
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-SAT-11",
+      "grouping": "SATIM",
+      "name": "Dead SATIM engine shims",
+      "summary": "satim_engine_core.py is a deprecated shim of satim_engine.py; satim_engine_patch_probe.py is a two-line helper nothing imports.",
+      "kind": "MODULE",
+      "stages": [
+        "VISUAL_ANALYSIS"
+      ],
+      "paths": [
+        "fr24/satim_engine_core.py",
+        "fr24/satim_engine_patch_probe.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "RETIRE",
+        "phase": 1,
+        "target_path": null,
+        "target_grouping": null,
+        "note": "Delete the probe; delete the shim once no caller imports fr24.satim_engine_core."
+      }
+    },
+    {
+      "id": "ECO-SAT-12",
+      "grouping": "SATIM",
+      "name": "Standalone SATIM engine package",
+      "summary": "Installable SATIM engine with its own CLI, config, release and tests; imports nothing from this repository.",
+      "kind": "TOOL",
+      "stages": [
+        "VISUAL_ANALYSIS",
+        "CALIBRATE_VALIDATE"
+      ],
+      "paths": [
+        "tools/satim_engine/pyproject.toml"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-SAT-13",
+      "grouping": "SATIM",
+      "name": "Calibration and labelling CLIs",
+      "summary": "Fit, validate, drift-report, cross-source check, review-label harvest, label scoring, render-diff auto-labelling and the runtime media decoder.",
+      "kind": "SCRIPT",
+      "stages": [
+        "CALIBRATE_VALIDATE",
+        "CUSTODY"
+      ],
+      "paths": [
+        "scripts/fit_satim_calibration.py",
+        "scripts/validate_satim_calibration.py",
+        "scripts/satim_calibration_drift_report.py",
+        "scripts/satim_cross_source_check.py",
+        "scripts/satim_harvest_review_labels.py",
+        "scripts/satim_score_labels.py",
+        "scripts/satim_render_diff_autolabel.py",
+        "scripts/satim_media_decoder.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-SAT-14",
+      "grouping": "SATIM",
+      "name": "L3 panel-field OCR scripts",
+      "summary": "Extract FR24 panel fields from OCR text and build L3 predictions with registry enrichment.",
+      "kind": "SCRIPT",
+      "stages": [
+        "SCREEN_PARSE",
+        "CALIBRATE_VALIDATE"
+      ],
+      "paths": [
+        "scripts/extract_satim_l3_panel_fields.py",
+        "scripts/build_satim_l3_predictions.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "RECLASSIFY",
+        "phase": 2,
+        "target_path": null,
+        "target_grouping": "RLSM",
+        "note": "Reading panel fields is screen parsing, not imagery analysis; rename without the satim_ prefix and hand them to RLSM."
+      }
+    },
+    {
+      "id": "ECO-SAT-15",
+      "grouping": "SATIM",
+      "name": "SATIM route findings reporter",
+      "summary": "Standalone read-only report generator over SATIM route findings; imports nothing from this repository.",
+      "kind": "TOOL",
+      "stages": [
+        "CORRELATE",
+        "REVIEW_EXPORT"
+      ],
+      "paths": [
+        "tools/satim_route_findings/pyproject.toml"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": "Route findings combine imagery with flight context; if it ever imports repository code it must sit in CORRIM."
+      }
+    },
+    {
+      "id": "ECO-FPIM-01",
+      "grouping": "FPIM",
+      "name": "Screenshot route and track extraction",
+      "summary": "Route-colour extraction, track vectorization and its strict adapter, and certified pixel-first flight-track extraction.",
+      "kind": "MODULE",
+      "stages": [
+        "FLIGHT_CONTEXT"
+      ],
+      "paths": [
+        "fr24/route_extractor.py",
+        "fr24/track_vectorizer.py",
+        "fr24/track_vectorizer_strict.py",
+        "fr24/rlsm_flight_track.py",
+        "fr24/rlsm_flight_track_certified.py"
+      ],
+      "vae_elements": [
+        "VAE-UI-006"
+      ],
+      "plan": {
+        "action": "MERGE_VARIANTS",
+        "phase": 2,
+        "target_path": "src/skywatcher/fpim/tracks/",
+        "target_grouping": null,
+        "note": "rlsm_flight_track*.py and track_vectorizer_strict.py were classified in place into fpim by this change; the merge drops the misleading rlsm_ prefix."
+      }
+    },
+    {
+      "id": "ECO-FPIM-02",
+      "grouping": "FPIM",
+      "name": "Same-flight fusion, waves and endpoints",
+      "summary": "Multi-screenshot same-flight fusion, temporal-wave physics validation and airport endpoint matching.",
+      "kind": "MODULE",
+      "stages": [
+        "FLIGHT_CONTEXT"
+      ],
+      "paths": [
+        "fr24/flight_fusion.py",
+        "fr24/wave_validator.py",
+        "fr24/endpoint_matcher.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "MOVE",
+        "phase": 3,
+        "target_path": "src/skywatcher/fpim/tracks/",
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-FPIM-03",
+      "grouping": "FPIM",
+      "name": "POI tracing",
+      "summary": "Exhaustive enumeration of every POI along or near a flight path against the static footprint gazetteer.",
+      "kind": "MODULE",
+      "stages": [
+        "FLIGHT_CONTEXT"
+      ],
+      "paths": [
+        "src/skywatcher/correlation/footprint_proximity.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-RLSM-14",
+      "grouping": "RLSM",
+      "name": "Behaviour analytics scripts under the RLSM prefix",
+      "summary": "Phase A/B/C/E/H corpus analytics: sighting maps by operator, aircraft co-occurrence networks, route inference, month-over-month operational change and an empirical sighting forecast with a watchlist.",
+      "kind": "SCRIPT",
+      "stages": [
+        "FLIGHT_CONTEXT",
+        "CORRELATE"
+      ],
+      "paths": [
+        "scripts/rlsm_spatial_map.py",
+        "scripts/rlsm_network_graph.py",
+        "scripts/rlsm_route_inference.py",
+        "scripts/rlsm_change_detection.py",
+        "scripts/rlsm_predictive.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "RECLASSIFY",
+        "phase": 1,
+        "target_path": null,
+        "target_grouping": "FPIM",
+        "note": "These read no pixels; they analyse aircraft and operator behaviour, which is FPIM's (and, for co-occurrence, CORRIM's) remit. Rename away from rlsm_ and review the forecast/watchlist against the frozen no-intent ontology before any further use."
+      }
+    },
+    {
+      "id": "ECO-CORR-01",
+      "grouping": "CORRIM",
+      "name": "GIS intelligence layer",
+      "summary": "Puerto Rico infrastructure graph, corridor analysis, heatmaps and anomaly detection: the CORRIM tier that may combine SATIM imagery findings with FPIM flight and POI evidence. Root gis_intelligence.py is its re-export shim.",
+      "kind": "MODULE",
+      "stages": [
+        "CORRELATE"
+      ],
+      "paths": [
+        "src/skywatcher/corrim/gis_intelligence.py",
+        "gis_intelligence.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ECO-AI-01",
+      "grouping": "AI_IMAGERY",
+      "name": "ADR 0006 dual-run and producer package",
+      "summary": "Provider-neutral, offline dual-run projection, admission and handoff, legacy-shadow export and producer-package v2 builder.",
+      "kind": "PACKAGE",
+      "stages": [
+        "VISUAL_ANALYSIS",
+        "CALIBRATE_VALIDATE",
+        "REVIEW_EXPORT"
+      ],
+      "paths": [
+        "src/skywatcher/ai_imagery/__init__.py",
+        "src/skywatcher/ai_imagery/_dual_run_common.py",
+        "src/skywatcher/ai_imagery/dual_run_admission.py",
+        "src/skywatcher/ai_imagery/dual_run_handoff.py",
+        "src/skywatcher/ai_imagery/dual_run_projection.py",
+        "src/skywatcher/ai_imagery/legacy_shadow_export.py",
+        "src/skywatcher/ai_imagery/producer_package.py",
+        "scripts/build_ai_imagery_producer_package_v2.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "CLASSIFY",
+        "phase": 1,
+        "target_path": null,
+        "target_grouping": null,
+        "note": "Not yet in the boundary manifest; add an ai_imagery bucket allowed {core, rlsm, satim}."
+      }
+    },
+    {
+      "id": "ECO-AI-02",
+      "grouping": "AI_IMAGERY",
+      "name": "Vision-result ingest into RLSM",
+      "summary": "Ingests provider-neutral aviation vision extraction results and the vision CSV lane into the RLSM store.",
+      "kind": "MODULE",
+      "stages": [
+        "SCREEN_PARSE",
+        "CUSTODY"
+      ],
+      "paths": [
+        "src/skywatcher/ai_imagery/vision_result_ingest.py",
+        "scripts/ingest_vision_result_to_rlsm.py",
+        "scripts/ingest_vision_csv_to_rlsm.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "CLASSIFY",
+        "phase": 1,
+        "target_path": null,
+        "target_grouping": null,
+        "note": "Model output is a separate evidence lane: it lands in RLSM tables marked as vision-derived and never overwrites pixel or OCR evidence."
+      }
+    },
+    {
+      "id": "ECO-ATT-01",
+      "grouping": "ATTRIBUTION",
+      "name": "POI attribution gate and skills",
+      "summary": "Fail-closed geometry-binding gate and the five POI attribution skills: parcel resolver, facility-class profiler, operator attribution, promotion gate and end-to-end operator.",
+      "kind": "SKILL",
+      "stages": [
+        "CORRELATE"
+      ],
+      "paths": [
+        "poi_attribution/*.py",
+        "skills/poi-parcel-resolver/SKILL.md",
+        "skills/poi-facility-class-profiler/SKILL.md",
+        "skills/poi-operator-attribution/SKILL.md",
+        "skills/poi-attribution-promotion-gate/SKILL.md",
+        "skills/poi-attribution-operator/SKILL.md"
+      ],
+      "vae_elements": [
+        "VAE-REL-005"
+      ],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": "This is the external identity-binding boundary (VAE-REL-005): SATIM candidates reach it only through CORRIM, and nothing here feeds back into SATIM."
+      }
+    },
+    {
+      "id": "ECO-LEG-01",
+      "grouping": "LEGACY",
+      "name": "Mixed-domain legacy surfaces",
+      "summary": "rlsm_unlabeled.py mixes screen reading with semantic POI claims; satim_visual_route_gap.py mixes imagery with route behaviour. Both are quarantined.",
+      "kind": "MODULE",
+      "stages": [
+        "SCREEN_PARSE",
+        "CORRELATE"
+      ],
+      "paths": [
+        "fr24/rlsm_unlabeled.py",
+        "satim_visual_route_gap.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "RETIRE",
+        "phase": 4,
+        "target_path": null,
+        "target_grouping": null,
+        "note": "Replacements: ECO-RLSM-12 for unlabeled features, ECO-CORR-01 for imagery-route gaps."
+      }
+    }
+  ],
+  "workflows": [
+    {
+      "id": "WF-01",
+      "name": "FR24 screenshot corpus mining",
+      "summary": "Turn the screenshot corpus into OCR observations, aircraft, place labels, icons and georeferenced spatial truth.",
+      "steps": [
+        {
+          "stage": "ACQUIRE",
+          "components": [
+            "ECO-ING-09"
+          ]
+        },
+        {
+          "stage": "CUSTODY",
+          "components": [
+            "ECO-ING-01",
+            "ECO-RLSM-10",
+            "ECO-RLSM-13"
+          ]
+        },
+        {
+          "stage": "SCREEN_PARSE",
+          "components": [
+            "ECO-RLSM-01",
+            "ECO-RLSM-02",
+            "ECO-RLSM-03",
+            "ECO-RLSM-04",
+            "ECO-RLSM-05",
+            "ECO-RLSM-06",
+            "ECO-RLSM-11",
+            "ECO-RLSM-12"
+          ]
+        },
+        {
+          "stage": "GEOREFERENCE",
+          "components": [
+            "ECO-RLSM-07",
+            "ECO-RLSM-08"
+          ]
+        },
+        {
+          "stage": "CALIBRATE_VALIDATE",
+          "components": [
+            "ECO-RLSM-09"
+          ]
+        },
+        {
+          "stage": "REVIEW_EXPORT",
+          "components": [
+            "ECO-RLSM-09",
+            "ECO-ING-08"
+          ]
+        }
+      ],
+      "entrypoints": [
+        "./run-rlsm.sh",
+        "./run-rlsm.sh --status"
+      ],
+      "gui_capabilities": [
+        "rlsm-municipality-reference",
+        "fr24-poi-icon-registry"
+      ],
+      "docs": [
+        "docs/RLSM_AIRCRAFT_SPATIAL_TRUTH.md",
+        "docs/MODULE_SPEC_RLSM.md"
+      ]
+    },
+    {
+      "id": "WF-02",
+      "name": "Operator screenshot upload",
+      "summary": "An operator uploads screenshots; jobs certify them, RLSM extracts fields and the results go to review and MFL projection.",
+      "steps": [
+        {
+          "stage": "CUSTODY",
+          "components": [
+            "ECO-ING-01",
+            "ECO-ING-02"
+          ]
+        },
+        {
+          "stage": "SCREEN_PARSE",
+          "components": [
+            "ECO-ING-02",
+            "ECO-ING-03"
+          ]
+        },
+        {
+          "stage": "REVIEW_EXPORT",
+          "components": [
+            "ECO-ING-06"
+          ]
+        }
+      ],
+      "entrypoints": [
+        "POST /api/screenshot-runs (FR24 Intake page)"
+      ],
+      "gui_capabilities": [
+        "screenshot-to-mfl-intake"
+      ],
+      "docs": [
+        "docs/SCREENSHOT_TO_MFL_INTEGRATION_v0_1.md"
+      ]
+    },
+    {
+      "id": "WF-03",
+      "name": "Agent screenshot staging (skills)",
+      "summary": "Claude skills stage screenshot evidence and run the FR24 image-analysis orchestration in triage, standard or forensic mode.",
+      "steps": [
+        {
+          "stage": "CUSTODY",
+          "components": [
+            "ECO-ING-11"
+          ]
+        },
+        {
+          "stage": "SCREEN_PARSE",
+          "components": [
+            "ECO-ING-10"
+          ]
+        },
+        {
+          "stage": "VISUAL_ANALYSIS",
+          "components": [
+            "ECO-ING-10"
+          ]
+        },
+        {
+          "stage": "REVIEW_EXPORT",
+          "components": [
+            "ECO-ING-10",
+            "ECO-ING-06"
+          ]
+        }
+      ],
+      "entrypoints": [
+        "python -m fr24_image_skill"
+      ],
+      "gui_capabilities": [],
+      "docs": [
+        "docs/FR24_IMAGE_ANALYSIS_SKILL_v0_1.md"
+      ]
+    },
+    {
+      "id": "WF-04",
+      "name": "Satellite imagery fetch and compare",
+      "summary": "Fetch provider tiles over MCP, cache and manifest them, and hand comparisons to SATIM temporal change.",
+      "steps": [
+        {
+          "stage": "ACQUIRE",
+          "components": [
+            "ECO-ACQ-02",
+            "ECO-ACQ-01"
+          ]
+        },
+        {
+          "stage": "CUSTODY",
+          "components": [
+            "ECO-ACQ-01"
+          ]
+        },
+        {
+          "stage": "VISUAL_ANALYSIS",
+          "components": [
+            "ECO-SAT-06"
+          ]
+        }
+      ],
+      "entrypoints": [
+        "imagery MCP server: fetch_imagery"
+      ],
+      "gui_capabilities": [],
+      "docs": [
+        "imagery/README.md"
+      ]
+    },
+    {
+      "id": "WF-05",
+      "name": "SATIM visual analysis",
+      "summary": "Mask UI, adjudicate artifacts, then identify ground features: landscape morphology, dirt paths and scored feature families.",
+      "steps": [
+        {
+          "stage": "SCREEN_PARSE",
+          "components": [
+            "ECO-RLSM-01"
+          ]
+        },
+        {
+          "stage": "VISUAL_ANALYSIS",
+          "components": [
+            "ECO-SAT-07",
+            "ECO-SAT-02",
+            "ECO-SAT-03",
+            "ECO-SAT-04",
+            "ECO-SAT-06",
+            "ECO-SAT-10"
+          ]
+        },
+        {
+          "stage": "REVIEW_EXPORT",
+          "components": [
+            "ECO-SAT-04",
+            "ECO-SAT-05"
+          ]
+        }
+      ],
+      "entrypoints": [
+        "POST /api/satim/dirt-paths (Dirt-Path Tracer page)",
+        "python -m skywatcher.satim.landscape",
+        "python scripts/classify_satim_artifacts.py"
+      ],
+      "gui_capabilities": [
+        "satim-dirt-path-tracing",
+        "satim-vae-capability-catalog"
+      ],
+      "docs": [
+        "docs/MODULE_SPEC_SATIM.md",
+        "docs/SATIM_VAE_CAPABILITY_CATALOG.md"
+      ]
+    },
+    {
+      "id": "WF-06",
+      "name": "SATIM calibration program",
+      "summary": "Harvest labels, fit and validate calibration sets, run the layered calibration stack and watch drift.",
+      "steps": [
+        {
+          "stage": "CALIBRATE_VALIDATE",
+          "components": [
+            "ECO-SAT-13",
+            "ECO-SAT-08",
+            "ECO-SAT-09",
+            "ECO-SAT-12",
+            "ECO-SAT-14"
+          ]
+        }
+      ],
+      "entrypoints": [
+        "python scripts/fit_satim_calibration.py",
+        "python scripts/validate_satim_calibration.py"
+      ],
+      "gui_capabilities": [],
+      "docs": [
+        "docs/SATIM_CALIBRATION_PROGRAM.md"
+      ]
+    },
+    {
+      "id": "WF-07",
+      "name": "Flight context from screenshots",
+      "summary": "Extract and vectorize tracks, fuse same-flight screenshots, validate waves, match endpoints and trace every POI along the path.",
+      "steps": [
+        {
+          "stage": "FLIGHT_CONTEXT",
+          "components": [
+            "ECO-FPIM-01",
+            "ECO-FPIM-02",
+            "ECO-FPIM-03",
+            "ECO-ING-04"
+          ]
+        }
+      ],
+      "entrypoints": [],
+      "gui_capabilities": [],
+      "docs": [
+        "docs/MODULE_SPEC_FPIM.md"
+      ]
+    },
+    {
+      "id": "WF-08",
+      "name": "Imagery and flight correlation",
+      "summary": "Combine SATIM findings with FPIM evidence, then bind identity at the attribution boundary.",
+      "steps": [
+        {
+          "stage": "CORRELATE",
+          "components": [
+            "ECO-CORR-01",
+            "ECO-SAT-15",
+            "ECO-CORE-04",
+            "ECO-ATT-01"
+          ]
+        }
+      ],
+      "entrypoints": [],
+      "gui_capabilities": [],
+      "docs": [
+        "docs/MODULE_SPEC_CORRIM.md"
+      ]
+    },
+    {
+      "id": "WF-09",
+      "name": "AI imagery dual run (ADR 0006)",
+      "summary": "Run a provider-neutral vision lane beside deterministic extraction, ingest its results into RLSM as their own lane, and stage dual-run evidence.",
+      "steps": [
+        {
+          "stage": "SCREEN_PARSE",
+          "components": [
+            "ECO-AI-02"
+          ]
+        },
+        {
+          "stage": "VISUAL_ANALYSIS",
+          "components": [
+            "ECO-AI-01"
+          ]
+        },
+        {
+          "stage": "REVIEW_EXPORT",
+          "components": [
+            "ECO-AI-01",
+            "ECO-SAT-05"
+          ]
+        }
+      ],
+      "entrypoints": [
+        "python scripts/build_ai_imagery_producer_package_v2.py"
+      ],
+      "gui_capabilities": [],
+      "docs": []
+    },
+    {
+      "id": "WF-10",
+      "name": "Terrain reference",
+      "summary": "Fetch GEBCO bathymetry and derive terrain layers for georeference and terrain landforms.",
+      "steps": [
+        {
+          "stage": "ACQUIRE",
+          "components": [
+            "ECO-TER-01"
+          ]
+        },
+        {
+          "stage": "GEOREFERENCE",
+          "components": [
+            "ECO-TER-01"
+          ]
+        }
+      ],
+      "entrypoints": [
+        "python scripts/fetch_gebco_pr.py"
+      ],
+      "gui_capabilities": [],
+      "docs": []
+    }
+  ]
+}

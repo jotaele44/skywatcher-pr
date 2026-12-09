@@ -1,0 +1,5893 @@
+{
+  "schema_version": "satim.vae.capability_catalog.v0.1",
+  "title": "SATIM Visual Analysis Engine capability catalog",
+  "authority": "docs/architecture/VISUAL_REASONING_CANONICAL_SPEC_v0_2.md",
+  "scope": "Every visual element the SATIM Visual Analysis Engine (VAE) should identify and process in aerial, satellite and map-app screenshot imagery of Puerto Rico. Listing an element is a requirement, not a claim that it is implemented: each entry's status says what exists today.",
+  "global_guardrails": [
+    "Every output is a candidate in image-pixel geometry until promoted by its own evidence ladder.",
+    "Mask screen UI and adjudicate imagery artifacts before classifying ground features.",
+    "Every element names its mandatory negative controls; an unevaluated alternative leaves the result unresolved.",
+    "Missing evidence is not negative evidence; evidentiary ties stay unresolved.",
+    "Inferred, generated, inpainted or super-resolved pixels are never observed evidence.",
+    "Output-affecting thresholds come from the parameter registry or a stamped method version, never hidden literals."
+  ],
+  "status_definitions": {
+    "PIXEL_DETECTOR_PROVISIONAL": "Reads pixels and emits this element today; thresholds are uncalibrated or provisional.",
+    "SCORING_ENGINE_ONLY": "Scores signals for this element supplied upstream (by a person or another detector); no pixel detector yet.",
+    "UPSTREAM_EXTRACTION": "Pixel extraction exists in another grouping (RLSM screen mining or FPIM track extraction); SATIM consumes it as a mask or input.",
+    "DECLARED_IN_SPEC": "Named with rules in the canonical visual-reasoning spec; no implementation yet.",
+    "PROPOSED": "Added by this catalog; no specification or implementation yet."
+  },
+  "priority_definitions": {
+    "P0": "Foundation: needed to avoid false positives everywhere else, or already implemented.",
+    "P1": "High value for Puerto Rico scenes and federation consumers.",
+    "P2": "Useful scene context.",
+    "P3": "Specialised or rare."
+  },
+  "families": [
+    {
+      "id": "SOURCE_FRAME",
+      "name": "Source and frame"
+    },
+    {
+      "id": "SCREEN_UI",
+      "name": "Screen UI and overlays"
+    },
+    {
+      "id": "IMAGERY_ARTIFACT",
+      "name": "Imagery artifacts"
+    },
+    {
+      "id": "ILLUMINATION",
+      "name": "Illumination and shadow"
+    },
+    {
+      "id": "VEGETATION_LANDCOVER",
+      "name": "Vegetation and land cover"
+    },
+    {
+      "id": "AGRICULTURE",
+      "name": "Agriculture"
+    },
+    {
+      "id": "LINEAR_ACCESS",
+      "name": "Roads, tracks and linear features"
+    },
+    {
+      "id": "HYDROGRAPHY",
+      "name": "Water and coast"
+    },
+    {
+      "id": "TERRAIN_LANDFORM",
+      "name": "Terrain and landforms"
+    },
+    {
+      "id": "EARTHWORK_DISTURBANCE",
+      "name": "Earthwork, extraction and disturbance"
+    },
+    {
+      "id": "BUILT_STRUCTURE",
+      "name": "Buildings and built structures"
+    },
+    {
+      "id": "INFRASTRUCTURE",
+      "name": "Infrastructure"
+    },
+    {
+      "id": "DISCRETE_OBJECT",
+      "name": "Discrete objects"
+    },
+    {
+      "id": "PORTAL_LIKE",
+      "name": "Portal-like surface features"
+    },
+    {
+      "id": "TEMPORAL_MULTISCALE",
+      "name": "Change and multiscale"
+    },
+    {
+      "id": "SCENE_RELATION_LOCATION",
+      "name": "Scene relations and location"
+    }
+  ],
+  "elements": [
+    {
+      "id": "VAE-SRC-001",
+      "family": "SOURCE_FRAME",
+      "name": "Source custody and frame integrity",
+      "definition": "Byte hash, dimensions, format, colour mode and metadata of every analysed frame.",
+      "owner": "SATIM",
+      "geometry": "SCENE",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P0",
+      "terminal_states": [
+        "RECORDED",
+        "UNREADABLE"
+      ],
+      "required_evidence": [
+        "SHA-256 of raw bytes",
+        "decoded width/height",
+        "format and colour mode"
+      ],
+      "negative_controls": [
+        "re-encoded copy treated as an independent source"
+      ],
+      "never_implies": [
+        "authenticity of the scene content"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "src/skywatcher/satim/paths/tracer.py",
+        "src/skywatcher/satim/landscape/extractor.py"
+      ],
+      "crosswalk": [
+        "spec_v0_2.module:1"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-SRC-002",
+      "family": "SOURCE_FRAME",
+      "name": "Screenshot vs native imagery discrimination",
+      "definition": "Whether a frame is a device screenshot of a map app or a native raster/ortho tile.",
+      "owner": "SATIM",
+      "geometry": "SCENE",
+      "status": "PROPOSED",
+      "priority": "P0",
+      "terminal_states": [
+        "SCREENSHOT",
+        "NATIVE_RASTER",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "status-bar and app-chrome presence",
+        "device-aspect frame sizes",
+        "UI overlay layers"
+      ],
+      "negative_controls": [
+        "native tile with burned-in attribution"
+      ],
+      "never_implies": [
+        "which provider produced the underlying imagery"
+      ],
+      "depends_on": [
+        "VAE-UI-001"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:2"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-SRC-003",
+      "family": "SOURCE_FRAME",
+      "name": "Image quality and zoom state",
+      "definition": "Sharpness, noise and effective zoom of the ground imagery relative to the features sought.",
+      "owner": "SATIM",
+      "geometry": "SCENE",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P0",
+      "terminal_states": [
+        "UNDERZOOMED",
+        "CONTEXTUAL",
+        "OPTIMAL_ZOOM",
+        "OVERZOOMED",
+        "UNKNOWN"
+      ],
+      "required_evidence": [
+        "edge-spread / sharpness",
+        "texture energy at feature scale",
+        "upsampling signature"
+      ],
+      "negative_controls": [
+        "smooth natural surfaces (water, turf) mistaken for blur"
+      ],
+      "never_implies": [
+        "more zoom means more information",
+        "absence below resolution means real absence"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:5",
+        "spec_v0_2.zoom:UNDERZOOMED",
+        "spec_v0_2.zoom:OVERZOOMED"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-SRC-004",
+      "family": "SOURCE_FRAME",
+      "name": "Ground sample distance estimate",
+      "definition": "Metres per pixel, from a scale bar, known-size objects or registration.",
+      "owner": "SATIM",
+      "geometry": "SCENE",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "ESTIMATED",
+        "BOUNDED",
+        "UNKNOWN"
+      ],
+      "required_evidence": [
+        "scale-bar OCR and length",
+        "standard objects (lane width, cars, pools)",
+        "registration control points"
+      ],
+      "negative_controls": [
+        "perspective/oblique views with varying scale"
+      ],
+      "never_implies": [
+        "survey-grade measurement"
+      ],
+      "depends_on": [
+        "VAE-UI-004",
+        "VAE-REL-004"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-SRC-005",
+      "family": "SOURCE_FRAME",
+      "name": "View geometry (nadir vs oblique)",
+      "definition": "Whether the frame is near-nadir or tilted/3-D rendered, which changes every geometric test.",
+      "owner": "SATIM",
+      "geometry": "SCENE",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "NADIR",
+        "OBLIQUE",
+        "RENDERED_3D",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "visible building facades",
+        "converging verticals",
+        "horizon or sky in frame"
+      ],
+      "negative_controls": [
+        "relief displacement in true nadir ortho"
+      ],
+      "never_implies": [],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-UI-001",
+      "family": "SCREEN_UI",
+      "name": "App chrome and status bar",
+      "definition": "Device status bar, app header, logos and buttons overlaid on the map.",
+      "owner": "RLSM",
+      "geometry": "POLYGON",
+      "status": "UPSTREAM_EXTRACTION",
+      "priority": "P0",
+      "terminal_states": [
+        "MASKED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "fixed screen position",
+        "flat UI colours and text",
+        "known app layouts"
+      ],
+      "negative_controls": [
+        "bright roofs or roads at frame edges"
+      ],
+      "never_implies": [
+        "ground content"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "fr24/ui_segmenter.py"
+      ],
+      "crosswalk": [
+        "spec_v0_2.module:3"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-UI-002",
+      "family": "SCREEN_UI",
+      "name": "Map attribution and watermark",
+      "definition": "Provider logos and legal text (for example the Apple Maps mark) drawn over imagery.",
+      "owner": "RLSM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P0",
+      "terminal_states": [
+        "MASKED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "white/grey glyphs with drop shadow",
+        "corner placement",
+        "OCR of provider names"
+      ],
+      "negative_controls": [
+        "white roofs, boats or road markings"
+      ],
+      "never_implies": [
+        "imagery acquisition date or provider"
+      ],
+      "depends_on": [
+        "VAE-UI-001"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:3"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-UI-003",
+      "family": "SCREEN_UI",
+      "name": "Playback timeline and control panel",
+      "definition": "Flight-playback scrubber, date/time panel and close controls in tracker screenshots.",
+      "owner": "RLSM",
+      "geometry": "POLYGON",
+      "status": "UPSTREAM_EXTRACTION",
+      "priority": "P0",
+      "terminal_states": [
+        "MASKED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "opaque rounded panel",
+        "tick-mark scale",
+        "time OCR"
+      ],
+      "negative_controls": [
+        "large flat roofs or parking lots"
+      ],
+      "never_implies": [
+        "imagery acquisition time"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "fr24/ui_segmenter.py",
+        "fr24/region_ocr.py"
+      ],
+      "crosswalk": [
+        "spec_v0_2.module:3"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-UI-004",
+      "family": "SCREEN_UI",
+      "name": "Map text labels and place names",
+      "definition": "Rendered street names, place names and POI labels, read by OCR.",
+      "owner": "RLSM",
+      "geometry": "POINT",
+      "status": "UPSTREAM_EXTRACTION",
+      "priority": "P0",
+      "terminal_states": [
+        "TEXT_OBSERVED",
+        "ILLEGIBLE"
+      ],
+      "required_evidence": [
+        "text glyph geometry",
+        "halo/outline rendering",
+        "OCR confidence"
+      ],
+      "negative_controls": [
+        "painted ground text or signage in imagery"
+      ],
+      "never_implies": [
+        "exact location from the name alone",
+        "that the named place is the imaged feature"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "fr24/rlsm_ocr.py",
+        "fr24/region_ocr.py"
+      ],
+      "crosswalk": [
+        "spec_v0_2.module:4"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-UI-005",
+      "family": "SCREEN_UI",
+      "name": "Aircraft icons and markers",
+      "definition": "Rendered aircraft symbols and selected-aircraft markers in tracker screenshots.",
+      "owner": "RLSM",
+      "geometry": "POINT",
+      "status": "UPSTREAM_EXTRACTION",
+      "priority": "P0",
+      "terminal_states": [
+        "MASKED",
+        "EXTRACTED"
+      ],
+      "required_evidence": [
+        "icon template match",
+        "marker colour/outline",
+        "heading arrow"
+      ],
+      "negative_controls": [
+        "real aircraft on the ground in imagery"
+      ],
+      "never_implies": [
+        "aircraft identity without the tracker data",
+        "physical aircraft presence in the imagery"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "fr24/rlsm_aircraft_markers.py",
+        "fr24/rlsm_icons.py"
+      ],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-UI-006",
+      "family": "SCREEN_UI",
+      "name": "Rendered flight-track lines",
+      "definition": "Coloured track polylines drawn by the tracker over the map.",
+      "owner": "FPIM",
+      "geometry": "LINE",
+      "status": "UPSTREAM_EXTRACTION",
+      "priority": "P0",
+      "terminal_states": [
+        "MASKED",
+        "EXTRACTED"
+      ],
+      "required_evidence": [
+        "saturated uniform colour",
+        "anti-aliased constant width",
+        "altitude colour ramp"
+      ],
+      "negative_controls": [
+        "painted road markings",
+        "dirt tracks of similar hue"
+      ],
+      "never_implies": [
+        "a ground feature",
+        "flight behaviour (FPIM owns that)"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "fr24/track_vectorizer.py",
+        "fr24/route_extractor.py"
+      ],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-UI-007",
+      "family": "SCREEN_UI",
+      "name": "POI pins and map icons",
+      "definition": "Rendered POI pins, airport/heliport symbols and other map-layer icons.",
+      "owner": "RLSM",
+      "geometry": "POINT",
+      "status": "UPSTREAM_EXTRACTION",
+      "priority": "P1",
+      "terminal_states": [
+        "MASKED",
+        "EXTRACTED"
+      ],
+      "required_evidence": [
+        "icon template match",
+        "pin shape and drop shadow"
+      ],
+      "negative_controls": [
+        "roof equipment, vehicles"
+      ],
+      "never_implies": [
+        "that the POI is the imaged feature"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "fr24/rlsm_standalone_icons.py"
+      ],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-UI-008",
+      "family": "SCREEN_UI",
+      "name": "Vector map overlay vs imagery",
+      "definition": "Cartographic road lines, boundaries and fills drawn over or instead of imagery.",
+      "owner": "RLSM",
+      "geometry": "LINE",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "VECTOR_LAYER",
+        "IMAGERY",
+        "HYBRID",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "flat fill colours",
+        "constant-width styled lines",
+        "absence of ground texture"
+      ],
+      "negative_controls": [
+        "real paved roads in imagery"
+      ],
+      "never_implies": [
+        "that a drawn road exists on the ground at imagery time"
+      ],
+      "depends_on": [
+        "VAE-SRC-002"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-UI-009",
+      "family": "SCREEN_UI",
+      "name": "Scale bar and north indicator",
+      "definition": "Map scale bar and compass/north arrow, used for GSD and orientation.",
+      "owner": "RLSM",
+      "geometry": "POINT",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "READ",
+        "ABSENT",
+        "ILLEGIBLE"
+      ],
+      "required_evidence": [
+        "bar geometry with distance label",
+        "compass glyph"
+      ],
+      "negative_controls": [
+        "straight roads or fences"
+      ],
+      "never_implies": [],
+      "depends_on": [
+        "VAE-UI-004"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ART-001",
+      "family": "IMAGERY_ARTIFACT",
+      "name": "Tile and mosaic seam",
+      "definition": "Abrupt straight or irregular boundary where adjacent tiles or mosaic sources meet.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P0",
+      "terminal_states": [
+        "DIGITAL_ARTIFACT_CANDIDATE",
+        "RENDERING_ARTIFACT_CANDIDATE",
+        "TILE_STITCH_ARTIFACT_CANDIDATE",
+        "MIXED_REAL_OBJECT_PLUS_ARTIFACT",
+        "AMBIGUOUS",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "luminance/colour step along a line",
+        "feature offset across the line",
+        "sharpness change"
+      ],
+      "negative_controls": [
+        "field boundaries",
+        "roads",
+        "fence lines"
+      ],
+      "never_implies": [
+        "manipulation or concealment",
+        "a real-world boundary or object"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_tile_seam_classifier.py",
+        "satim_artifact_filter.py"
+      ],
+      "crosswalk": [
+        "artifact_taxonomy_v1:SATIM-A01",
+        "spec_v0_2.module:7"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ART-002",
+      "family": "IMAGERY_ARTIFACT",
+      "name": "Radiometric balancing mismatch",
+      "definition": "Colour or brightness shift between image regions from balancing, not the ground.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P0",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "block-wise colour offset",
+        "no matching land-cover change"
+      ],
+      "negative_controls": [
+        "real land-cover change",
+        "cloud shadow"
+      ],
+      "never_implies": [
+        "manipulation or concealment",
+        "a real-world boundary or object"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_artifact_filter.py"
+      ],
+      "crosswalk": [
+        "artifact_taxonomy_v1:SATIM-A02",
+        "spec_v0_2.module:7"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ART-003",
+      "family": "IMAGERY_ARTIFACT",
+      "name": "Localized directional smear",
+      "definition": "Streaking that stretches texture in one direction over a local area.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "anisotropic blur",
+        "texture continuity broken"
+      ],
+      "negative_controls": [
+        "plough furrows",
+        "crop rows",
+        "wind-blown water"
+      ],
+      "never_implies": [
+        "manipulation or concealment",
+        "a real-world boundary or object"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "artifact_taxonomy_v1:SATIM-A03",
+        "spec_v0_2.module:7"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ART-004",
+      "family": "IMAGERY_ARTIFACT",
+      "name": "Motion blur and scan-line distortion",
+      "definition": "Blur or banding from sensor or platform motion.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "periodic line banding",
+        "uniform directional blur"
+      ],
+      "negative_controls": [
+        "agricultural rows",
+        "wave trains"
+      ],
+      "never_implies": [
+        "manipulation or concealment",
+        "a real-world boundary or object"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "artifact_taxonomy_v1:SATIM-A04",
+        "spec_v0_2.module:7"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ART-005",
+      "family": "IMAGERY_ARTIFACT",
+      "name": "Resampling and interpolation artifact",
+      "definition": "Staircasing, ringing or softness from resampling and upscaling.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "blocky edges at fixed period",
+        "over-smooth texture"
+      ],
+      "negative_controls": [
+        "genuinely smooth surfaces"
+      ],
+      "never_implies": [
+        "manipulation or concealment",
+        "a real-world boundary or object"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "artifact_taxonomy_v1:SATIM-A05",
+        "spec_v0_2.module:7"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ART-006",
+      "family": "IMAGERY_ARTIFACT",
+      "name": "Compression, ringing and blocking",
+      "definition": "JPEG/WebP 8x8 or 16x16 blocks and halos around edges.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P0",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "grid-aligned block edges",
+        "ringing at contrast edges"
+      ],
+      "negative_controls": [
+        "tiled roofs",
+        "solar arrays",
+        "parking grids"
+      ],
+      "never_implies": [
+        "manipulation or concealment",
+        "a real-world boundary or object"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "artifact_taxonomy_v1:SATIM-A06",
+        "spec_v0_2.module:7"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ART-007",
+      "family": "IMAGERY_ARTIFACT",
+      "name": "Orthorectification and relief displacement",
+      "definition": "Warping of terrain or structures from imperfect orthorectification.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "bent straight roads on slopes",
+        "stretched texture on steep terrain"
+      ],
+      "negative_controls": [
+        "genuinely curved roads"
+      ],
+      "never_implies": [
+        "manipulation or concealment",
+        "a real-world boundary or object"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "artifact_taxonomy_v1:SATIM-A07",
+        "spec_v0_2.module:7"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ART-008",
+      "family": "IMAGERY_ARTIFACT",
+      "name": "Parallax and tall-object lean",
+      "definition": "Tall objects leaning away from nadir, offsetting tops from bases.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "radial lean pattern",
+        "facades visible"
+      ],
+      "negative_controls": [
+        "shadows",
+        "sloped roofs"
+      ],
+      "never_implies": [
+        "manipulation or concealment",
+        "a real-world boundary or object"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_artifact_filter.py"
+      ],
+      "crosswalk": [
+        "artifact_taxonomy_v1:SATIM-A08",
+        "spec_v0_2.module:7"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ART-009",
+      "family": "IMAGERY_ARTIFACT",
+      "name": "Cloud, haze, shadow and atmospheric masking",
+      "definition": "Cloud, haze or cloud shadow obscuring the ground.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P0",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "low-contrast white or grey veil",
+        "cloud-shaped dark patch offset from cloud"
+      ],
+      "negative_controls": [
+        "bright roofs",
+        "smoke plumes",
+        "dark canopy"
+      ],
+      "never_implies": [
+        "manipulation or concealment",
+        "a real-world boundary or object"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "artifact_taxonomy_v1:SATIM-A09",
+        "spec_v0_2.module:7"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ART-010",
+      "family": "IMAGERY_ARTIFACT",
+      "name": "Temporal mismatch and seasonal discontinuity",
+      "definition": "Adjacent regions captured at different dates or seasons.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "phenology step at a line",
+        "feature present on one side only"
+      ],
+      "negative_controls": [
+        "real land-cover boundary"
+      ],
+      "never_implies": [
+        "manipulation or concealment",
+        "a real-world boundary or object"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_artifact_filter.py"
+      ],
+      "crosswalk": [
+        "artifact_taxonomy_v1:SATIM-A10",
+        "spec_v0_2.module:7"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ART-011",
+      "family": "IMAGERY_ARTIFACT",
+      "name": "Duplicate imagery and clone patch",
+      "definition": "Repeated pixel blocks from mosaicking errors or cloning.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "self-similar identical patches",
+        "identical shadows/crowns"
+      ],
+      "negative_controls": [
+        "planted orchards",
+        "repeated buildings"
+      ],
+      "never_implies": [
+        "manipulation or concealment",
+        "a real-world boundary or object"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "artifact_taxonomy_v1:SATIM-A11",
+        "spec_v0_2.module:7"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ART-012",
+      "family": "IMAGERY_ARTIFACT",
+      "name": "Missing-data fill or synthetic reconstruction",
+      "definition": "No-data fill, inpainting, AI generation or super-resolution in place of observation.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P0",
+      "terminal_states": [
+        "DIGITAL_ARTIFACT_CANDIDATE",
+        "RENDERING_ARTIFACT_CANDIDATE",
+        "TILE_STITCH_ARTIFACT_CANDIDATE",
+        "MIXED_REAL_OBJECT_PLUS_ARTIFACT",
+        "AMBIGUOUS",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "flat fill",
+        "texture without sensor noise",
+        "hallucinated detail"
+      ],
+      "negative_controls": [
+        "calm water",
+        "new pavement"
+      ],
+      "never_implies": [
+        "manipulation or concealment",
+        "a real-world boundary or object"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "artifact_taxonomy_v1:SATIM-A12",
+        "spec_v0_2.module:7"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ART-013",
+      "family": "IMAGERY_ARTIFACT",
+      "name": "Sun glint and specular highlight",
+      "definition": "Mirror reflection of the sun off water, glass or metal roofs that saturates pixels.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "clipped white core",
+        "position consistent with sun geometry",
+        "water or metal context"
+      ],
+      "negative_controls": [
+        "white roofs",
+        "breaking surf",
+        "salt flats"
+      ],
+      "never_implies": [
+        "fire, lights or activity"
+      ],
+      "depends_on": [
+        "VAE-ILL-003"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ART-014",
+      "family": "IMAGERY_ARTIFACT",
+      "name": "Digital artifact vs physical object adjudication",
+      "definition": "Terminal decision on whether a visible anomaly is a pixel artifact or a real object.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P0",
+      "terminal_states": [
+        "REAL_WORLD_OBJECT_CANDIDATE",
+        "DIGITAL_ARTIFACT_CANDIDATE",
+        "RENDERING_ARTIFACT_CANDIDATE",
+        "TILE_STITCH_ARTIFACT_CANDIDATE",
+        "MIXED_REAL_OBJECT_PLUS_ARTIFACT",
+        "AMBIGUOUS",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "geometric coherence",
+        "multiscale and multiframe persistence",
+        "seam/compression-grid alignment"
+      ],
+      "negative_controls": [
+        "real objects aligned with a seam"
+      ],
+      "never_implies": [
+        "real-world object identity"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_artifact_filter.py",
+        "src/skywatcher/satim/artifacts/engine.py"
+      ],
+      "crosswalk": [
+        "spec_v0_2.module:8"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ILL-001",
+      "family": "ILLUMINATION",
+      "name": "Cast shadow",
+      "definition": "Shadow cast by a discrete object (tree, building, tower) onto the ground.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P0",
+      "terminal_states": [
+        "PHYSICALLY_PLAUSIBLE_SHADOW",
+        "POSSIBLE_SHADOW",
+        "INCONSISTENT_SHADOW",
+        "CLIPPED_BLACK",
+        "RENDERING_DARKENING_CANDIDATE",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "luminance ratio vs illuminated reference",
+        "texture retained inside shadow",
+        "direction consistent with other shadows",
+        "attached caster"
+      ],
+      "negative_controls": [
+        "dark water",
+        "asphalt",
+        "burn scar",
+        "dark roofs"
+      ],
+      "never_implies": [
+        "water",
+        "an opening or void"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:6"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ILL-002",
+      "family": "ILLUMINATION",
+      "name": "Terrain shadow and hillshade",
+      "definition": "Self-shading of slopes facing away from the sun; dominant in Puerto Rico's interior.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "PHYSICALLY_PLAUSIBLE_SHADOW",
+        "POSSIBLE_SHADOW",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "consistent with slope aspect",
+        "large soft-edged region",
+        "continuous canopy texture"
+      ],
+      "negative_controls": [
+        "dense dark forest",
+        "cloud shadow"
+      ],
+      "never_implies": [
+        "land-cover change"
+      ],
+      "depends_on": [
+        "VAE-TER-001"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ILL-003",
+      "family": "ILLUMINATION",
+      "name": "Sun azimuth and elevation estimate",
+      "definition": "Scene-level sun direction and height derived from consistent shadows.",
+      "owner": "SATIM",
+      "geometry": "SCENE",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "ESTIMATED",
+        "INCONSISTENT",
+        "UNKNOWN"
+      ],
+      "required_evidence": [
+        "direction agreement across many cast shadows",
+        "shadow length vs known heights"
+      ],
+      "negative_controls": [
+        "mosaics mixing capture times"
+      ],
+      "never_implies": [
+        "acquisition time without corroboration"
+      ],
+      "depends_on": [
+        "VAE-ILL-001"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-ILL-004",
+      "family": "ILLUMINATION",
+      "name": "Shadow-derived height estimate",
+      "definition": "Relative or approximate height of an object from its shadow length.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "ESTIMATED",
+        "BOUNDED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "shadow length",
+        "sun elevation",
+        "flat ground under shadow"
+      ],
+      "negative_controls": [
+        "shadow falling on slopes or other objects"
+      ],
+      "never_implies": [
+        "exact height"
+      ],
+      "depends_on": [
+        "VAE-ILL-001",
+        "VAE-ILL-003",
+        "VAE-SRC-004"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-VEG-001",
+      "family": "VEGETATION_LANDCOVER",
+      "name": "Scene land-cover fractions",
+      "definition": "Fractions of vegetation, forest matrix, open surface, exposed soil and bright cover.",
+      "owner": "SATIM",
+      "geometry": "SCENE",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P0",
+      "terminal_states": [
+        "MEASURED"
+      ],
+      "required_evidence": [
+        "per-pixel spectral classes",
+        "block texture statistics"
+      ],
+      "negative_controls": [
+        "UI overlays and artifacts counted as land cover"
+      ],
+      "never_implies": [],
+      "depends_on": [],
+      "implementations": [
+        "src/skywatcher/satim/landscape/extractor.py"
+      ],
+      "crosswalk": [
+        "spec_v0_2.module:9"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-VEG-002",
+      "family": "VEGETATION_LANDCOVER",
+      "name": "Closed-canopy forest",
+      "definition": "Continuous tree canopy with crown texture and no visible ground.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P0",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "dark green crown texture",
+        "high canopy fraction",
+        "crown-scale shadowing"
+      ],
+      "negative_controls": [
+        "terrain shadow",
+        "dense shrub"
+      ],
+      "never_implies": [],
+      "depends_on": [],
+      "implementations": [
+        "src/skywatcher/satim/landscape/extractor.py"
+      ],
+      "crosswalk": [
+        "spec_v0_2.module:9"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-VEG-003",
+      "family": "VEGETATION_LANDCOVER",
+      "name": "Secondary forest and scrub",
+      "definition": "Regrowth and shrub cover with lower, finer canopy than mature forest.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "finer, lighter texture than forest",
+        "partial ground visibility"
+      ],
+      "negative_controls": [
+        "pasture with scattered trees",
+        "plantain groves"
+      ],
+      "never_implies": [],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-VEG-004",
+      "family": "VEGETATION_LANDCOVER",
+      "name": "Palm crowns",
+      "definition": "Radial crowns with frond-like structure, promoted through the palm ladder.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P1",
+      "terminal_states": [
+        "PALM_LIKE_CROWN",
+        "PALM_TREE_CANDIDATE",
+        "PALM_TREE",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "radial crown morphology",
+        "frond directional structure",
+        "compatible shadow",
+        "trunk when visible"
+      ],
+      "negative_controls": [
+        "tree ferns",
+        "agave/yucca",
+        "star-shaped roof vents"
+      ],
+      "never_implies": [
+        "palm species"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:9"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-VEG-005",
+      "family": "VEGETATION_LANDCOVER",
+      "name": "Individual tree crowns",
+      "definition": "Delineated single-tree crowns in open or semi-open settings.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "round crown blob",
+        "attached cast shadow",
+        "crown-edge contrast"
+      ],
+      "negative_controls": [
+        "shrubs",
+        "dark roofs",
+        "water tanks"
+      ],
+      "never_implies": [
+        "species"
+      ],
+      "depends_on": [
+        "VAE-ILL-001"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-VEG-006",
+      "family": "VEGETATION_LANDCOVER",
+      "name": "Bamboo stands",
+      "definition": "Dense feathery clumps of bamboo, common along streams and road cuts in Puerto Rico.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "fine feathery light-green texture",
+        "clumped arching form",
+        "riparian or road-edge context"
+      ],
+      "negative_controls": [
+        "secondary scrub",
+        "vines over canopy"
+      ],
+      "never_implies": [
+        "species"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-VEG-007",
+      "family": "VEGETATION_LANDCOVER",
+      "name": "Pasture and grassland",
+      "definition": "Open herbaceous cover, grazed or mown, often with scattered trees.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P0",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "uniform light green-tan cover",
+        "low texture",
+        "fence or boundary context"
+      ],
+      "negative_controls": [
+        "lawn",
+        "fallow field",
+        "natural sparse vegetation"
+      ],
+      "never_implies": [],
+      "depends_on": [],
+      "implementations": [
+        "src/skywatcher/satim/landscape/classifier.py"
+      ],
+      "crosswalk": [
+        "landscape:PASTURE_OR_LAWN"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-VEG-008",
+      "family": "VEGETATION_LANDCOVER",
+      "name": "Maintained lawn and turf",
+      "definition": "Mown grass around buildings, parks and sports fields.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "very uniform green",
+        "mowing stripes",
+        "adjacent buildings or paths"
+      ],
+      "negative_controls": [
+        "pasture",
+        "artificial turf"
+      ],
+      "never_implies": [],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "landscape:PASTURE_OR_LAWN"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-VEG-009",
+      "family": "VEGETATION_LANDCOVER",
+      "name": "Natural sparse vegetation",
+      "definition": "Thin natural cover on dry, rocky or coastal ground.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "patchy cover over bright soil/rock",
+        "no rows or boundaries"
+      ],
+      "negative_controls": [
+        "degraded pasture",
+        "construction grading"
+      ],
+      "never_implies": [],
+      "depends_on": [],
+      "implementations": [
+        "src/skywatcher/satim/landscape/classifier.py"
+      ],
+      "crosswalk": [
+        "landscape:NATURAL_SPARSE_VEGETATION"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-VEG-010",
+      "family": "VEGETATION_LANDCOVER",
+      "name": "Mangrove",
+      "definition": "Coastal and estuarine salt-tolerant forest at the water edge.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "dense dark canopy at shoreline",
+        "tidal channels",
+        "water-saturated margin"
+      ],
+      "negative_controls": [
+        "riparian forest",
+        "coastal scrub"
+      ],
+      "never_implies": [
+        "species",
+        "protected-area status"
+      ],
+      "depends_on": [
+        "VAE-HYD-016"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-VEG-011",
+      "family": "VEGETATION_LANDCOVER",
+      "name": "Wetland and marsh vegetation",
+      "definition": "Herbaceous emergent vegetation in saturated or flooded ground.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "saturated dark-green mottling",
+        "open-water patches",
+        "flat low-lying setting"
+      ],
+      "negative_controls": [
+        "pasture after rain",
+        "rice-like cultivation"
+      ],
+      "never_implies": [
+        "jurisdictional wetland"
+      ],
+      "depends_on": [
+        "VAE-HYD-010"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-VEG-012",
+      "family": "VEGETATION_LANDCOVER",
+      "name": "Hurricane blowdown",
+      "definition": "Broken, defoliated or fallen canopy after a storm.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "grey-brown defoliated crowns",
+        "fallen trunks",
+        "regional extent"
+      ],
+      "negative_controls": [
+        "logging",
+        "seasonal leaf-off",
+        "burn scar"
+      ],
+      "never_implies": [],
+      "depends_on": [],
+      "implementations": [
+        "src/skywatcher/satim/landscape/classifier.py"
+      ],
+      "crosswalk": [
+        "landscape:HURRICANE_BLOWDOWN"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-VEG-013",
+      "family": "VEGETATION_LANDCOVER",
+      "name": "Logging or vegetation clearing",
+      "definition": "Recent removal of woody vegetation with debris or bare patches.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "sharp-edged canopy gap",
+        "debris windrows",
+        "access track"
+      ],
+      "negative_controls": [
+        "blowdown",
+        "landslide",
+        "agricultural clearing"
+      ],
+      "never_implies": [],
+      "depends_on": [],
+      "implementations": [
+        "src/skywatcher/satim/landscape/classifier.py"
+      ],
+      "crosswalk": [
+        "landscape:LOGGING_CLEARING"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-VEG-014",
+      "family": "VEGETATION_LANDCOVER",
+      "name": "Burn scar",
+      "definition": "Charred, darkened vegetation or soil after fire.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "black-brown char",
+        "irregular fire-front edge",
+        "unburned islands"
+      ],
+      "negative_controls": [
+        "cast shadow",
+        "dark wet soil",
+        "asphalt"
+      ],
+      "never_implies": [
+        "cause of fire"
+      ],
+      "depends_on": [
+        "VAE-ILL-001"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-VEG-015",
+      "family": "VEGETATION_LANDCOVER",
+      "name": "Riparian vegetation corridor",
+      "definition": "Vegetation strip following a watercourse.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "linear vegetation following a channel",
+        "denser/greener than surroundings"
+      ],
+      "negative_controls": [
+        "hedgerows",
+        "road-side vegetation"
+      ],
+      "never_implies": [],
+      "depends_on": [
+        "VAE-HYD-002"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-AGR-001",
+      "family": "AGRICULTURE",
+      "name": "Agricultural mosaic",
+      "definition": "A landscape of cultivated parcels, calibrated against twelve competing classes.",
+      "owner": "SATIM",
+      "geometry": "SCENE",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P0",
+      "terminal_states": [
+        "CANDIDATE_NOT_IDENTITY",
+        "REVIEW_UNRESOLVED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "forest matrix",
+        "open surface",
+        "cultivation surface mix",
+        "directional row texture",
+        "patch mosaic structure"
+      ],
+      "negative_controls": [
+        "the twelve landscape negative-control classes"
+      ],
+      "never_implies": [
+        "crop identity",
+        "ownership or operator"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "src/skywatcher/satim/landscape/classifier.py",
+        "src/skywatcher/satim/landscape/calibration.py"
+      ],
+      "crosswalk": [
+        "landscape:AGRICULTURAL_MOSAIC"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-AGR-002",
+      "family": "AGRICULTURE",
+      "name": "Field segmentation",
+      "definition": "Image-pixel polygons for individual cultivated fields.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P1",
+      "terminal_states": [
+        "PROVISIONAL_HUMAN_ANNOTATION",
+        "CANDIDATE"
+      ],
+      "required_evidence": [
+        "boundary edges",
+        "uniform interior texture",
+        "non-overlap"
+      ],
+      "negative_controls": [
+        "tile seams",
+        "shadows across fields"
+      ],
+      "never_implies": [
+        "cadastral parcel",
+        "crop"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "src/skywatcher/satim/landscape/segmentation.py"
+      ],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-AGR-003",
+      "family": "AGRICULTURE",
+      "name": "Crop rows and furrows",
+      "definition": "Regular parallel lines of planting or tillage.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "structure-tensor anisotropy",
+        "constant row spacing"
+      ],
+      "negative_controls": [
+        "scan lines (A04)",
+        "directional smear (A03)",
+        "terraces"
+      ],
+      "never_implies": [
+        "crop"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "src/skywatcher/satim/landscape/extractor.py"
+      ],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-AGR-004",
+      "family": "AGRICULTURE",
+      "name": "Plantain and banana groves",
+      "definition": "Clustered broad-leaf plantings common in Puerto Rico's interior.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "large star-like leaf clusters",
+        "regular spacing",
+        "light green tone"
+      ],
+      "negative_controls": [
+        "palms",
+        "secondary scrub"
+      ],
+      "never_implies": [
+        "crop species"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-AGR-005",
+      "family": "AGRICULTURE",
+      "name": "Shade-grown or row tree crops",
+      "definition": "Orchards, coffee under shade trees and other tree crops in rows or grids.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P3",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "grid or row crown spacing",
+        "understory pattern under canopy"
+      ],
+      "negative_controls": [
+        "natural forest",
+        "clone patches (A11)"
+      ],
+      "never_implies": [
+        "crop species"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-AGR-006",
+      "family": "AGRICULTURE",
+      "name": "Greenhouses and shade houses",
+      "definition": "Plastic or mesh-covered growing structures.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "bright translucent rectangles",
+        "regular ribbing",
+        "agricultural context"
+      ],
+      "negative_controls": [
+        "warehouses",
+        "solar arrays",
+        "tarps"
+      ],
+      "never_implies": [
+        "what is grown"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-AGR-007",
+      "family": "AGRICULTURE",
+      "name": "Livestock pens and corrals",
+      "definition": "Fenced enclosures with trampled ground, troughs or shelters.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P3",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "small fenced bare enclosures",
+        "animal shelters",
+        "trails converging on water"
+      ],
+      "negative_controls": [
+        "construction yards",
+        "sports fields"
+      ],
+      "never_implies": [
+        "animal species or count"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-AGR-008",
+      "family": "AGRICULTURE",
+      "name": "Farm ponds and agricultural reservoirs",
+      "definition": "Small excavated or dammed water bodies serving agriculture.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "small water body in farm context",
+        "berm or excavation",
+        "inlet/outlet"
+      ],
+      "negative_controls": [
+        "natural ponds",
+        "stormwater basins"
+      ],
+      "never_implies": [],
+      "depends_on": [
+        "VAE-HYD-007"
+      ],
+      "implementations": [
+        "satim_water_feature.py"
+      ],
+      "crosswalk": [
+        "satim_water_feature.WaterClass:AGRICULTURAL_RESERVOIR"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-AGR-009",
+      "family": "AGRICULTURE",
+      "name": "Agricultural clearing",
+      "definition": "Cleared ground prepared for or used by cultivation inside a forest matrix.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "managed low-canopy surface",
+        "patch boundary geometry",
+        "service track network"
+      ],
+      "negative_controls": [
+        "logging clearing",
+        "construction grading"
+      ],
+      "never_implies": [],
+      "depends_on": [],
+      "implementations": [
+        "satim_patchwork.py"
+      ],
+      "crosswalk": [
+        "satim_patchwork.PatchworkClass:AGRICULTURAL_CLEARING"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-001",
+      "family": "LINEAR_ACCESS",
+      "name": "Dirt path / unpaved track",
+      "definition": "Narrow soil track among vegetation, traced as a centerline with termini and junctions.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P0",
+      "terminal_states": [
+        "DIRT_PATH_CANDIDATE"
+      ],
+      "required_evidence": [
+        "soil ribbon brighter/warmer than surroundings",
+        "long narrow shape",
+        "vegetated flanks"
+      ],
+      "negative_controls": [
+        "landslide or erosion scars",
+        "drainage",
+        "rendered track lines (VAE-UI-006)"
+      ],
+      "never_implies": [
+        "legal road status",
+        "access rights",
+        "use frequency",
+        "purpose"
+      ],
+      "depends_on": [
+        "VAE-UI-001",
+        "VAE-UI-006"
+      ],
+      "implementations": [
+        "src/skywatcher/satim/paths/tracer.py",
+        "src/skywatcher/satim/paths/corridor.py"
+      ],
+      "crosswalk": [
+        "satim_linear_corridor.CorridorClass:ACCESS_CORRIDOR"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-002",
+      "family": "LINEAR_ACCESS",
+      "name": "Paved road",
+      "definition": "Asphalt or concrete roadway with consistent width and edges.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P0",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "grey low-saturation ribbon",
+        "parallel edges",
+        "lane markings",
+        "network connectivity"
+      ],
+      "negative_controls": [
+        "rooftops",
+        "dry river beds",
+        "parking lots",
+        "UI vector roads (VAE-UI-008)"
+      ],
+      "never_implies": [
+        "road name or number without independent geometry"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:11",
+        "spec_v0_2.infrastructure:transport"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-003",
+      "family": "LINEAR_ACCESS",
+      "name": "Unpaved road (graded)",
+      "definition": "Wider graded dirt or gravel road able to carry vehicles.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "wider than a path",
+        "consistent graded width",
+        "wheel ruts",
+        "drainage ditch"
+      ],
+      "negative_controls": [
+        "dirt paths",
+        "firebreaks",
+        "drainage channels"
+      ],
+      "never_implies": [
+        "vehicle use or frequency"
+      ],
+      "depends_on": [
+        "VAE-LIN-001"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-004",
+      "family": "LINEAR_ACCESS",
+      "name": "Footpath and trail",
+      "definition": "Very narrow foot trail, often intermittently visible under canopy.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "sub-track width thread",
+        "connects destinations",
+        "repeated across epochs"
+      ],
+      "negative_controls": [
+        "animal trails",
+        "erosion rills"
+      ],
+      "never_implies": [
+        "who uses it"
+      ],
+      "depends_on": [
+        "VAE-LIN-001"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": "sub-metre"
+    },
+    {
+      "id": "VAE-LIN-005",
+      "family": "LINEAR_ACCESS",
+      "name": "Switchback and hairpin",
+      "definition": "Sharp reversal of a track or road climbing a slope.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "turn angle above 120 degrees",
+        "on slope",
+        "paired legs"
+      ],
+      "negative_controls": [
+        "road ends",
+        "loops"
+      ],
+      "never_implies": [],
+      "depends_on": [
+        "VAE-LIN-001",
+        "VAE-LIN-002"
+      ],
+      "implementations": [
+        "satim_road_end.py"
+      ],
+      "crosswalk": [
+        "satim_road_end.RoadEndSignal:SWITCHBACK_TERMINUS"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-006",
+      "family": "LINEAR_ACCESS",
+      "name": "Junction and intersection",
+      "definition": "Node where two or more roads or tracks meet.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P0",
+      "terminal_states": [
+        "JUNCTION",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "skeleton branch point",
+        "three or more connected segments"
+      ],
+      "negative_controls": [
+        "overpasses",
+        "crossings at different levels"
+      ],
+      "never_implies": [],
+      "depends_on": [
+        "VAE-LIN-001"
+      ],
+      "implementations": [
+        "src/skywatcher/satim/paths/tracer.py"
+      ],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-007",
+      "family": "LINEAR_ACCESS",
+      "name": "Road end and turnaround",
+      "definition": "Dead end, bulb loop, widened service pad or pull-off at the end of access.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "terminus geometry",
+        "widening at end",
+        "bulb loop"
+      ],
+      "negative_controls": [
+        "occlusion by canopy (end not visible)",
+        "image edge"
+      ],
+      "never_implies": [
+        "purpose of the destination"
+      ],
+      "depends_on": [
+        "VAE-LIN-001",
+        "VAE-LIN-002"
+      ],
+      "implementations": [
+        "satim_road_end.py"
+      ],
+      "crosswalk": [
+        "satim_road_end.RoadEndClass:ACCESS_NODE",
+        "satim_road_end.RoadEndClass:MAINTENANCE_TURNAROUND",
+        "satim_road_end.RoadEndClass:STAGING_PAD",
+        "satim_road_end.RoadEndClass:PRIVATE_DRIVE_END",
+        "satim_road_end.RoadEndClass:UTILITY_SERVICE_END"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-008",
+      "family": "LINEAR_ACCESS",
+      "name": "Driveway",
+      "definition": "Short access connecting a building to a road.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "short link road-to-building",
+        "paved or gravel surface"
+      ],
+      "negative_controls": [
+        "parking stalls",
+        "footpaths"
+      ],
+      "never_implies": [],
+      "depends_on": [
+        "VAE-LIN-002",
+        "VAE-BLD-001"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-009",
+      "family": "LINEAR_ACCESS",
+      "name": "Parking area",
+      "definition": "Paved or unpaved area for parking, often with stall markings or vehicles.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "stall stripes",
+        "vehicle arrays",
+        "adjacent building"
+      ],
+      "negative_controls": [
+        "flat roofs",
+        "courts",
+        "staging pads"
+      ],
+      "never_implies": [],
+      "depends_on": [
+        "VAE-OBJ-001"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-010",
+      "family": "LINEAR_ACCESS",
+      "name": "Utility easement corridor",
+      "definition": "Maintained linear clearing for power, water or telecom lines.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "straight cleared strip across terrain",
+        "poles or towers",
+        "ignores contour"
+      ],
+      "negative_controls": [
+        "firebreaks",
+        "roads",
+        "seams (A01)"
+      ],
+      "never_implies": [],
+      "depends_on": [
+        "VAE-INF-003"
+      ],
+      "implementations": [
+        "satim_linear_corridor.py",
+        "satim_patchwork.py"
+      ],
+      "crosswalk": [
+        "satim_linear_corridor.CorridorClass:UTILITY_CORRIDOR",
+        "landscape:UTILITY_CORRIDOR",
+        "satim_patchwork.PatchworkClass:UTILITY_ACCESS"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-011",
+      "family": "LINEAR_ACCESS",
+      "name": "Fence and boundary line",
+      "definition": "Fence lines, hedgerows and field boundaries.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "thin straight line with posts or shadow",
+        "separates different covers"
+      ],
+      "negative_controls": [
+        "tile seams",
+        "shadows of wires"
+      ],
+      "never_implies": [
+        "property or cadastral boundary"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_linear_corridor.py"
+      ],
+      "crosswalk": [
+        "satim_linear_corridor.CorridorClass:PROPERTY_BOUNDARY"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-012",
+      "family": "LINEAR_ACCESS",
+      "name": "Unclassified linear clearing",
+      "definition": "Linear break in vegetation whose type is not resolved.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "continuity",
+        "linearity",
+        "vegetation break"
+      ],
+      "negative_controls": [
+        "seams",
+        "shadows"
+      ],
+      "never_implies": [],
+      "depends_on": [],
+      "implementations": [
+        "satim_linear_corridor.py"
+      ],
+      "crosswalk": [
+        "satim_linear_corridor.CorridorClass:UNKNOWN_LINEAR_CLEARING"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-013",
+      "family": "LINEAR_ACCESS",
+      "name": "Bridge",
+      "definition": "Structure carrying a road or track over water or a gap.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "road continuous over water/valley",
+        "deck shadow on water",
+        "abutments"
+      ],
+      "negative_controls": [
+        "culverts",
+        "dams",
+        "power lines"
+      ],
+      "never_implies": [],
+      "depends_on": [
+        "VAE-LIN-002",
+        "VAE-HYD-002"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.infrastructure:transport"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-014",
+      "family": "LINEAR_ACCESS",
+      "name": "Culvert, ford and stream crossing",
+      "definition": "Where a road or track crosses a watercourse at grade or through a pipe.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "road/channel intersection",
+        "headwalls",
+        "wet crossing"
+      ],
+      "negative_controls": [
+        "bridges",
+        "portal-like features"
+      ],
+      "never_implies": [],
+      "depends_on": [
+        "VAE-LIN-001",
+        "VAE-HYD-002"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-015",
+      "family": "LINEAR_ACCESS",
+      "name": "Runway and airstrip",
+      "definition": "Long straight paved or grass strip for aircraft, with markings when paved.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "long straight uniform strip",
+        "threshold/centreline markings",
+        "taxiways and aprons"
+      ],
+      "negative_controls": [
+        "highways",
+        "drag strips",
+        "long fields"
+      ],
+      "never_implies": [
+        "current operational status"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.infrastructure:transport"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-016",
+      "family": "LINEAR_ACCESS",
+      "name": "Helipad and landing zone",
+      "definition": "Marked pad (H or circle) or cleared flat area suitable for helicopter landing.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "H or circle marking",
+        "flat cleared pad",
+        "approach clear of obstacles"
+      ],
+      "negative_controls": [
+        "sports courts",
+        "roof equipment",
+        "water tanks"
+      ],
+      "never_implies": [
+        "that it is used for landing",
+        "who uses it"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.infrastructure:transport"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-017",
+      "family": "LINEAR_ACCESS",
+      "name": "Railway and rail remnant",
+      "definition": "Rail lines or the graded beds of former rail lines (sugar-cane railways in PR).",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "PROPOSED",
+      "priority": "P3",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "very gentle curvature",
+        "constant gradient bed",
+        "sleepers when visible"
+      ],
+      "negative_controls": [
+        "roads",
+        "utility corridors"
+      ],
+      "never_implies": [],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.infrastructure:transport"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-LIN-018",
+      "family": "LINEAR_ACCESS",
+      "name": "Road and track network graph",
+      "definition": "Connected graph of roads and tracks used by the scene locator.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "GRAPH_BUILT",
+        "PARTIAL",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "traced centerlines",
+        "junction nodes",
+        "continuity across occlusion"
+      ],
+      "negative_controls": [
+        "UI vector roads",
+        "track lines"
+      ],
+      "never_implies": [],
+      "depends_on": [
+        "VAE-LIN-001",
+        "VAE-LIN-002",
+        "VAE-LIN-006"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:17"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-001",
+      "family": "HYDROGRAPHY",
+      "name": "Water surface (generic)",
+      "definition": "Open water identified by texture and form, not tone alone.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P0",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "surface texture or specularity",
+        "closed shoreline or channel form"
+      ],
+      "negative_controls": [
+        "tree shadow",
+        "dark canopy",
+        "asphalt",
+        "dark roofs",
+        "no-data fill"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_water_feature.py"
+      ],
+      "crosswalk": [
+        "spec_v0_2.water:unknown_waterbody",
+        "satim_water_feature.WaterClass:UNKNOWN_WATER",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-002",
+      "family": "HYDROGRAPHY",
+      "name": "River",
+      "definition": "Large natural channel with banks and riparian context.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P0",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "sinuous continuous channel",
+        "banks",
+        "riparian corridor"
+      ],
+      "negative_controls": [
+        "roads",
+        "shadow lines"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.water:river",
+        "satim_water_feature.WaterClass:NATURAL_WATER",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-003",
+      "family": "HYDROGRAPHY",
+      "name": "Stream",
+      "definition": "Small natural channel, often hidden under canopy.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "valley-bottom position",
+        "intermittent glints",
+        "riparian strip"
+      ],
+      "negative_controls": [
+        "dirt paths",
+        "erosion gullies"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.water:stream",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-004",
+      "family": "HYDROGRAPHY",
+      "name": "Canal and irrigation ditch",
+      "definition": "Engineered straight or regular channel.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "straight segments",
+        "constant width",
+        "lining or berms"
+      ],
+      "negative_controls": [
+        "roads",
+        "fence lines"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.water:canal",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-005",
+      "family": "HYDROGRAPHY",
+      "name": "Reservoir",
+      "definition": "Dammed water body with a dam and drowned valley shape.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "dendritic drowned-valley shoreline",
+        "dam at outlet"
+      ],
+      "negative_controls": [
+        "lakes",
+        "cloud shadow"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [
+        "VAE-HYD-001"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.water:reservoir",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-006",
+      "family": "HYDROGRAPHY",
+      "name": "Lake",
+      "definition": "Natural standing water body.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "closed natural shoreline"
+      ],
+      "negative_controls": [
+        "reservoirs",
+        "flooded areas"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [
+        "VAE-HYD-001"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.water:lake",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-007",
+      "family": "HYDROGRAPHY",
+      "name": "Pond",
+      "definition": "Small standing water body, natural or excavated.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "small closed shoreline",
+        "berm or excavation evidence"
+      ],
+      "negative_controls": [
+        "pools",
+        "shadows",
+        "tarps"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [
+        "VAE-HYD-001"
+      ],
+      "implementations": [
+        "satim_water_feature.py"
+      ],
+      "crosswalk": [
+        "spec_v0_2.water:pond",
+        "satim_water_feature.WaterSignal:PERMANENT_POND",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-008",
+      "family": "HYDROGRAPHY",
+      "name": "Lagoon",
+      "definition": "Coastal water body partly separated from the sea.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "coastal position",
+        "barrier or inlet",
+        "brackish colour"
+      ],
+      "negative_controls": [
+        "bays",
+        "estuaries"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [
+        "VAE-HYD-001"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.water:lagoon",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-009",
+      "family": "HYDROGRAPHY",
+      "name": "Estuarine and tidal water",
+      "definition": "River mouth or tidal water mixing with the sea.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "river-to-sea transition",
+        "sediment gradient",
+        "tidal channels"
+      ],
+      "negative_controls": [
+        "lagoons",
+        "sediment plumes offshore"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [
+        "VAE-HYD-001"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.water:estuarine_tidal_water",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-010",
+      "family": "HYDROGRAPHY",
+      "name": "Wetland open water",
+      "definition": "Open water patches within a wetland.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "water among emergent vegetation",
+        "flat setting"
+      ],
+      "negative_controls": [
+        "shadowed vegetation"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [
+        "VAE-HYD-001"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.water:wetland_open_water",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-011",
+      "family": "HYDROGRAPHY",
+      "name": "Flooded area",
+      "definition": "Temporary water over normally dry ground.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "water over fields/roads",
+        "drowned features",
+        "epoch contrast"
+      ],
+      "negative_controls": [
+        "permanent water",
+        "wet soil"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [
+        "VAE-HYD-001"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.water:flooded_area",
+        "satim_water_feature.WaterSignal:SEASONAL_WATER",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-012",
+      "family": "HYDROGRAPHY",
+      "name": "Retention and detention basin",
+      "definition": "Engineered stormwater basin, wet or dry.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "geometric basin",
+        "berms",
+        "inlet/outlet structures"
+      ],
+      "negative_controls": [
+        "ponds",
+        "excavations"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [
+        "VAE-HYD-001"
+      ],
+      "implementations": [
+        "satim_water_feature.py"
+      ],
+      "crosswalk": [
+        "satim_water_feature.WaterClass:ARTIFICIAL_RETENTION",
+        "satim_water_feature.WaterClass:STORMWATER_FEATURE",
+        "satim_water_feature.WaterSignal:RETENTION_BASIN",
+        "satim_water_feature.WaterSignal:DETENTION_BASIN",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-013",
+      "family": "HYDROGRAPHY",
+      "name": "Quarry or pit water",
+      "definition": "Water ponded in an excavation or quarry floor.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "water inside pit walls",
+        "bench geometry"
+      ],
+      "negative_controls": [
+        "natural ponds"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [
+        "VAE-HYD-001"
+      ],
+      "implementations": [
+        "satim_water_feature.py"
+      ],
+      "crosswalk": [
+        "satim_water_feature.WaterClass:QUARRY_WATER",
+        "satim_water_feature.WaterSignal:EXCAVATED_WATER_BODY",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-014",
+      "family": "HYDROGRAPHY",
+      "name": "Dam, weir and spillway",
+      "definition": "Water-retaining or overflow structure.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "linear structure across a valley or channel",
+        "water level step",
+        "spillway channel"
+      ],
+      "negative_controls": [
+        "bridges",
+        "roads on embankments"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_water_feature.py"
+      ],
+      "crosswalk": [
+        "satim_water_feature.WaterSignal:SPILLWAY",
+        "satim_water_feature.WaterSignal:BERM",
+        "spec_v0_2.infrastructure:water",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-015",
+      "family": "HYDROGRAPHY",
+      "name": "Drainage outlet and ditch",
+      "definition": "Outfalls and drainage ditches.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "outfall at water edge",
+        "ditch along road"
+      ],
+      "negative_controls": [
+        "shadows",
+        "dirt paths"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_water_feature.py",
+        "satim_linear_corridor.py"
+      ],
+      "crosswalk": [
+        "satim_water_feature.WaterSignal:DRAINAGE_OUTLET",
+        "satim_linear_corridor.CorridorClass:DRAINAGE_FEATURE",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-016",
+      "family": "HYDROGRAPHY",
+      "name": "Shoreline and coastline",
+      "definition": "Boundary between land and sea or a lake.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "PROPOSED",
+      "priority": "P0",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "land/water contrast",
+        "wave line",
+        "continuity"
+      ],
+      "negative_controls": [
+        "cloud edges",
+        "seams"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:10",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-017",
+      "family": "HYDROGRAPHY",
+      "name": "Beach",
+      "definition": "Sand or gravel strip at the shoreline.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "bright sand between water and vegetation",
+        "swash zone"
+      ],
+      "negative_controls": [
+        "dunes",
+        "bright roofs",
+        "salt pans"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [
+        "VAE-HYD-001"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-018",
+      "family": "HYDROGRAPHY",
+      "name": "Reef and shallow benthic",
+      "definition": "Coral, rock or seagrass visible through shallow water.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "mottled texture under clear water",
+        "break line"
+      ],
+      "negative_controls": [
+        "cloud shadows on water",
+        "sediment plumes"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [
+        "VAE-HYD-001"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-019",
+      "family": "HYDROGRAPHY",
+      "name": "Surf zone and breaking waves",
+      "definition": "White water of breaking waves.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "white foam lines parallel to shore"
+      ],
+      "negative_controls": [
+        "boat wakes",
+        "glint"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-020",
+      "family": "HYDROGRAPHY",
+      "name": "Sediment plume",
+      "definition": "Turbid water discharging from rivers or disturbance.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "brown gradient from a source",
+        "plume shape"
+      ],
+      "negative_controls": [
+        "shallow sand bottom",
+        "algae"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [
+        "VAE-HYD-001"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-HYD-021",
+      "family": "HYDROGRAPHY",
+      "name": "Exposed river sediment",
+      "definition": "Dry bars and beds of rivers at low flow.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "bright sediment inside channel banks",
+        "braided pattern"
+      ],
+      "negative_controls": [
+        "roads",
+        "quarries"
+      ],
+      "never_implies": [
+        "water quality, depth or legal status"
+      ],
+      "depends_on": [
+        "VAE-HYD-001"
+      ],
+      "implementations": [
+        "src/skywatcher/satim/landscape/classifier.py"
+      ],
+      "crosswalk": [
+        "landscape:EXPOSED_RIVER_SEDIMENT",
+        "spec_v0_2.module:10"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-TER-001",
+      "family": "TERRAIN_LANDFORM",
+      "name": "Slope, ridge and valley form",
+      "definition": "Terrain form inferred from shading, drainage and road geometry.",
+      "owner": "SATIM",
+      "geometry": "RASTER",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "hillshade pattern",
+        "drainage network",
+        "switchback density"
+      ],
+      "negative_controls": [
+        "cast shadows",
+        "radiometric mismatch"
+      ],
+      "never_implies": [
+        "elevation values without DEM registration"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-TER-002",
+      "family": "TERRAIN_LANDFORM",
+      "name": "Cliff and natural scarp",
+      "definition": "Steep natural rock or soil face.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "sharp elevation break",
+        "exposed rock",
+        "talus"
+      ],
+      "negative_controls": [
+        "quarry highwalls",
+        "road cuts"
+      ],
+      "never_implies": [
+        "elevation values without DEM registration"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "src/skywatcher/satim/landscape/classifier.py"
+      ],
+      "crosswalk": [
+        "landscape:LANDSLIDE_OR_SCARP"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-TER-003",
+      "family": "TERRAIN_LANDFORM",
+      "name": "Landslide scar",
+      "definition": "Bare slope failure with scarp and runout.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P0",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "arcuate head scarp",
+        "downslope bare tongue",
+        "debris at toe"
+      ],
+      "negative_controls": [
+        "dirt paths",
+        "quarries",
+        "construction grading"
+      ],
+      "never_implies": [
+        "elevation values without DEM registration"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "src/skywatcher/satim/landscape/classifier.py"
+      ],
+      "crosswalk": [
+        "landscape:LANDSLIDE_OR_SCARP"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-TER-004",
+      "family": "TERRAIN_LANDFORM",
+      "name": "Karst landform (mogote, sinkhole)",
+      "definition": "Haystack hills and closed depressions of Puerto Rico's karst belt.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "clustered conical hills",
+        "closed depressions",
+        "no surface drainage"
+      ],
+      "negative_controls": [
+        "ordinary hills",
+        "ponds"
+      ],
+      "never_implies": [
+        "elevation values without DEM registration"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.quarry:karst_exposure"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-TER-005",
+      "family": "TERRAIN_LANDFORM",
+      "name": "Erosion gully and rill",
+      "definition": "Channels cut by runoff into bare or degraded slopes.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "branching downslope channels",
+        "bare soil"
+      ],
+      "negative_controls": [
+        "dirt paths",
+        "streams"
+      ],
+      "never_implies": [
+        "elevation values without DEM registration"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-TER-006",
+      "family": "TERRAIN_LANDFORM",
+      "name": "Rock outcrop",
+      "definition": "Exposed bedrock surface.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "grey rock texture",
+        "fractures",
+        "no soil"
+      ],
+      "negative_controls": [
+        "concrete",
+        "quarry floors"
+      ],
+      "never_implies": [
+        "elevation values without DEM registration"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.quarry:bare_ground_exposed_rock"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-TER-007",
+      "family": "TERRAIN_LANDFORM",
+      "name": "Agricultural terraces",
+      "definition": "Stepped slope cultivation or retaining steps.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P3",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "contour-parallel steps",
+        "risers with shadow"
+      ],
+      "negative_controls": [
+        "crop rows",
+        "road switchbacks"
+      ],
+      "never_implies": [
+        "elevation values without DEM registration"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_cut_fill.py"
+      ],
+      "crosswalk": [
+        "satim_cut_fill.CutFillSignal:TERRACE_SCARP"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-TER-008",
+      "family": "TERRAIN_LANDFORM",
+      "name": "Sand dune",
+      "definition": "Wind-formed sand ridges near the coast.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P3",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "crescent or ridge forms",
+        "bright sand",
+        "sparse vegetation"
+      ],
+      "negative_controls": [
+        "beaches",
+        "spoil piles"
+      ],
+      "never_implies": [
+        "elevation values without DEM registration"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-EXC-001",
+      "family": "EARTHWORK_DISTURBANCE",
+      "name": "Excavation face",
+      "definition": "Freshly cut wall of soil or rock.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "bare vertical/steep face",
+        "fresh colour",
+        "spoil nearby"
+      ],
+      "negative_controls": [
+        "natural scarps",
+        "shadows"
+      ],
+      "never_implies": [
+        "depth from darkness or soil colour alone",
+        "purpose of the work"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_cut_fill.py"
+      ],
+      "crosswalk": [
+        "satim_cut_fill.CutFillSignal:EXCAVATION_FACE"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-EXC-002",
+      "family": "EARTHWORK_DISTURBANCE",
+      "name": "Graded pad and construction pad",
+      "definition": "Levelled bare platform prepared for building.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "flat bare rectangle",
+        "cut and fill slopes",
+        "access"
+      ],
+      "negative_controls": [
+        "parking lots",
+        "fields"
+      ],
+      "never_implies": [
+        "depth from darkness or soil colour alone",
+        "purpose of the work"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_cut_fill.py",
+        "src/skywatcher/satim/landscape/classifier.py"
+      ],
+      "crosswalk": [
+        "satim_cut_fill.CutFillSignal:GRADED_PAD",
+        "satim_cut_fill.CutFillClass:CONSTRUCTION_PAD",
+        "spec_v0_2.excavation:construction_pad",
+        "landscape:CONSTRUCTION_GRADING",
+        "spec_v0_2.excavation:grading"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-EXC-003",
+      "family": "EARTHWORK_DISTURBANCE",
+      "name": "Spoil pile and stockpile",
+      "definition": "Heaped excavated material or aggregate.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "mound with shadow",
+        "conical or windrowed form",
+        "near excavation"
+      ],
+      "negative_controls": [
+        "haystacks",
+        "tree crowns"
+      ],
+      "never_implies": [
+        "depth from darkness or soil colour alone",
+        "purpose of the work"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_cut_fill.py"
+      ],
+      "crosswalk": [
+        "satim_cut_fill.CutFillSignal:SPOIL_PILE",
+        "spec_v0_2.excavation:spoil_pile"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-EXC-004",
+      "family": "EARTHWORK_DISTURBANCE",
+      "name": "Borrow pit",
+      "definition": "Excavation dug to obtain fill material.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "pit with walls",
+        "haul access",
+        "no structures"
+      ],
+      "negative_controls": [
+        "ponds",
+        "quarries"
+      ],
+      "never_implies": [
+        "depth from darkness or soil colour alone",
+        "purpose of the work"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_cut_fill.py",
+        "src/skywatcher/satim/landscape/classifier.py"
+      ],
+      "crosswalk": [
+        "satim_cut_fill.CutFillSignal:BORROW_PIT",
+        "spec_v0_2.excavation:borrow_excavation",
+        "landscape:QUARRY_OR_BORROW"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-EXC-005",
+      "family": "EARTHWORK_DISTURBANCE",
+      "name": "Road cut",
+      "definition": "Slope cut to make way for a road.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "bare slope parallel to road",
+        "uphill side of road"
+      ],
+      "negative_controls": [
+        "landslides",
+        "natural scarps"
+      ],
+      "never_implies": [
+        "depth from darkness or soil colour alone",
+        "purpose of the work"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_cut_fill.py",
+        "src/skywatcher/satim/landscape/classifier.py"
+      ],
+      "crosswalk": [
+        "satim_cut_fill.CutFillClass:ROAD_CUT",
+        "spec_v0_2.excavation:road_cut",
+        "landscape:ROAD_CUT",
+        "spec_v0_2.quarry:road_cut"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-EXC-006",
+      "family": "EARTHWORK_DISTURBANCE",
+      "name": "Cut and fill slopes",
+      "definition": "Paired engineered cut and embankment slopes.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "paired bare slopes",
+        "level platform between"
+      ],
+      "negative_controls": [
+        "natural terraces"
+      ],
+      "never_implies": [
+        "depth from darkness or soil colour alone",
+        "purpose of the work"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_cut_fill.py"
+      ],
+      "crosswalk": [
+        "spec_v0_2.excavation:cut_fill",
+        "satim_cut_fill.CutFillSignal:RETAINING_FILL",
+        "spec_v0_2.excavation:earthwork"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-EXC-007",
+      "family": "EARTHWORK_DISTURBANCE",
+      "name": "Trench and utility trench",
+      "definition": "Narrow linear excavation, often for pipes or cables.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "narrow straight cut",
+        "parallel spoil line",
+        "backfill scar"
+      ],
+      "negative_controls": [
+        "dirt paths",
+        "ditches"
+      ],
+      "never_implies": [
+        "depth from darkness or soil colour alone",
+        "purpose of the work"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.excavation:trench",
+        "spec_v0_2.excavation:utility_trench"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-EXC-008",
+      "family": "EARTHWORK_DISTURBANCE",
+      "name": "Foundation excavation",
+      "definition": "Excavation for building foundations.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "rectangular pit",
+        "formwork",
+        "construction context"
+      ],
+      "negative_controls": [
+        "pools",
+        "basins"
+      ],
+      "never_implies": [
+        "depth from darkness or soil colour alone",
+        "purpose of the work"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.excavation:foundation_excavation"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-EXC-009",
+      "family": "EARTHWORK_DISTURBANCE",
+      "name": "Ditch and drainage excavation",
+      "definition": "Dug drainage channels.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "linear cut with water or wet soil",
+        "connects to outlet"
+      ],
+      "negative_controls": [
+        "paths",
+        "canals"
+      ],
+      "never_implies": [
+        "depth from darkness or soil colour alone",
+        "purpose of the work"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_cut_fill.py"
+      ],
+      "crosswalk": [
+        "spec_v0_2.excavation:ditch",
+        "spec_v0_2.excavation:drainage_excavation",
+        "satim_cut_fill.CutFillClass:DRAINAGE_WORK"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-EXC-010",
+      "family": "EARTHWORK_DISTURBANCE",
+      "name": "Demolition disturbance",
+      "definition": "Rubble and cleared ground where structures were removed.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "rubble texture",
+        "slab remnant",
+        "epoch with building"
+      ],
+      "negative_controls": [
+        "construction sites",
+        "landfills"
+      ],
+      "never_implies": [
+        "depth from darkness or soil colour alone",
+        "purpose of the work"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.excavation:demolition_disturbance"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-EXC-011",
+      "family": "EARTHWORK_DISTURBANCE",
+      "name": "Landfill and dump",
+      "definition": "Waste disposal area with cells, cover soil and debris.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "mixed debris texture",
+        "cells and cover",
+        "haul roads"
+      ],
+      "negative_controls": [
+        "quarries",
+        "construction sites"
+      ],
+      "never_implies": [
+        "depth from darkness or soil colour alone",
+        "purpose of the work"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_cut_fill.py",
+        "satim_patchwork.py"
+      ],
+      "crosswalk": [
+        "satim_cut_fill.CutFillClass:LANDFILL",
+        "satim_patchwork.PatchworkClass:LANDFILL_EDGE"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-EXC-012",
+      "family": "EARTHWORK_DISTURBANCE",
+      "name": "Quarry (pit, bench, highwall, haul road)",
+      "definition": "Extractive site supported by convergent system evidence.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "QUARRY_CANDIDATE",
+        "QUARRY_SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "pit/bench/highwall geometry",
+        "haul-road network",
+        "stockpiles",
+        "processing plant"
+      ],
+      "negative_controls": [
+        "natural scarp",
+        "landslide",
+        "road cut",
+        "karst exposure",
+        "erosion",
+        "construction grading"
+      ],
+      "never_implies": [
+        "legal mine/operator identity",
+        "depth from darkness or soil colour alone"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_cut_fill.py",
+        "satim_patchwork.py"
+      ],
+      "crosswalk": [
+        "satim_cut_fill.CutFillClass:QUARRY",
+        "satim_patchwork.PatchworkClass:QUARRY_OR_BORROW_PIT",
+        "spec_v0_2.module:13",
+        "spec_v0_2.quarry:natural_scarp",
+        "spec_v0_2.quarry:landslide",
+        "spec_v0_2.quarry:erosion",
+        "spec_v0_2.quarry:construction_grading",
+        "spec_v0_2.infrastructure:extractive"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-EXC-013",
+      "family": "EARTHWORK_DISTURBANCE",
+      "name": "Unclassified earthwork",
+      "definition": "Ground disturbance whose type is unresolved.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "bare disturbed soil",
+        "machine marks"
+      ],
+      "negative_controls": [
+        "natural bare ground"
+      ],
+      "never_implies": [
+        "depth from darkness or soil colour alone",
+        "purpose of the work"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_cut_fill.py"
+      ],
+      "crosswalk": [
+        "satim_cut_fill.CutFillClass:UNKNOWN_EARTHWORK",
+        "spec_v0_2.module:14"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-EXC-014",
+      "family": "EARTHWORK_DISTURBANCE",
+      "name": "Abandoned building pad",
+      "definition": "Old slab or pad with no current structure.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "rectangular slab",
+        "vegetation encroaching",
+        "driveway remnant"
+      ],
+      "negative_controls": [
+        "courts",
+        "parking"
+      ],
+      "never_implies": [
+        "depth from darkness or soil colour alone",
+        "purpose of the work"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "src/skywatcher/satim/landscape/classifier.py"
+      ],
+      "crosswalk": [
+        "landscape:ABANDONED_BUILDING_PAD"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-BLD-001",
+      "family": "BUILT_STRUCTURE",
+      "name": "Building footprint",
+      "definition": "Outline of a roofed structure.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P0",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "rectilinear outline",
+        "roof texture",
+        "cast shadow"
+      ],
+      "negative_controls": [
+        "slabs",
+        "pools",
+        "tarps",
+        "parking"
+      ],
+      "never_implies": [
+        "occupancy, ownership or use",
+        "facility purpose"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:11",
+        "spec_v0_2.infrastructure:buildings"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-BLD-002",
+      "family": "BUILT_STRUCTURE",
+      "name": "Roof material and type",
+      "definition": "Flat concrete, metal (zinc), tile or membrane roof, and roof form.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "colour and specularity",
+        "corrugation",
+        "ridge lines"
+      ],
+      "negative_controls": [
+        "pavement",
+        "solar panels"
+      ],
+      "never_implies": [
+        "occupancy, ownership or use",
+        "facility purpose"
+      ],
+      "depends_on": [
+        "VAE-BLD-001"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-BLD-003",
+      "family": "BUILT_STRUCTURE",
+      "name": "Blue tarp and temporary roof",
+      "definition": "Emergency tarps over damaged roofs (common after hurricanes).",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "saturated blue rectangle on roof",
+        "sandbag/strap pattern"
+      ],
+      "negative_controls": [
+        "pools",
+        "blue-painted roofs"
+      ],
+      "never_implies": [
+        "occupancy, ownership or use",
+        "facility purpose"
+      ],
+      "depends_on": [
+        "VAE-BLD-001"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-BLD-004",
+      "family": "BUILT_STRUCTURE",
+      "name": "Building under construction",
+      "definition": "Incomplete structure with formwork, rebar or open floors.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "partial walls",
+        "materials staging",
+        "cranes"
+      ],
+      "negative_controls": [
+        "ruins",
+        "demolition"
+      ],
+      "never_implies": [
+        "occupancy, ownership or use",
+        "facility purpose"
+      ],
+      "depends_on": [
+        "VAE-BLD-001"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-BLD-005",
+      "family": "BUILT_STRUCTURE",
+      "name": "Ruin and abandoned structure",
+      "definition": "Roofless, collapsed or overgrown building.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "missing roof",
+        "vegetation inside walls",
+        "epoch decay"
+      ],
+      "negative_controls": [
+        "construction",
+        "courtyards"
+      ],
+      "never_implies": [
+        "occupancy, ownership or use",
+        "facility purpose"
+      ],
+      "depends_on": [
+        "VAE-BLD-001"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-BLD-006",
+      "family": "BUILT_STRUCTURE",
+      "name": "Shed and outbuilding",
+      "definition": "Small accessory structure.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "small roof footprint",
+        "near main building or field"
+      ],
+      "negative_controls": [
+        "vehicles",
+        "containers",
+        "water tanks"
+      ],
+      "never_implies": [
+        "occupancy, ownership or use",
+        "facility purpose"
+      ],
+      "depends_on": [
+        "VAE-BLD-001"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-BLD-007",
+      "family": "BUILT_STRUCTURE",
+      "name": "Rooftop water tank and cistern",
+      "definition": "Cylindrical or rectangular water storage on or near buildings.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "small round/black tank",
+        "shadow consistent with height"
+      ],
+      "negative_controls": [
+        "satellite dishes",
+        "AC units",
+        "tree crowns"
+      ],
+      "never_implies": [
+        "occupancy, ownership or use",
+        "facility purpose"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-BLD-008",
+      "family": "BUILT_STRUCTURE",
+      "name": "Swimming pool",
+      "definition": "Built pool with bright blue or green water.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "geometric shape",
+        "cyan water",
+        "surrounding deck"
+      ],
+      "negative_controls": [
+        "ponds",
+        "tarps",
+        "blue roofs"
+      ],
+      "never_implies": [
+        "occupancy, ownership or use",
+        "facility purpose"
+      ],
+      "depends_on": [
+        "VAE-BLD-001"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-BLD-009",
+      "family": "BUILT_STRUCTURE",
+      "name": "Wall and perimeter fence",
+      "definition": "Solid walls or security fencing around a compound.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "continuous line with shadow",
+        "encloses a compound",
+        "gate gap"
+      ],
+      "negative_controls": [
+        "field boundaries",
+        "seams"
+      ],
+      "never_implies": [
+        "occupancy, ownership or use",
+        "facility purpose"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-BLD-010",
+      "family": "BUILT_STRUCTURE",
+      "name": "Compound and enclosed lot",
+      "definition": "Walled or fenced group of structures sharing access.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "perimeter enclosure",
+        "single access",
+        "internal buildings/yards"
+      ],
+      "negative_controls": [
+        "farms",
+        "neighbourhoods"
+      ],
+      "never_implies": [
+        "occupancy, ownership or use",
+        "facility purpose"
+      ],
+      "depends_on": [
+        "VAE-BLD-001"
+      ],
+      "implementations": [
+        "satim_patchwork.py"
+      ],
+      "crosswalk": [
+        "satim_patchwork.PatchworkClass:PRIVATE_ACCESS_COMPOUND"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-BLD-011",
+      "family": "BUILT_STRUCTURE",
+      "name": "Sports field and court",
+      "definition": "Marked play surfaces (fields, courts, tracks).",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "regulation shapes",
+        "line markings",
+        "stands or lights"
+      ],
+      "negative_controls": [
+        "lawns",
+        "helipads",
+        "parking"
+      ],
+      "never_implies": [
+        "occupancy, ownership or use",
+        "facility purpose"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-BLD-012",
+      "family": "BUILT_STRUCTURE",
+      "name": "Cemetery",
+      "definition": "Grid of small grave structures and paths.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P3",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "dense small white rectangles in a grid",
+        "enclosing wall"
+      ],
+      "negative_controls": [
+        "parking lots",
+        "clone patches (A11)"
+      ],
+      "never_implies": [
+        "occupancy, ownership or use",
+        "facility purpose"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-BLD-013",
+      "family": "BUILT_STRUCTURE",
+      "name": "Public and municipal edge use",
+      "definition": "Parks, recreation and municipal service edges next to managed land.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P3",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "maintained open space",
+        "public facilities"
+      ],
+      "negative_controls": [
+        "private compounds"
+      ],
+      "never_implies": [
+        "occupancy, ownership or use",
+        "facility purpose"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "satim_patchwork.py"
+      ],
+      "crosswalk": [
+        "satim_patchwork.PatchworkClass:RECREATIONAL_MUNICIPAL_EDGE"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-INF-001",
+      "family": "INFRASTRUCTURE",
+      "name": "Rooftop solar panels",
+      "definition": "PV modules on roofs.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "dark blue-black rectangles in arrays",
+        "on roof"
+      ],
+      "negative_controls": [
+        "skylights",
+        "dark roofs"
+      ],
+      "never_implies": [
+        "operator, owner or operational status",
+        "facility purpose"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.infrastructure:energy"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-INF-002",
+      "family": "INFRASTRUCTURE",
+      "name": "Ground-mounted solar array",
+      "definition": "Field of PV panel rows.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PIXEL_DETECTOR_PROVISIONAL",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "regular dark rows",
+        "inverter pads",
+        "fenced site"
+      ],
+      "negative_controls": [
+        "greenhouses",
+        "crop rows",
+        "parking"
+      ],
+      "never_implies": [
+        "operator, owner or operational status",
+        "facility purpose"
+      ],
+      "depends_on": [],
+      "implementations": [
+        "src/skywatcher/satim/landscape/classifier.py"
+      ],
+      "crosswalk": [
+        "landscape:SOLAR_ARRAY",
+        "spec_v0_2.infrastructure:energy"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-INF-003",
+      "family": "INFRASTRUCTURE",
+      "name": "Power line and transmission tower",
+      "definition": "Pylons and conductors, often with a cleared easement.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "lattice tower footprints and shadows",
+        "straight spans",
+        "easement"
+      ],
+      "negative_controls": [
+        "roads",
+        "fences",
+        "tile seams"
+      ],
+      "never_implies": [
+        "operator, owner or operational status",
+        "facility purpose"
+      ],
+      "depends_on": [
+        "VAE-ILL-001"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.infrastructure:energy"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-INF-004",
+      "family": "INFRASTRUCTURE",
+      "name": "Electrical substation",
+      "definition": "Fenced yard of transformers and switchgear.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "gravel fenced yard",
+        "regular equipment grid",
+        "line connections"
+      ],
+      "negative_controls": [
+        "industrial yards",
+        "parking"
+      ],
+      "never_implies": [
+        "operator, owner or operational status",
+        "facility purpose"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.infrastructure:energy"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-INF-005",
+      "family": "INFRASTRUCTURE",
+      "name": "Wind turbine",
+      "definition": "Tower with three-blade rotor.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "PROPOSED",
+      "priority": "P3",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "long thin shadow with rotor",
+        "pad and access road"
+      ],
+      "negative_controls": [
+        "telecom towers",
+        "light poles"
+      ],
+      "never_implies": [
+        "operator, owner or operational status",
+        "facility purpose"
+      ],
+      "depends_on": [
+        "VAE-ILL-001"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.infrastructure:energy"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-INF-006",
+      "family": "INFRASTRUCTURE",
+      "name": "Telecommunication tower and mast",
+      "definition": "Lattice or monopole communications tower.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "tall-object shadow",
+        "equipment shelter",
+        "fenced compound",
+        "hilltop access road"
+      ],
+      "negative_controls": [
+        "power pylons",
+        "trees"
+      ],
+      "never_implies": [
+        "operator, owner or operational status",
+        "facility purpose"
+      ],
+      "depends_on": [
+        "VAE-ILL-001"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.infrastructure:communications"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-INF-007",
+      "family": "INFRASTRUCTURE",
+      "name": "Fuel and storage tank farm",
+      "definition": "Cylindrical tanks with containment berms.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "circular tank tops",
+        "bermed containment",
+        "pipe racks"
+      ],
+      "negative_controls": [
+        "water tanks",
+        "silos"
+      ],
+      "never_implies": [
+        "operator, owner or operational status",
+        "facility purpose"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.infrastructure:industrial"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-INF-008",
+      "family": "INFRASTRUCTURE",
+      "name": "Water and wastewater treatment plant",
+      "definition": "Clarifiers, aeration basins and process tanks.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "circular clarifiers",
+        "rectangular basins",
+        "riverside location"
+      ],
+      "negative_controls": [
+        "pools",
+        "tank farms"
+      ],
+      "never_implies": [
+        "operator, owner or operational status",
+        "facility purpose"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.infrastructure:water"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-INF-009",
+      "family": "INFRASTRUCTURE",
+      "name": "Water storage tank (municipal)",
+      "definition": "Large ground or elevated water tank.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "large circular tank on a hilltop",
+        "access road"
+      ],
+      "negative_controls": [
+        "fuel tanks",
+        "silos"
+      ],
+      "never_implies": [
+        "operator, owner or operational status",
+        "facility purpose"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.infrastructure:water"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-INF-010",
+      "family": "INFRASTRUCTURE",
+      "name": "Industrial facility and warehouse",
+      "definition": "Large-span roofs, yards and loading areas.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "large flat roofs",
+        "truck docks",
+        "outdoor storage"
+      ],
+      "negative_controls": [
+        "malls",
+        "greenhouses"
+      ],
+      "never_implies": [
+        "operator, owner or operational status",
+        "facility purpose"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.infrastructure:industrial"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-INF-011",
+      "family": "INFRASTRUCTURE",
+      "name": "Port, pier and marina",
+      "definition": "Docks, piers, breakwaters and berthed vessels.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "structures into water",
+        "berthed boats",
+        "breakwater"
+      ],
+      "negative_controls": [
+        "bridges",
+        "natural spits"
+      ],
+      "never_implies": [
+        "operator, owner or operational status",
+        "facility purpose"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.infrastructure:transport",
+        "spec_v0_2.infrastructure:civil_works"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-INF-012",
+      "family": "INFRASTRUCTURE",
+      "name": "Retaining wall and slope protection",
+      "definition": "Engineered walls, gabions or shotcrete holding slopes.",
+      "owner": "SATIM",
+      "geometry": "LINE",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "straight face along a road or pad",
+        "drainage weep pattern"
+      ],
+      "negative_controls": [
+        "cliffs",
+        "fences"
+      ],
+      "never_implies": [
+        "operator, owner or operational status",
+        "facility purpose"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.infrastructure:civil_works"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-INF-013",
+      "family": "INFRASTRUCTURE",
+      "name": "Infrastructure hierarchy assignment",
+      "definition": "Assigns a feature to transport, water, energy, industrial, communications, extractive, civil works or buildings, then subtype only with subtype evidence.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "subtype-specific geometry and context"
+      ],
+      "negative_controls": [
+        "forced subtype without evidence"
+      ],
+      "never_implies": [
+        "operator, owner or operational status",
+        "facility purpose"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:12"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-OBJ-001",
+      "family": "DISCRETE_OBJECT",
+      "name": "Vehicle (generic)",
+      "definition": "Car, truck or bus as a generic object class.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "vehicle-sized rectangle",
+        "on road or lot",
+        "shadow"
+      ],
+      "negative_controls": [
+        "roof equipment",
+        "containers"
+      ],
+      "never_implies": [
+        "make, model, registration or identity",
+        "occupants or ownership"
+      ],
+      "depends_on": [
+        "VAE-SRC-003"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": "sub-metre"
+    },
+    {
+      "id": "VAE-OBJ-002",
+      "family": "DISCRETE_OBJECT",
+      "name": "Heavy equipment",
+      "definition": "Excavators, graders, trucks and cranes at work sites.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "yellow/orange machinery shapes",
+        "work-site context",
+        "tracks"
+      ],
+      "negative_controls": [
+        "vehicles",
+        "containers"
+      ],
+      "never_implies": [
+        "make, model, registration or identity",
+        "occupants or ownership"
+      ],
+      "depends_on": [
+        "VAE-SRC-003"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": "sub-metre"
+    },
+    {
+      "id": "VAE-OBJ-003",
+      "family": "DISCRETE_OBJECT",
+      "name": "Shipping container and trailer",
+      "definition": "Standard containers and box trailers.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "standard-length rectangles",
+        "stacking"
+      ],
+      "negative_controls": [
+        "sheds",
+        "trucks"
+      ],
+      "never_implies": [
+        "make, model, registration or identity",
+        "occupants or ownership"
+      ],
+      "depends_on": [
+        "VAE-SRC-003"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": "sub-metre"
+    },
+    {
+      "id": "VAE-OBJ-004",
+      "family": "DISCRETE_OBJECT",
+      "name": "Boat and vessel",
+      "definition": "Vessels on water or on trailers.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "PROPOSED",
+      "priority": "P2",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "hull shape",
+        "wake",
+        "at moorings"
+      ],
+      "negative_controls": [
+        "rocks",
+        "surf",
+        "glint"
+      ],
+      "never_implies": [
+        "make, model, registration or identity",
+        "occupants or ownership"
+      ],
+      "depends_on": [
+        "VAE-SRC-003"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": "sub-metre"
+    },
+    {
+      "id": "VAE-OBJ-005",
+      "family": "DISCRETE_OBJECT",
+      "name": "Aircraft on the ground",
+      "definition": "Parked fixed-wing aircraft or helicopters in the imagery itself.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "PROPOSED",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "aircraft planform",
+        "shadow",
+        "apron or pad context"
+      ],
+      "negative_controls": [
+        "rendered aircraft icons (VAE-UI-005)",
+        "vehicles"
+      ],
+      "never_implies": [
+        "make, model, registration or identity",
+        "occupants or ownership"
+      ],
+      "depends_on": [
+        "VAE-SRC-003"
+      ],
+      "implementations": [],
+      "crosswalk": [],
+      "min_resolution": "sub-metre"
+    },
+    {
+      "id": "VAE-PRT-001",
+      "family": "PORTAL_LIKE",
+      "name": "Portal-like visible feature",
+      "definition": "Visible opening-like morphology on a slope or structure, bounded to surface appearance.",
+      "owner": "SATIM",
+      "geometry": "POINT",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P2",
+      "terminal_states": [
+        "PORTAL_LIKE_CANDIDATE",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "opening geometry",
+        "slope relation",
+        "access relation",
+        "structural edge",
+        "cross-scale persistence"
+      ],
+      "negative_controls": [
+        "tree shadow",
+        "canopy gap",
+        "culvert",
+        "bridge shadow",
+        "rock overhang",
+        "digital artifact"
+      ],
+      "never_implies": [
+        "underground facility",
+        "purpose or use"
+      ],
+      "depends_on": [
+        "VAE-ILL-001",
+        "VAE-ART-014"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:15"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-TMP-001",
+      "family": "TEMPORAL_MULTISCALE",
+      "name": "New feature",
+      "definition": "Feature present in a later epoch and absent in an earlier one.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "STABLE",
+        "PROBABLE_CHANGE",
+        "CONFIRMED_VISIBLE_CHANGE",
+        "ARTIFACT_DRIVEN_CHANGE",
+        "INSUFFICIENT_EPOCH_ALIGNMENT"
+      ],
+      "required_evidence": [
+        "co-registered epochs",
+        "artifact-adjusted difference",
+        "feature-level comparison"
+      ],
+      "negative_controls": [
+        "radiometric mismatch (A02)",
+        "seasonal phenology",
+        "misregistration",
+        "different zoom"
+      ],
+      "never_implies": [
+        "who made the change or why"
+      ],
+      "depends_on": [
+        "VAE-REL-004"
+      ],
+      "implementations": [
+        "satim_temporal_change.py"
+      ],
+      "crosswalk": [
+        "satim_temporal_change.ChangeType:NEW_FEATURE",
+        "spec_v0_2.module:16"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-TMP-002",
+      "family": "TEMPORAL_MULTISCALE",
+      "name": "Removed feature",
+      "definition": "Feature present earlier and absent later.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "STABLE",
+        "PROBABLE_CHANGE",
+        "CONFIRMED_VISIBLE_CHANGE",
+        "ARTIFACT_DRIVEN_CHANGE",
+        "INSUFFICIENT_EPOCH_ALIGNMENT"
+      ],
+      "required_evidence": [
+        "co-registered epochs",
+        "artifact-adjusted difference",
+        "feature-level comparison"
+      ],
+      "negative_controls": [
+        "radiometric mismatch (A02)",
+        "seasonal phenology",
+        "misregistration",
+        "different zoom"
+      ],
+      "never_implies": [
+        "who made the change or why"
+      ],
+      "depends_on": [
+        "VAE-REL-004"
+      ],
+      "implementations": [
+        "satim_temporal_change.py"
+      ],
+      "crosswalk": [
+        "satim_temporal_change.ChangeType:REMOVED_FEATURE",
+        "spec_v0_2.module:16"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-TMP-003",
+      "family": "TEMPORAL_MULTISCALE",
+      "name": "Expansion and contraction",
+      "definition": "Change in a feature's extent between epochs.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "STABLE",
+        "PROBABLE_CHANGE",
+        "CONFIRMED_VISIBLE_CHANGE",
+        "ARTIFACT_DRIVEN_CHANGE",
+        "INSUFFICIENT_EPOCH_ALIGNMENT"
+      ],
+      "required_evidence": [
+        "co-registered epochs",
+        "artifact-adjusted difference",
+        "feature-level comparison"
+      ],
+      "negative_controls": [
+        "radiometric mismatch (A02)",
+        "seasonal phenology",
+        "misregistration",
+        "different zoom"
+      ],
+      "never_implies": [
+        "who made the change or why"
+      ],
+      "depends_on": [
+        "VAE-REL-004"
+      ],
+      "implementations": [
+        "satim_temporal_change.py"
+      ],
+      "crosswalk": [
+        "satim_temporal_change.ChangeType:EXPANSION",
+        "satim_temporal_change.ChangeType:CONTRACTION",
+        "spec_v0_2.module:16"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-TMP-004",
+      "family": "TEMPORAL_MULTISCALE",
+      "name": "Shape change",
+      "definition": "Change in a feature's outline between epochs.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "STABLE",
+        "PROBABLE_CHANGE",
+        "CONFIRMED_VISIBLE_CHANGE",
+        "ARTIFACT_DRIVEN_CHANGE",
+        "INSUFFICIENT_EPOCH_ALIGNMENT"
+      ],
+      "required_evidence": [
+        "co-registered epochs",
+        "artifact-adjusted difference",
+        "feature-level comparison"
+      ],
+      "negative_controls": [
+        "radiometric mismatch (A02)",
+        "seasonal phenology",
+        "misregistration",
+        "different zoom"
+      ],
+      "never_implies": [
+        "who made the change or why"
+      ],
+      "depends_on": [
+        "VAE-REL-004"
+      ],
+      "implementations": [
+        "satim_temporal_change.py"
+      ],
+      "crosswalk": [
+        "satim_temporal_change.ChangeType:SHAPE_CHANGE",
+        "spec_v0_2.module:16"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-TMP-005",
+      "family": "TEMPORAL_MULTISCALE",
+      "name": "Surface cover change",
+      "definition": "Change in vegetation or surface material between epochs.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "STABLE",
+        "PROBABLE_CHANGE",
+        "CONFIRMED_VISIBLE_CHANGE",
+        "ARTIFACT_DRIVEN_CHANGE",
+        "INSUFFICIENT_EPOCH_ALIGNMENT"
+      ],
+      "required_evidence": [
+        "co-registered epochs",
+        "artifact-adjusted difference",
+        "feature-level comparison"
+      ],
+      "negative_controls": [
+        "radiometric mismatch (A02)",
+        "seasonal phenology",
+        "misregistration",
+        "different zoom"
+      ],
+      "never_implies": [
+        "who made the change or why"
+      ],
+      "depends_on": [
+        "VAE-REL-004"
+      ],
+      "implementations": [
+        "satim_temporal_change.py"
+      ],
+      "crosswalk": [
+        "satim_temporal_change.ChangeType:SURFACE_COVER_CHANGE",
+        "spec_v0_2.module:16"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-TMP-006",
+      "family": "TEMPORAL_MULTISCALE",
+      "name": "Water extent change",
+      "definition": "Change in open-water extent between epochs.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "STABLE",
+        "PROBABLE_CHANGE",
+        "CONFIRMED_VISIBLE_CHANGE",
+        "ARTIFACT_DRIVEN_CHANGE",
+        "INSUFFICIENT_EPOCH_ALIGNMENT"
+      ],
+      "required_evidence": [
+        "co-registered epochs",
+        "artifact-adjusted difference",
+        "feature-level comparison"
+      ],
+      "negative_controls": [
+        "radiometric mismatch (A02)",
+        "seasonal phenology",
+        "misregistration",
+        "different zoom"
+      ],
+      "never_implies": [
+        "who made the change or why"
+      ],
+      "depends_on": [
+        "VAE-REL-004"
+      ],
+      "implementations": [
+        "satim_temporal_change.py"
+      ],
+      "crosswalk": [
+        "satim_temporal_change.ChangeType:WATER_EXTENT_CHANGE",
+        "spec_v0_2.module:16"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-TMP-007",
+      "family": "TEMPORAL_MULTISCALE",
+      "name": "Access change",
+      "definition": "New, extended or abandoned roads and tracks between epochs.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "SCORING_ENGINE_ONLY",
+      "priority": "P1",
+      "terminal_states": [
+        "STABLE",
+        "PROBABLE_CHANGE",
+        "CONFIRMED_VISIBLE_CHANGE",
+        "ARTIFACT_DRIVEN_CHANGE",
+        "INSUFFICIENT_EPOCH_ALIGNMENT"
+      ],
+      "required_evidence": [
+        "co-registered epochs",
+        "artifact-adjusted difference",
+        "feature-level comparison"
+      ],
+      "negative_controls": [
+        "radiometric mismatch (A02)",
+        "seasonal phenology",
+        "misregistration",
+        "different zoom"
+      ],
+      "never_implies": [
+        "who made the change or why"
+      ],
+      "depends_on": [
+        "VAE-REL-004"
+      ],
+      "implementations": [
+        "satim_temporal_change.py"
+      ],
+      "crosswalk": [
+        "satim_temporal_change.ChangeType:ACCESS_CHANGE",
+        "spec_v0_2.module:16"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-TMP-008",
+      "family": "TEMPORAL_MULTISCALE",
+      "name": "Multiscale persistence",
+      "definition": "Whether a feature persists across zoom levels of the same place.",
+      "owner": "SATIM",
+      "geometry": "POLYGON",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P1",
+      "terminal_states": [
+        "PERSISTENT",
+        "BELOW_RESOLUTION_NOT_ABSENT",
+        "INCONSISTENT",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "feature present at parent and child scales",
+        "resolution adequacy"
+      ],
+      "negative_controls": [
+        "below-resolution disappearance treated as absence"
+      ],
+      "never_implies": [
+        "absence when below resolution"
+      ],
+      "depends_on": [
+        "VAE-SRC-003"
+      ],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:16"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-REL-001",
+      "family": "SCENE_RELATION_LOCATION",
+      "name": "Scene relationship graph",
+      "definition": "Typed spatial relations between detected features (adjacent, connects, contains, crosses).",
+      "owner": "SATIM",
+      "geometry": "SCENE",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P1",
+      "terminal_states": [
+        "RELATIONS_BUILT",
+        "PARTIAL"
+      ],
+      "required_evidence": [
+        "feature geometries",
+        "relation rules"
+      ],
+      "negative_controls": [
+        "relations to artifact regions"
+      ],
+      "never_implies": [
+        "exact location without control points",
+        "identity from proximity"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:17"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-REL-002",
+      "family": "SCENE_RELATION_LOCATION",
+      "name": "Landmark detection",
+      "definition": "Distinctive, stable features usable for localization.",
+      "owner": "SATIM",
+      "geometry": "SCENE",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P1",
+      "terminal_states": [
+        "CANDIDATE",
+        "SUPPORTED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "uniqueness",
+        "multiframe persistence",
+        "not an artifact"
+      ],
+      "negative_controls": [
+        "artifact-classified regions"
+      ],
+      "never_implies": [
+        "exact location without control points",
+        "identity from proximity"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:18"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-REL-003",
+      "family": "SCENE_RELATION_LOCATION",
+      "name": "Scene locator",
+      "definition": "Constraint-solving location of the scene from text, roads, water, terrain, buildings and landmarks.",
+      "owner": "SATIM",
+      "geometry": "SCENE",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P1",
+      "terminal_states": [
+        "L0_UNKNOWN",
+        "L1_REGION",
+        "L2_MUNICIPALITY_CITY",
+        "L3_NEIGHBORHOOD_BARRIO",
+        "L4_ROAD_CORRIDOR",
+        "L5_LOCAL_CLUSTER",
+        "L6_EXACT_SCENE_ALIGNMENT",
+        "L7_PIXEL_TO_GROUND"
+      ],
+      "required_evidence": [
+        "independent channel convergence",
+        "runner-up preserved"
+      ],
+      "negative_controls": [
+        "text-only, POI-only, nearest-only matches"
+      ],
+      "never_implies": [
+        "exact location without control points",
+        "identity from proximity"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:18"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-REL-004",
+      "family": "SCENE_RELATION_LOCATION",
+      "name": "Image-to-reference registration",
+      "definition": "Control points and transform from image pixels to ground coordinates, with error radius.",
+      "owner": "SATIM",
+      "geometry": "SCENE",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P1",
+      "terminal_states": [
+        "REGISTERED",
+        "REJECTED",
+        "UNRESOLVED"
+      ],
+      "required_evidence": [
+        "independently validated control points",
+        "RMSE gate",
+        "leave-one-out validation"
+      ],
+      "negative_controls": [
+        "control points on artifacts or moving objects"
+      ],
+      "never_implies": [
+        "exact location without control points",
+        "identity from proximity"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:19"
+      ],
+      "min_resolution": null
+    },
+    {
+      "id": "VAE-REL-005",
+      "family": "SCENE_RELATION_LOCATION",
+      "name": "External identity binding boundary",
+      "definition": "Gate where visual candidates may be bound to external records; never inside SATIM.",
+      "owner": "SATIM",
+      "geometry": "SCENE",
+      "status": "DECLARED_IN_SPEC",
+      "priority": "P2",
+      "terminal_states": [
+        "BOUND_EXTERNALLY",
+        "NOT_BOUND"
+      ],
+      "required_evidence": [
+        "authoritative external record",
+        "certified geometric match"
+      ],
+      "negative_controls": [
+        "name or proximity similarity"
+      ],
+      "never_implies": [
+        "exact location without control points",
+        "identity from proximity"
+      ],
+      "depends_on": [],
+      "implementations": [],
+      "crosswalk": [
+        "spec_v0_2.module:20"
+      ],
+      "min_resolution": null
+    }
+  ],
+  "out_of_scope": [
+    {
+      "element": "Individual people, faces or body features",
+      "reason": "Identifying or tracking individuals from imagery is outside SATIM and the federation's analytical ontology."
+    },
+    {
+      "element": "Licence plates, aircraft registrations or vessel names read from imagery",
+      "reason": "Identity binding happens only at the external binding boundary (VAE-REL-005), never from SATIM pixels."
+    },
+    {
+      "element": "Mission, purpose, intent or wrongdoing",
+      "reason": "Forbidden outputs of the visual-reasoning surface (frozen ontology v2.0)."
+    },
+    {
+      "element": "Underground facilities",
+      "reason": "A portal-like visible feature never establishes one (spec v0.2)."
+    },
+    {
+      "element": "Ownership, legal parcel, legal road or mine status",
+      "reason": "Visual geometry is not cadastral or legal identity."
+    },
+    {
+      "element": "Species-level plant identification",
+      "reason": "Morphology classes only; species remain unresolved without separate evidence."
+    },
+    {
+      "element": "Flight behaviour, route gaps and trajectories",
+      "reason": "Owned by FPIM; correlation with SATIM by CORRIM."
+    },
+    {
+      "element": "Expansion of the dual-use function channel",
+      "reason": "The separately governed v2.1 DUAL_USE_FUNCTION_CANDIDATE channel is not expanded by this catalog."
+    }
+  ]
+}

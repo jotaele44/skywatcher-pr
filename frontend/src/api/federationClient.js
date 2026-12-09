@@ -238,6 +238,11 @@ const skyCameras = {
   }),
 };
 
+const satim = {
+  // formData: the image in 'file' and an optional 'roi' ("x0,y0,x1,y1").
+  traceDirtPaths: (formData) => request('/satim/dirt-paths', { method: 'POST', body: formData }),
+};
+
 const system = {
   publicSettings: () => request('/apps/public-settings').catch(() => ({
     id: appParams.appId,
@@ -258,6 +263,7 @@ export const federation = {
   flightCorpusV4,
   spaceTrack,
   skyCameras,
+  satim,
   flightCorpusArchive,
   flightAcquisition,
   request,

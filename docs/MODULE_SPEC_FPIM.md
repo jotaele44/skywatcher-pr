@@ -6,7 +6,8 @@ Flight path and behavior context only. FPIM resolves aircraft identity,
 extracts/vectorizes flight tracks, fuses multi-screenshot observations of the
 same aircraft, and traces a flight path against a static POI (point of
 interest) gazetteer. It contains no terrain-classification logic. It imports
-Core; it must not import SATIM or CORRIM.
+Core and RLSM (screen fields and markers, see `docs/MODULE_SPEC_RLSM.md`); it
+must not import SATIM or CORRIM.
 
 ## In scope
 
@@ -15,6 +16,8 @@ Core; it must not import SATIM or CORRIM.
 | `src/skywatcher/fpim/aircraft_profile.py` | `AircraftProfile`, `AircraftIntelligence` — N-number to owner/operator lookup and profile enrichment. |
 | `fr24/route_extractor.py` | FR24 route-color/aircraft-icon extraction from screenshots. |
 | `fr24/track_vectorizer.py` | Route-candidate to track-feature vectorization. |
+| `fr24/track_vectorizer_strict.py` | Fail-closed adapter around the track vectorizer. |
+| `fr24/rlsm_flight_track.py`, `fr24/rlsm_flight_track_certified.py` | Pixel-first flight-track extraction over the screenshot corpus. Classified FPIM in place despite the `rlsm_` prefix; the prefix goes when the track variants are merged. |
 | `fr24/flight_fusion.py` | Same-flight multi-screenshot fusion into one multi-point record. |
 | `fr24/wave_validator.py` | Temporal-wave validation against vectorized tracks. |
 | `fr24/endpoint_matcher.py` | Nearest-airport / endpoint matching for fused waves. |
