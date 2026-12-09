@@ -40,7 +40,8 @@ def validate_snapshot(snapshot: Mapping, *, source_bytes: bytes) -> dict:
         dt = datetime.fromisoformat(snapshot["retrieved_utc"].replace("Z", "+00:00"))
     except (ValueError, TypeError, AttributeError) as exc:
         raise PublicSafetyError("invalid retrieved_utc") from exc
-    if dt.tzinfo is None or dt.utcoffset().total_seconds() != 0:
+    offset = dt.utcoffset()
+    if offset is None or offset.total_seconds() != 0:
         raise PublicSafetyError("retrieval must use UTC")
     if not isinstance(snapshot["records"], list):
         raise PublicSafetyError("records must be list")
