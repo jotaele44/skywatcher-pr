@@ -557,3 +557,53 @@ test("Sky Cameras lists public cameras, switches to links only, and queues contr
   await queue.getByRole("button", { name: "Approve" }).click();
   await expect.poll(() => decision?.decision).toBe("approved");
 });
+
+test("dirt-path tracer traces an uploaded image through the real backend", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+  page.on("response", (response) => {
+    if (response.status() >= 500) runtimeFailures.push(`${response.status()} ${response.url()}`);
+  });
+
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("link", { name: "Dirt-Path Tracer", exact: true }).click();
+  await expect(page).toHaveURL(/\/satim\/dirt-paths\/?$/);
+  await expect(page.locator('a[href="/satim/dirt-paths"]')).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText(/No image yet/)).toBeVisible();
+
+  await page
+    .getByLabel("Image to trace")
+    .setInputFiles(path.join(here, "fixtures", "synthetic-forest-track.png"));
+  const trace = page.getByRole("button", { name: "Trace paths" });
+  await expect(trace).toBeVisible();
+
+  // Restrict to the lower half, then trace with the real (unmocked) backend.
+  await page.getByRole("button", { name: "Select region" }).click();
+  const overlay = page.getByRole("img", { name: "Traced dirt paths" });
+  await overlay.scrollIntoViewIfNeeded();
+  const box = await overlay.boundingBox();
+  await page.mouse.move(box.x + 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 2, box.y + box.height - 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.getByLabel("Region")).toContainText(/region \d+,\d+ → \d+,\d+/);
+
+  const response = page.waitForResponse((r) => r.url().endsWith("/api/satim/dirt-paths"));
+  await trace.click();
+  expect((await response).status()).toBe(200);
+
+  const results = page.getByRole("region", { name: "Trace results" });
+  await expect(results).toContainText("path candidates");
+  await expect(results).toContainText("Review required");
+  await expect(overlay.locator("polyline").first()).toBeVisible();
+  await results.getByRole("button", { name: "DP-001" }).click();
+  await expect(page.getByRole("region", { name: "Path detail" })).toContainText("unpaved linear clearing");
+
+  const download = page.waitForEvent("download");
+  await results.getByRole("button", { name: "JSON" }).click();
+  expect((await download).suggestedFilename()).toBe("synthetic-forest-track.dirt-paths.json");
+
+  await page.getByRole("button", { name: "Clear region" }).click();
+  await expect(page.getByText(/result below is for a different image or region/)).toBeVisible();
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});

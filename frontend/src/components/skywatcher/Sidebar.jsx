@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Map, Plane, IdCard, Camera, Route as RouteIcon,
   Building2, TowerControl, ClipboardCheck, Share2, GaugeCircle,
-  Crosshair, ScanSearch, ScanEye, Archive, Satellite, Telescope, Video, Radar,
+  Crosshair, ScanSearch, ScanEye, Archive, Satellite, Telescope, Video, Radar, Footprints,
 } from "lucide-react";
 import { PROGRAM } from "@/lib/skywatcher";
 import brandMark from "@/assets/icon-64.png?inline";
@@ -27,6 +27,7 @@ const NAV = [
   { to: "/export", label: "Federation Export", icon: Share2 },
   { to: "/readiness", label: "Readiness / Blockers", icon: GaugeCircle },
   { to: "/calibration", label: "SATIM Calibration", icon: ScanSearch },
+  { to: "/satim/dirt-paths", label: "Dirt-Path Tracer", icon: Footprints },
   { to: "/analysis", label: "Analysis Lenses", icon: ScanEye },
 ];
 

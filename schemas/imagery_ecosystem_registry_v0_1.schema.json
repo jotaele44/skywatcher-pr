@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "imagery_ecosystem_registry_v0_1.schema.json",
+  "title": "Skywatcher imagery ecosystem registry v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "title", "scope", "discovery", "discovery_exclusions", "stages", "groupings", "plan_actions", "phases", "components", "workflows"],
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]+$"},
+    "componentId": {"type": "string", "pattern": "^ECO-[A-Z]{2,4}-[0-9]{2}$"},
+    "action": {"enum": ["KEEP", "CLASSIFIED_IN_PLACE", "CLASSIFY", "RECLASSIFY", "MERGE_VARIANTS", "MOVE", "RETIRE"]}
+  },
+  "properties": {
+    "schema_version": {"const": "skywatcher.imagery_ecosystem.v0.1"},
+    "title": {"type": "string", "minLength": 1},
+    "scope": {"type": "string", "minLength": 1},
+    "discovery": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "discovery_exclusions": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "stages": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "object", "additionalProperties": false, "required": ["id", "name", "description"],
+                "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"type": "string"}, "description": {"type": "string"}}}
+    },
+    "groupings": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "object", "additionalProperties": false, "required": ["id", "name", "description", "boundary_bucket", "spec"],
+                "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"type": "string"}, "description": {"type": "string"},
+                               "boundary_bucket": {"type": ["string", "null"]}, "spec": {"type": ["string", "null"]}}}
+    },
+    "plan_actions": {"type": "object", "additionalProperties": {"type": "string"},
+                     "required": ["KEEP", "CLASSIFIED_IN_PLACE", "CLASSIFY", "RECLASSIFY", "MERGE_VARIANTS", "MOVE", "RETIRE"]},
+    "phases": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "object", "additionalProperties": false, "required": ["phase", "name", "description"],
+                "properties": {"phase": {"type": "integer", "minimum": 0}, "name": {"type": "string"}, "description": {"type": "string"}}}
+    },
+    "components": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "grouping", "name", "summary", "kind", "stages", "paths", "vae_elements", "plan"],
+        "properties": {
+          "id": {"$ref": "#/$defs/componentId"},
+          "grouping": {"$ref": "#/$defs/id"},
+          "name": {"type": "string", "minLength": 1},
+          "summary": {"type": "string", "minLength": 1},
+          "kind": {"enum": ["MODULE", "PACKAGE", "SCRIPT", "SKILL", "SERVICE", "TOOL"]},
+          "stages": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}},
+          "paths": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "vae_elements": {"type": "array", "items": {"type": "string", "pattern": "^VAE-[A-Z]{2,3}-[0-9]{3}$"}},
+          "plan": {
+            "type": "object", "additionalProperties": false,
+            "required": ["action", "phase", "target_path", "target_grouping", "note"],
+            "properties": {
+              "action": {"$ref": "#/$defs/action"},
+              "phase": {"type": ["integer", "null"], "minimum": 0},
+              "target_path": {"type": ["string", "null"]},
+              "target_grouping": {"type": ["string", "null"]},
+              "note": {"type": ["string", "null"]}
+            }
+          }
+        }
+      }
+    },
+    "workflows": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "name", "summary", "steps", "entrypoints", "gui_capabilities", "docs"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^WF-[0-9]{2}$"},
+          "name": {"type": "string", "minLength": 1},
+          "summary": {"type": "string", "minLength": 1},
+          "steps": {"type": "array", "minItems": 1,
+                    "items": {"type": "object", "additionalProperties": false, "required": ["stage", "components"],
+                              "properties": {"stage": {"$ref": "#/$defs/id"},
+                                             "components": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/componentId"}}}}},
+          "entrypoints": {"type": "array", "items": {"type": "string"}},
+          "gui_capabilities": {"type": "array", "items": {"type": "string"}},
+          "docs": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  }
+}
