@@ -171,8 +171,8 @@ def _expand_payload(data: bytes, label: str, *, parent: str = "", depth: int = 0
                             raise ValueError("rendered page exceeds byte limit")
                         if expanded_pdf_bytes + len(image_bytes) > MAX_EXPANDED_BYTES:
                             yield label, parent, page_no + 1, b"", "expanded PDF budget exceeded"
-                            for remaining in range(page_no + 1, pdf.page_count):
-                                yield label, parent, remaining + 1, b"", "PDF render budget exhausted"
+                            for remaining_page in range(page_no + 1, pdf.page_count):
+                                yield label, parent, remaining_page + 1, b"", "PDF render budget exhausted"
                             return
                         expanded_pdf_bytes += len(image_bytes)
                         yield f"{label}#page={page_no + 1}.png", parent, page_no + 1, image_bytes, None
