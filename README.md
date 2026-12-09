@@ -74,6 +74,16 @@ See [docs/console/LIVE_AIRSPACE.md](docs/console/LIVE_AIRSPACE.md) for the
 function-by-function map and every data source, and
 [ADR-0003](docs/adr/0003-live-public-feed-map.md) for the decision.
 
+## GIS viewer
+
+The map's **GIS** toggle adds search (airport codes, names, coordinates), identify
+(features at a point plus the municipio and the modelled zones and corridors that
+contain it), polygon query with a UTC time range, export, time-in-area for ADS-B
+tracks and a what-if zone. The what-if zone is always `HYPOTHESIS` and never saved;
+the committed observations are synthetic, and ADS-B and RLSM layers are empty
+without their databases. See [docs/GIS_VIEWER_API.md](docs/GIS_VIEWER_API.md) for the
+layers, the `/api/gis/*` endpoints and their contracts.
+
 ## FR24 ingest subsystem
 
 The migrated FlightRadar24 screenshot-processing pipeline lives in `fr24/`.
