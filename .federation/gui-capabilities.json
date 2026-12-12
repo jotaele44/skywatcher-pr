@@ -986,7 +986,7 @@
       "classification": "operator",
       "status": "active",
       "requires_terminal": false,
-      "rationale": "Pre-launch screen of the desktop app, drawn by the shared prii-desktop runtime from the LAUNCHPAD declaration in desktop/config.py. The user chooses Guest (read-only; the runtime's Guest guard refuses every write except the declared read-only POSTs /api/query and /api/entities/*/filter) or Operator, the page the app opens on (the routes below), and Operator-only launch options that become environment variables before the backend starts. Reached on every desktop start, and from the runtime's in-app Launch Pad button.",
+      "rationale": "Pre-launch screen of the desktop app, drawn by the shared prii-desktop runtime from the LAUNCHPAD declaration in desktop/config.py. The user chooses Guest (read-only; the runtime's Guest guard refuses every write except the declared read-only POSTs: /api/query, /api/entities/*/filter, /api/gis/query, /api/gis/export, /api/gis/tracks/aoi, /api/gis/scenario, /api/console/live/routes and /api/satim/dirt-paths) or Operator, the page the app opens on (the routes below), and Operator-only launch options that become environment variables before the backend starts. Reached on every desktop start, and from the runtime's in-app Launch Pad button.",
       "backend": {
         "files": [
           "desktop/config.py"
