@@ -12,6 +12,8 @@ on:
       - "frontend/**"
       - "server/backend/**"
       - "requirements-desktop.txt"
+      - "tests/test_desktop_launchpad.py"
+      - "tests/test_launchpad_declaration.py"
       - ".github/workflows/desktop-build.yml"
 
 permissions:
@@ -29,7 +31,9 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     env:
-      PRII_TOOLING_REF: e333e579a609d1a76133f23afc6b0061c2453aeb
+      # Its packages/prii_desktop matches the 0.4.0 pin in requirements-desktop.txt,
+      # so the hub tests below run against the runtime the app ships with.
+      PRII_TOOLING_REF: 655f0d10948a692b685aa057c6f24d1ecaa492cc
       PRII_FORBIDDEN_SIBLING: thehub-pr
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -109,8 +113,7 @@ jobs:
         run: |
           test ! -e "$GITHUB_WORKSPACE/../$PRII_FORBIDDEN_SIBLING"
           python -m pip install --upgrade pip
-          pip install -r server/backend/requirements.txt -r "$PRII_TOOLING_ROOT/tools/requirements-icons.txt" "pywebview>=6.2.1" pyinstaller pytest httpx
-          pip install "$PRII_TOOLING_ROOT/packages/prii_desktop"
+          pip install -r server/backend/requirements.txt -r "$PRII_TOOLING_ROOT/tools/requirements-icons.txt" -r requirements-desktop.txt pyinstaller pytest httpx
           test ! -e "$GITHUB_WORKSPACE/../$PRII_FORBIDDEN_SIBLING"
 
       - name: Verify artwork and shared runtime
@@ -119,6 +122,13 @@ jobs:
           python "$PRII_TOOLING_ROOT/tools/build_program_icons.py" --repo . --check
           python "$PRII_TOOLING_ROOT/tools/validate_desktop_branding.py" --repo .
           python -m pytest "$PRII_TOOLING_ROOT/packages/prii_desktop/tests" -q
+
+      # This app's Launch Pad tests need the pinned prii-desktop, which only this
+      # job installs; everywhere else they skip. They pin which non-GET routes a
+      # guest may call, so a new read-only POST cannot silently 403 for guests.
+      - name: This app's Launch Pad declaration and Guest guard
+        shell: bash
+        run: python -m pytest tests/test_desktop_launchpad.py tests/test_launchpad_declaration.py -q
 
       - name: Visual and accessibility smoke
         if: runner.os == 'Linux'

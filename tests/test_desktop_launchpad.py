@@ -40,30 +40,66 @@ def test_start_pages_are_real_routes():
         assert f'path="{page.route}"' in routes, page.route
 
 
+BACKEND = ROOT / "server" / "backend"
+
+# Every non-GET route the backend serves, with its router prefix applied.
+READS = [
+    ("POST", "/api/query"),
+    ("POST", "/api/entities/{entity_name}/filter"),
+    ("POST", "/api/gis/query"),
+    ("POST", "/api/gis/export"),
+    ("POST", "/api/gis/tracks/aoi"),
+    ("POST", "/api/gis/scenario"),
+    ("POST", "/api/console/live/routes"),
+    ("POST", "/api/satim/dirt-paths"),
+]
+WRITES = [
+    ("POST", "/api/flight-corpus/archive/snapshots"),
+    ("POST", "/api/entities/{entity_name}"),
+    ("PATCH", "/api/entities/{entity_name}/{entity_id}"),
+    ("POST", "/api/sky-cameras/submissions"),
+    ("POST", "/api/sky-cameras/submissions/{submission_id}/decision"),
+    ("POST", "/api/screenshot-runs"),
+    ("POST", "/api/screenshot-runs/certification/audit"),
+    ("POST", "/api/screenshot-runs/{job_id}/control"),
+    ("POST", "/api/screenshot-runs/{job_id}/review"),
+]
+
+
+def test_every_non_get_route_is_classified():
+    """A new non-GET route anywhere in server/backend fails here until classified.
+
+    A read-only one (search, filter, query, export download) also needs an allow
+    entry in LAUNCHPAD["guest_guard"]; a write only needs adding to WRITES.
+    """
+    sources = "\n".join(
+        path.read_text() for path in sorted(BACKEND.rglob("*.py")) if "tests" not in path.parts
+    )
+    declared = re.findall(r"@\w+\.(post|put|patch|delete|api_route)\(", sources)
+    assert sorted(declared) == sorted(m.lower() for m, _ in READS + WRITES), declared
+    assert "add_api_route(" not in sources
+
+
 def test_guest_allow_list_is_exactly_the_read_only_posts():
-    """Every non-GET route is either refused for a guest or a declared read."""
-    sources = [
-        (ROOT / "server/backend/main.py").read_text(),
-        (ROOT / "server/backend/cameras_router.py").read_text(),
-    ]
-    declared = re.findall(
-        r'@(?:app|router)\.(post|put|patch|delete)\(\s*"([^"]+)"', "\n".join(sources)
+    assert _spec().guest_allow == (
+        "POST /api/entities/*/filter",
+        "POST /api/query",
+        "POST /api/gis/query",
+        "POST /api/gis/export",
+        "POST /api/gis/tracks/aoi",
+        "POST /api/gis/scenario",
+        "POST /api/console/live/routes",
+        "POST /api/satim/dirt-paths",
     )
-    assert len(declared) == 7, declared  # a new write route must be classified here
+
+
+def test_the_guest_guard_lets_reads_through_and_refuses_writes(monkeypatch):
     guard = launchpad.GuestGuard(None, _spec().guest_allow)
-    passes = sorted(
-        (method.upper(), path)
-        for method, path in declared
-        if any(
-            (allowed is None or allowed == method.upper())
-            and pattern.fullmatch(re.sub(r"\{[^}]+\}", "x", path))
-            for allowed, pattern in guard.allow
-        )
-    )
-    assert passes == [
-        ("POST", "/api/entities/{entity_name}/filter"),
-        ("POST", "/api/query"),
-    ]
+    monkeypatch.setenv(launchpad.ACCESS_MODE_ENV, "guest")
+    for method, path in READS:
+        assert guard.allowed(method, re.sub(r"\{[^}]+\}", "x", path)), path
+    for method, path in WRITES:
+        assert not guard.allowed(method, re.sub(r"\{[^}]+\}", "x", path)), path
 
 
 def test_options_bind_variables_the_backend_reads():
