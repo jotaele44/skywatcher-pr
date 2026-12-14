@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// End-to-end check of the GIS viewer on the dashboard map: the controls reach the
+// End-to-end check of the GIS viewer on the shared evidence map (Observations view): the controls reach the
 // real /api/gis/* endpoints, searching an airport code finds the airport, and a
 // what-if zone is shown as a HYPOTHESIS. Map drawing uses clicks on the canvas, so
 // the polygon is drawn in central Puerto Rico where no airport or zone is expected.
@@ -12,7 +12,7 @@ test("GIS toolbar searches airports and runs a what-if zone labelled HYPOTHESIS"
     if (response.status() >= 500) failures.push(`${response.status()} ${response.url()}`);
   });
 
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/observations", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "GIS", exact: true }).first().click();
 
   const search = page.getByRole("searchbox", { name: "Search the map" });
@@ -29,10 +29,14 @@ test("GIS toolbar searches airports and runs a what-if zone labelled HYPOTHESIS"
   await page.getByRole("button", { name: "What-if zone", exact: true }).click();
   const canvas = page.locator("canvas.maplibregl-canvas").first();
   await expect(canvas).toBeVisible();
-  const box = await canvas.boundingBox();
+  // The map fills the window under the panels; draw in the area they leave free.
+  // A panel that covered this area would take the clicks and the query would not run.
+  await page.getByRole("button", { name: "Close Observations" }).click();
+  const box = await page.locator(".map-frame-focus").boundingBox();
+  expect(box.width).toBeGreaterThan(160);
+  expect(box.height).toBeGreaterThan(160);
   for (const [dx, dy] of [[-40, -40], [40, -40], [40, 40], [-40, 40]]) {
-    // Element-relative clicks scroll the canvas into view first.
-    await canvas.click({ position: { x: box.width / 2 + dx, y: box.height / 2 + dy } });
+    await page.mouse.click(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy);
   }
   await page.getByRole("button", { name: "Run what-if zone" }).click();
 
