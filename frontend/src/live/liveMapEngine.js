@@ -1,6 +1,10 @@
 // MapLibre runtime for the /live airspace map. Owns every source and layer;
 // React components only call the methods below. All ids start with "sw-" so
 // they survive basemap switches (vector basemaps replace the whole style).
+//
+// The engine normally runs on the application's shared map (ADR-0004): pass
+// `map` and it adds its layers, controls and handlers to that instance and
+// removes exactly those on destroy(). Without `map` it creates its own.
 import {
   BASE_LAYERS, GLYPHS_URL, LABEL_FONT, OVERLAYS, customBaseLayer, findBaseLayer, findOverlay, resolveTiles,
 } from "./sourceCatalog.js";
@@ -38,11 +42,28 @@ export function rasterBaseStyle(entry, apiBase) {
   };
 }
 
+function resolveBaseLayer(id, customTemplate) {
+  if (id === "custom_tiles" && customTemplate) return customBaseLayer(customTemplate);
+  return findBaseLayer(id) || BASE_LAYERS[1];
+}
+
+// Style (object or URL) and identity of a live basemap, for callers that set
+// the style before the engine exists (the shared map store).
+export function liveBasemap(baseLayerId, customTemplate = "", apiBase = "") {
+  const base = resolveBaseLayer(baseLayerId, customTemplate);
+  return {
+    styleKey: `live:${baseLayerId}:${baseLayerId === "custom_tiles" ? customTemplate : ""}`,
+    style: base.kind === "vector-style" ? base.styleUrl : rasterBaseStyle(base, apiBase),
+    offline: false,
+  };
+}
+
 export class LiveMapEngine {
   /**
    * @param {object} options
    * @param {any} options.maplibregl - the MapLibre GL JS module.
-   * @param {HTMLElement} options.container
+   * @param {any} [options.map] - an existing map to run on; the engine then never removes it.
+   * @param {HTMLElement} [options.container] - required when no map is passed.
    * @param {{center: number[], zoom: number, bearing?: number, pitch?: number}} options.viewport
    * @param {string} options.baseLayerId
    * @param {string} [options.customTemplate]
@@ -52,8 +73,8 @@ export class LiveMapEngine {
    * @param {(sourceId: string, message: string) => void} [options.onSourceError]
    * @param {(engine: LiveMapEngine) => void} [options.onReady]
    */
-  constructor({ maplibregl, container, viewport, baseLayerId, customTemplate, apiBase = "", onSelect, onViewChange, onSourceError, onReady }) {
-    if (!maplibregl?.Map) throw new Error("MapLibre GL JS is unavailable.");
+  constructor({ maplibregl, map = null, container = null, viewport = null, baseLayerId, customTemplate, apiBase = "", onSelect, onViewChange, onSourceError, onReady }) {
+    if (!map && !maplibregl?.Map) throw new Error("MapLibre GL JS is unavailable.");
     this.maplibregl = maplibregl;
     this.apiBase = apiBase;
     this.onSelect = onSelect || (() => {});
@@ -69,44 +90,70 @@ export class LiveMapEngine {
     this.baseLayerId = baseLayerId;
     this.images = null;
 
-    const base = this.resolveBase(baseLayerId);
-    this.map = new maplibregl.Map({
-      container,
-      style: base.kind === "vector-style" ? base.styleUrl : rasterBaseStyle(base, apiBase),
-      center: viewport.center,
-      zoom: viewport.zoom,
-      bearing: 0,
-      pitch: 0,
-      attributionControl: false,
-      maxPitch: 0,
-      dragRotate: false,
-      pitchWithRotate: false,
-      touchPitch: false,
-    });
+    this.ownsMap = !map;
+    this.handlers = [];
+    this.insetOffset = null;
+    if (map) {
+      this.map = map;
+      // The live map is flat and north-up; the limits are lifted again in destroy().
+      this.restore = { maxPitch: map.getMaxPitch?.() ?? 60 };
+      map.jumpTo?.({ bearing: 0, pitch: 0 });
+      map.setMaxPitch?.(0);
+      map.dragRotate?.disable?.();
+      map.touchPitch?.disable?.();
+    } else {
+      const base = this.resolveBase(baseLayerId);
+      this.map = new maplibregl.Map({
+        container,
+        style: base.kind === "vector-style" ? base.styleUrl : rasterBaseStyle(base, apiBase),
+        center: viewport.center,
+        zoom: viewport.zoom,
+        bearing: 0,
+        pitch: 0,
+        attributionControl: false,
+        maxPitch: 0,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+      });
+    }
     this.map.touchZoomRotate?.disableRotation?.();
     this.attribution = new maplibregl.AttributionControl({ compact: false });
     this.map.addControl(this.attribution, "bottom-right");
     this.scale = new maplibregl.ScaleControl({ unit: "nautical", maxWidth: 110 });
     this.map.addControl(this.scale, "bottom-left");
 
-    this.map.on("styleimagemissing", (event) => this.addMissingImage(event.id));
-    this.map.on("style.load", () => this.installLayers());
-    this.map.on("load", () => onReady?.(this));
-    this.map.on("moveend", () => this.onViewChange(this.view()));
-    this.map.on("click", (event) => this.handleClick(event));
+    this.bind("styleimagemissing", (event) => this.addMissingImage(event.id));
+    this.bind("style.load", () => this.installLayers());
+    this.bind("load", () => onReady?.(this));
+    this.bind("moveend", () => this.onViewChange(this.view()));
+    this.bind("click", (event) => this.handleClick(event));
     for (const layer of AIRCRAFT_LAYERS) {
-      this.map.on("mouseenter", layer, () => { this.map.getCanvas().style.cursor = "pointer"; });
-      this.map.on("mouseleave", layer, () => { this.map.getCanvas().style.cursor = ""; });
+      this.bind("mouseenter", () => { this.map.getCanvas().style.cursor = "pointer"; }, layer);
+      this.bind("mouseleave", () => { this.map.getCanvas().style.cursor = ""; }, layer);
     }
-    this.map.on("error", (event) => {
+    this.bind("error", (event) => {
       const sourceId = event?.sourceId || event?.source?.id || null;
       this.onSourceError(sourceId, event?.error?.message || "map error");
     });
+    // A shared map already has its style: install now instead of waiting for
+    // an event that has fired.
+    if (map && map.isStyleLoaded?.()) this.installLayers();
+  }
+
+  bind(eventName, handler, layer) {
+    if (layer) this.map.on(eventName, layer, handler);
+    else this.map.on(eventName, handler);
+    this.handlers.push([eventName, handler, layer]);
+  }
+
+  baseStyle(id = this.baseLayerId) {
+    const base = this.resolveBase(id);
+    return base.kind === "vector-style" ? base.styleUrl : rasterBaseStyle(base, this.apiBase);
   }
 
   resolveBase(id) {
-    if (id === "custom_tiles" && this.customTemplate) return customBaseLayer(this.customTemplate);
-    return findBaseLayer(id) || BASE_LAYERS[1];
+    return resolveBaseLayer(id, this.customTemplate);
   }
 
   view() {
@@ -124,8 +171,7 @@ export class LiveMapEngine {
     if (this.destroyed) return;
     this.customTemplate = customTemplate;
     this.baseLayerId = id;
-    const base = this.resolveBase(id);
-    const next = base.kind === "vector-style" ? base.styleUrl : rasterBaseStyle(base, this.apiBase);
+    const next = this.baseStyle(id);
     this.map.setStyle(next, {
       diff: false,
       transformStyle: (previous, incoming) => {
@@ -349,13 +395,18 @@ export class LiveMapEngine {
     this.onSelect(hex, { additive: Boolean(event.originalEvent?.ctrlKey || event.originalEvent?.metaKey) });
   }
 
+  // Screen offset that keeps targets centred in the area overlays leave free.
+  setInsetOffset(offset) {
+    this.insetOffset = offset || null;
+  }
+
   flyTo(center, zoom) {
     if (this.destroyed) return;
-    this.map.easeTo({ center, zoom: zoom ?? this.map.getZoom(), duration: 600 });
+    this.map.easeTo({ center, zoom: zoom ?? this.map.getZoom(), duration: 600, ...(this.insetOffset ? { offset: this.insetOffset } : {}) });
   }
 
   panTo(center) {
-    if (!this.destroyed) this.map.panTo(center, { duration: 400 });
+    if (!this.destroyed) this.map.panTo(center, { duration: 400, ...(this.insetOffset ? { offset: this.insetOffset } : {}) });
   }
 
   zoomBy(delta) {
@@ -371,7 +422,34 @@ export class LiveMapEngine {
     this.destroyed = true;
     for (const timer of this.timers.values()) clearInterval(timer);
     this.timers.clear();
-    this.map.remove();
+    if (this.ownsMap) {
+      this.map.remove();
+      return;
+    }
+    // Shared map: take back only what this engine added.
+    const map = this.map;
+    for (const [eventName, handler, layer] of this.handlers) {
+      if (layer) map.off(eventName, layer, handler);
+      else map.off(eventName, handler);
+    }
+    this.handlers = [];
+    const quiet = (action) => { try { action(); } catch { /* the style may already be gone */ } };
+    quiet(() => {
+      const style = map.getStyle?.();
+      for (const layer of [...(style?.layers || [])].reverse()) {
+        if (layer.id.startsWith("sw-") && !layer.id.startsWith("sw-base")) map.removeLayer(layer.id);
+      }
+      for (const sourceId of Object.keys(style?.sources || {})) {
+        if (sourceId.startsWith("sw-") && sourceId !== "sw-base") map.removeSource(sourceId);
+      }
+    });
+    quiet(() => map.removeControl(this.attribution));
+    quiet(() => map.removeControl(this.scale));
+    quiet(() => { map.getCanvas().style.cursor = ""; });
+    map.setMaxPitch?.(this.restore.maxPitch);
+    map.dragRotate?.enable?.();
+    map.touchPitch?.enable?.();
+    map.touchZoomRotate?.enableRotation?.();
   }
 }
 

@@ -2,8 +2,10 @@
 
 ## Shipped
 
-The dashboard's map (`frontend/src/components/skywatcher/PuertoRicoMapShell.jsx`)
-is a MapLibre GL map, replacing the earlier hand-rolled SVG/`projectToShell`
+The evidence map (layers in `frontend/src/map/evidenceLayers.js`, tools hosted by
+`frontend/src/components/skywatcher/PuertoRicoMapShell.jsx`) is drawn on the one
+shared, full-window map ([ADR-0004](adr/0004-shared-map-views.md)) for the
+Observations, Routes, Airports and Aircraft Spatial Truth views. It is a MapLibre GL map, replacing the earlier hand-rolled SVG/`projectToShell`
 projection. It renders:
 
 - Observations, airports, and infrastructure assets as GeoJSON Point layers

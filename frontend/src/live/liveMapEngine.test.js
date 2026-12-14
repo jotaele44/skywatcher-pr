@@ -156,3 +156,55 @@ describe("LiveMapEngine", () => {
     }
   });
 });
+
+describe("LiveMapEngine on a shared map", () => {
+  function sharedMap() {
+    const map = new FakeMap({ style: rasterBaseStyle(BASE_LAYERS[0], "") });
+    map.off = (event, layerOrHandler, handler) => {
+      const key = handler ? `${event}:${layerOrHandler}` : event;
+      map.handlers[key] = (map.handlers[key] || []).filter((h) => h !== (handler || layerOrHandler));
+    };
+    map.removeControl = (control) => { map.controls = map.controls.filter((c) => c !== control); };
+    map.isStyleLoaded = () => true;
+    map.jumpTo = vi.fn();
+    map.setMaxPitch = vi.fn();
+    map.getMaxPitch = () => 85;
+    map.dragRotate = { disable: vi.fn(), enable: vi.fn() };
+    map.touchPitch = { disable: vi.fn(), enable: vi.fn() };
+    return map;
+  }
+
+  it("uses the map it is given instead of building one", () => {
+    const map = sharedMap();
+    const Map = vi.fn();
+    const engine = new LiveMapEngine({ maplibregl: { ...maplibregl, Map }, map, baseLayerId: "esri_satellite" });
+    expect(Map).not.toHaveBeenCalled();
+    expect(engine.map).toBe(map);
+    expect(map.getLayer("sw-aircraft")).toBeTruthy();
+    expect(map.setMaxPitch).toHaveBeenCalledWith(0);
+  });
+
+  it("removes only what it added and leaves the map alive", () => {
+    const map = sharedMap();
+    map.addSource("evidence", { type: "geojson" });
+    map.addLayer({ id: "evidence-layer", source: "evidence" });
+    const engine = new LiveMapEngine({ maplibregl, map, baseLayerId: "esri_satellite" });
+    engine.destroy();
+
+    expect(map.removed).toBe(false);
+    expect(map.layers.filter((layer) => layer.id.startsWith("sw-") && !layer.id.startsWith("sw-base")).length).toBe(0);
+    expect(map.getLayer("evidence-layer")).toBeTruthy();
+    expect(map.controls).toHaveLength(0);
+    expect(Object.values(map.handlers).flat()).toHaveLength(0);
+    expect(map.setMaxPitch).toHaveBeenLastCalledWith(85);
+  });
+
+  it("keeps flown-to targets clear of overlays", () => {
+    const map = sharedMap();
+    const engine = new LiveMapEngine({ maplibregl, map, baseLayerId: "esri_satellite" });
+    engine.setInsetOffset([-160, 0]);
+    engine.flyTo([-66, 18], 10);
+    expect(map.lastEase.offset).toEqual([-160, 0]);
+  });
+});
+

@@ -1,8 +1,9 @@
 import React from "react";
 import {
   LayoutDashboard, Plane, IdCard, Camera, ClipboardCheck, FlaskConical,
-  ShieldCheck, Network, CheckCircle2, XCircle, AlertTriangle, Share2, Activity,
+  ShieldCheck, Network, CheckCircle2, XCircle, AlertTriangle, Share2, Activity, Map as MapIcon,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useSkywatcher, useResolvers } from "@/lib/SkywatcherData";
 import ObservationHeatMap from "@/components/skywatcher/ObservationHeatMap";
 import HourlyObservationsChart from "@/components/skywatcher/HourlyObservationsChart";
@@ -18,7 +19,6 @@ import ConfidenceBadge from "@/components/skywatcher/ConfidenceBadge";
 import SyntheticDataBadge from "@/components/skywatcher/SyntheticDataBadge";
 import BlockerList from "@/components/skywatcher/BlockerList";
 import ManualReviewPanel from "@/components/skywatcher/ManualReviewPanel";
-import PuertoRicoMapShell from "@/components/skywatcher/PuertoRicoMapShell";
 import LoadingState from "@/components/skywatcher/LoadingState";
 import ProgramTimeline from "@/components/ProgramTimeline";
 import { REVIEW_STATUS, SYNC_STATUS } from "@/lib/skywatcher";
@@ -116,17 +116,32 @@ export default function Dashboard() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        {/* Map */}
-        <div className="lg:col-span-2">
-          <PuertoRicoMapShell
-            observations={d.observations}
-            airports={d.airports}
-            assets={d.assets}
-            routes={d.routes}
-            height={320}
-            title="Observation & Infrastructure Context"
-          />
-        </div>
+        {/* The map itself is the shared full-window map of the map views; the
+            dashboard is a data-first page and links into it. */}
+        <Panel title="Observation & Infrastructure Context" icon={MapIcon} className="lg:col-span-2">
+          <p className="text-sm text-muted-foreground">
+            Observations, airports, infrastructure and route segments are drawn on one shared map.
+            Open a map view to see them in place.
+          </p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {[
+              { to: "/observations", label: "Airspace Observations", count: d.observations.length, unit: "observations" },
+              { to: "/airports", label: "PR Airports", count: d.airports.length, unit: "airports" },
+              { to: "/routes", label: "Route-Line Mining", count: d.routes.length, unit: "route segments" },
+              { to: "/infrastructure", label: "Infrastructure Links", count: d.assets.length, unit: "assets" },
+            ].map((entry) => (
+              <Link
+                key={entry.to}
+                to={entry.to}
+                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary/30 px-3 py-2.5 text-sm transition hover:border-primary/40 hover:bg-secondary/60"
+              >
+                <span className="font-semibold text-foreground">{entry.label}</span>
+                <span className="font-mono text-xs text-muted-foreground">{entry.count} {entry.unit}</span>
+              </Link>
+            ))}
+          </div>
+          <p className="mt-3 text-[10px] text-muted-foreground">Counts are of the loaded diagnostic records, not of what is visible at any zoom.</p>
+        </Panel>
 
         {/* Blockers */}
         <Panel title="Top Blockers" icon={AlertTriangle}>

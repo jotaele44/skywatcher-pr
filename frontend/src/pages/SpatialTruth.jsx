@@ -1,12 +1,13 @@
 import React from "react";
-import { Crosshair, LocateFixed, MapPinned, Scale, ShieldCheck } from "lucide-react";
+import { Crosshair, FileSearch, LocateFixed, MapPinned, Scale, ShieldCheck } from "lucide-react";
 import { useSkywatcher } from "@/lib/SkywatcherData";
 import EmptyState from "@/components/skywatcher/EmptyState";
 import LoadingState from "@/components/skywatcher/LoadingState";
 import MetricCard from "@/components/skywatcher/MetricCard";
 import PageHeader from "@/components/skywatcher/PageHeader";
 import Panel from "@/components/skywatcher/Panel";
-import PuertoRicoMapShell from "@/components/skywatcher/PuertoRicoMapShell";
+import MapViewFrame from "@/components/overlay/MapViewFrame";
+import { useEvidenceView } from "@/map/SharedMap";
 import SpatialFlightRenderer from "@/components/skywatcher/SpatialFlightRenderer";
 import StatusChip from "@/components/skywatcher/StatusChip";
 import { scrollRegion } from "@/lib/scrollRegion";
@@ -31,13 +32,25 @@ const percent = (numerator, denominator) =>
 const fixed = (value, digits = 1) =>
   Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : "—";
 
+const NO_ROWS = [];
+
+// Map view: bounded aircraft positions (and locally rendered flight segments)
+// are drawn on the shared map; the evidence report floats over it.
 export default function SpatialTruth() {
   const data = useSkywatcher();
   const [localFlightRoutes, setLocalFlightRoutes] = React.useState([]);
-  if (data.loading) return <LoadingState />;
+  const spatialObservations = data.spatialObservations || NO_ROWS;
+  const mapObservations = React.useMemo(() => spatialObservations.slice(0, 1000), [spatialObservations]);
+  const { store } = useEvidenceView("spatial-truth", {
+    observations: mapObservations,
+    airports: data.airports || NO_ROWS,
+    assets: NO_ROWS,
+    routes: localFlightRoutes,
+    diagnostic: false,
+  });
+  if (data.loading) return <div className="pointer-events-auto"><LoadingState /></div>;
 
-  const observations = data.spatialObservations;
-  const mapObservations = observations.slice(0, 1000);
+  const observations = spatialObservations;
   const frames = data.spatialFrames;
   const accounted = frames.filter((row) => row.marker_status).length;
   const locatedFrames = frames.filter((row) => row.georef_status === "located").length;
@@ -53,13 +66,20 @@ export default function SpatialTruth() {
     : 0;
   const scaleBarReviewDue = unresolvedRate > 0.15;
 
-  return (
+  const mapTitle = localFlightRoutes.length
+    ? `Local flight layers · ${localFlightRoutes.length} rendered segments`
+    : observations.length > mapObservations.length
+      ? "Bounded-error RLSM aircraft positions (latest 1,000)"
+      : "Bounded-error RLSM aircraft positions";
+
+  const evidence = () => (
     <div className="space-y-5">
       <PageHeader
         title="Aircraft Spatial Truth"
         subtitle="Fail-closed marker binding, persisted georeferences, relative zoom evidence, and bounded aircraft coordinates"
         icon={Crosshair}
         actions={null}
+        headingLevel={2}
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -113,21 +133,6 @@ export default function SpatialTruth() {
 
       <SpatialFlightRenderer onRoutes={setLocalFlightRoutes} />
 
-      <PuertoRicoMapShell
-        observations={mapObservations}
-        airports={data.airports}
-        routes={localFlightRoutes}
-        height={290}
-        title={
-          localFlightRoutes.length
-            ? `Local flight layers · ${localFlightRoutes.length} rendered segments`
-            : observations.length > mapObservations.length
-              ? "Bounded-error RLSM aircraft positions (latest 1,000)"
-              : "Bounded-error RLSM aircraft positions"
-        }
-        diagnostic={false}
-      />
-
       <Panel title="Located aircraft observations" icon={MapPinned} action={null}>
         {observations.length === 0 ? (
           <EmptyState
@@ -164,7 +169,20 @@ export default function SpatialTruth() {
                       {row.icon_rotation_deg == null ? "unresolved" : `${fixed(row.icon_rotation_deg)}°`}
                     </td>
                     <td className="px-3 py-2.5 font-mono text-xs text-foreground">
-                      {fixed(row.latitude, 5)}, {fixed(row.longitude, 5)}
+                      <span className="inline-flex items-center gap-2">
+                        {fixed(row.latitude, 5)}, {fixed(row.longitude, 5)}
+                        {Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)) && (
+                          <button
+                            type="button"
+                            aria-label="Show this position on the map"
+                            title="Show on map"
+                            onClick={() => store.flyTo({ center: [Number(row.longitude), Number(row.latitude)], minZoom: 11 })}
+                            className="inline-flex h-6 w-6 items-center justify-center rounded border border-border bg-secondary/60 text-muted-foreground hover:text-primary"
+                          >
+                            <LocateFixed className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                        )}
+                      </span>
                     </td>
                     <td className="px-3 py-2.5">
                       <StatusChip tone="ready" label={row.position_method} icon={null} />
@@ -289,5 +307,16 @@ export default function SpatialTruth() {
         )}
       </Panel>
     </div>
+  );
+
+  return (
+    <MapViewFrame
+      viewId="spatial-truth"
+      title="Aircraft Spatial Truth"
+      subtitle={mapTitle}
+      icon={Crosshair}
+      toolSlots
+      panels={[{ id: "evidence", label: "Spatial evidence", icon: FileSearch, placement: "bottom", defaultOpen: true, render: evidence }]}
+    />
   );
 }

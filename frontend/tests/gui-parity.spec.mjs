@@ -80,15 +80,16 @@ test("interactive map exposes spatial and track workflows", async ({ page }) => 
     if (response.status() >= 500) runtimeFailures.push(`${response.status()} ${response.url()}`);
   });
 
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  // The map tools live on the evidence map views; the dashboard has no map.
+  await page.goto("/observations", { waitUntil: "domcontentloaded" });
 
-  const toolsToggle = page.getByRole("button", { name: "Tools" }).first();
+  const toolsToggle = page.getByRole("button", { name: "Tools", exact: true }).first();
   await expect(toolsToggle).toBeVisible();
   await toolsToggle.click();
   await page.getByRole("button", { name: "Buffer" }).first().click();
   await expect(page.getByRole("combobox", { name: "Spatial tool target" }).first()).toBeVisible();
 
-  const trackToggle = page.getByRole("button", { name: "Track" }).first();
+  const trackToggle = page.getByRole("button", { name: "Track", exact: true }).first();
   await trackToggle.click();
   await expect(page.getByRole("combobox", { name: "Track aircraft" }).first()).toBeVisible();
 
@@ -157,7 +158,8 @@ test("municipio density failure retries into scoped evidence", async ({ page }) 
     });
   });
 
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/observations", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Layers", exact: true }).first().click();
   await page.getByRole("button", { name: "Municipios", exact: true }).first().click();
   await expect(page.getByText("Municipio density unavailable; no zero-observation inference was made. HTTP 503").first()).toBeVisible();
   expect(consoleErrors).toEqual([
@@ -606,4 +608,102 @@ test("dirt-path tracer traces an uploaded image through the real backend", async
   await page.getByRole("button", { name: "Clear region" }).click();
   await expect(page.getByText(/result below is for a different image or region/)).toBeVisible();
   expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
+// ADR-0004: the map is the backdrop. These are the properties the standard
+// names; a layout change that breaks one of them fails here.
+const MAP_VIEWS = ["/observations", "/routes", "/airports", "/spatial-truth", "/console", "/live"];
+
+async function mapBox(page) {
+  return page.evaluate(() => {
+    const canvas = document.querySelector(".shared-map-host canvas.maplibregl-canvas");
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    return [Math.round(rect.x), Math.round(rect.y), Math.round(rect.width), Math.round(rect.height)];
+  });
+}
+
+test("one map fills the window on every map view and overlays never resize it", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+
+  await page.goto("/observations", { waitUntil: "domcontentloaded" });
+  const canvas = page.locator(".shared-map-host canvas.maplibregl-canvas");
+  await expect(canvas).toBeVisible();
+  const viewport = page.viewportSize();
+  const windowBox = [0, 0, viewport.width, viewport.height];
+  await canvas.evaluate((node) => { node.dataset.sameMap = "yes"; });
+
+  // In-app navigation: the map must be the same element on every view.
+  for (const route of MAP_VIEWS) {
+    await page.locator(`a[href="${route}"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(`${route}/?$`));
+    await expect(canvas).toHaveAttribute("data-same-map", "yes");
+    expect(await mapBox(page), `map box on ${route}`).toEqual(windowBox);
+  }
+
+  // A data-first page hides the map without destroying it and scrolls normally.
+  await page.locator('a[href="/readiness"]').first().click();
+  await expect(page.locator(".shared-map-host")).toBeHidden();
+  await page.locator('a[href="/observations"]').first().click();
+  await expect(canvas).toHaveAttribute("data-same-map", "yes");
+
+  // Panels, the collapsed sidebar and map-only mode leave the map box alone.
+  for (const label of ["Layers", "Tools", "Track", "GIS"]) {
+    await page.getByRole("button", { name: label, exact: true }).first().click();
+    expect(await mapBox(page), `map box with ${label} open`).toEqual(windowBox);
+  }
+  await page.getByRole("button", { name: "Collapse navigation" }).click();
+  expect(await mapBox(page)).toEqual(windowBox);
+  await page.getByRole("button", { name: "Expand navigation" }).click();
+
+  await page.getByRole("button", { name: "Map only" }).first().click();
+  const restore = page.getByRole("button", { name: "Show controls" });
+  await expect(restore).toBeFocused();
+  await expect(page.locator(".shell-chrome")).toHaveAttribute("inert", "");
+  expect(await mapBox(page)).toEqual(windowBox);
+  await page.keyboard.press("Escape");
+  await expect(restore).toBeHidden();
+  await expect(page.getByRole("button", { name: "Map only" }).first()).toBeFocused();
+
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
+test("the console view makes no outside request, on direct load and after a networked view", async ({ page }) => {
+  const local = /^(http:\/\/127\.0\.0\.1[:/]|data:|blob:)/;
+  let recording = false;
+  const outside = [];
+  page.on("request", (request) => {
+    if (recording && !local.test(request.url())) outside.push(request.url());
+  });
+  // Outside hosts are answered here, so the test does not depend on the network.
+  await page.route((url) => !local.test(url.href), (route) => route.fulfill({ status: 204, body: "" }));
+
+  const exercise = async () => {
+    await page.mouse.move(700, 400);
+    await page.mouse.wheel(0, -600);
+    await page.mouse.down();
+    await page.mouse.move(520, 320, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForTimeout(1200);
+  };
+
+  recording = true;
+  await page.goto("/console", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".shared-map-host canvas.maplibregl-canvas")).toBeVisible();
+  await expect(page.getByText("Map runtime available", { exact: false }).first()).toBeVisible();
+  await exercise();
+  expect(outside, "direct load").toEqual([]);
+
+  recording = false;
+  await page.locator('a[href="/live"]').first().click();
+  await expect(page).toHaveURL(/\/live\/?$/);
+  await page.waitForTimeout(1200);
+  await page.locator('a[href="/console"]').first().click();
+  await expect(page).toHaveURL(/\/console\/?$/);
+  await expect(page.getByText("Map runtime available", { exact: false }).first()).toBeVisible();
+  await page.waitForTimeout(600); // requests for the previous style that were already in flight
+  recording = true;
+  await exercise();
+  expect(outside, "after /live").toEqual([]);
 });

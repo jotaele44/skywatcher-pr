@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
 import { liveClient } from "@/api/liveClient";
-import { LiveMapEngine } from "@/live/liveMapEngine";
+import { LiveMapEngine, liveBasemap } from "@/live/liveMapEngine";
+import { useMapView } from "@/map/SharedMap";
+import { insetOffset } from "@/map/sharedMapStore";
+import { useShell } from "@/components/overlay/ShellContext";
 import { findOverlay } from "@/live/sourceCatalog";
 import {
   UNIT_SYSTEMS, aircraftFeatureCollection, appendTrailPoint, callsignOf, distanceNm, formatAltitude,
@@ -53,8 +55,21 @@ function inBounds(ac, bounds) {
 
 export default function LiveAirspace() {
   const rootRef = useRef(null);
-  const mapContainerRef = useRef(null);
+  const focusRef = useRef(null);
   const engineRef = useRef(null);
+  const { setNavHidden } = useShell();
+  // The live map is a view of the application's shared map (ADR-0004): the
+  // basemap and camera it starts on come from the operator's saved settings.
+  const [entry] = useState(() => {
+    const initial = loadSettings();
+    return {
+      ...liveBasemap(initial.baseLayer, initial.customTemplate, liveClient.apiBase()),
+      camera: loadLiveViewport(initial.home),
+    };
+  });
+  const mapView = useMapView("live", entry);
+  const { store: mapStore } = mapView;
+  const [engineEpoch, setEngineEpoch] = useState(0);
   const storeRef = useRef(new Map());
   const trailsRef = useRef(new Map());
   const tracesRef = useRef(new Map());
@@ -172,16 +187,26 @@ export default function LiveAirspace() {
   }, []);
 
   // ── map engine lifecycle ───────────────────────────────────────────────────
+  // No WebGL: keep the feed and aircraft list working around the home view.
   useEffect(() => {
-    const container = mapContainerRef.current;
-    if (!container) return undefined;
+    if (!mapView.error) return;
+    const initial = loadSettings();
+    const [lon, lat] = initial.home.center;
+    viewRef.current = { center: [lon, lat], zoom: initial.home.zoom, bounds: [lon - 2, lat - 1.5, lon + 2, lat + 1.5] };
+    setMapError(mapView.error);
+    setViewVersion((v) => v + 1);
+  }, [mapView.error]);
+
+  // The engine adds its layers to the shared map while this view is showing
+  // and takes them off again when the page is left; the map itself stays.
+  useEffect(() => {
+    if (!mapView.ready || !mapView.map) return undefined;
     const initial = loadSettings();
     let engine;
     try {
       engine = new LiveMapEngine({
         maplibregl,
-        container,
-        viewport: loadLiveViewport(initial.home),
+        map: mapView.map,
         baseLayerId: initial.baseLayer,
         customTemplate: initial.customTemplate,
         apiBase: liveClient.apiBase(),
@@ -203,25 +228,42 @@ export default function LiveAirspace() {
         },
       });
     } catch (error) {
-      // No WebGL: keep the feed and aircraft list working around the home view.
-      const [lon, lat] = initial.home.center;
-      viewRef.current = { center: [lon, lat], zoom: initial.home.zoom, bounds: [lon - 2, lat - 1.5, lon + 2, lat + 1.5] };
       setMapError(error);
-      setViewVersion((v) => v + 1);
       return undefined;
     }
     engineRef.current = engine;
+    engine.setInsetOffset(insetOffset(mapStore.insets));
     viewRef.current = engine.view();
+    setMapError(null);
     setViewVersion((v) => v + 1);
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => engine.resize());
-    observer?.observe(container);
+    setEngineEpoch((epoch) => epoch + 1);
+    renderRef.current();
     return () => {
-      observer?.disconnect();
       clearTimeout(viewDebounceRef.current);
       engine.destroy();
       engineRef.current = null;
     };
-  }, []);
+  }, [mapView.ready, mapView.map, mapStore]);
+
+  // The area the sidebar and replay bar leave free. It is reported to the map
+  // as camera insets; opening either never resizes the map.
+  useEffect(() => {
+    const node = focusRef.current;
+    if (!node) return undefined;
+    const measure = () => {
+      const rect = node.getBoundingClientRect();
+      mapStore.setInsets({ top: rect.top, left: rect.left, right: window.innerWidth - rect.right, bottom: window.innerHeight - rect.bottom });
+      engineRef.current?.setInsetOffset(insetOffset(mapStore.insets));
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(node);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [mapStore, engineEpoch]);
 
   // settings → engine
   const firstBase = useRef(true);
@@ -229,7 +271,9 @@ export default function LiveAirspace() {
     if (firstBase.current) { firstBase.current = false; return; }
     setSourceErrors((current) => { const { "sw-base": _drop, ...rest } = current; return rest; });
     engineRef.current?.setBaseLayer(settings.baseLayer, settings.customTemplate);
-  }, [settings.baseLayer, settings.customTemplate]);
+    // The engine replaced the style itself; tell the shared map which one it is.
+    mapStore.noteStyle(liveBasemap(settings.baseLayer, settings.customTemplate).styleKey);
+  }, [settings.baseLayer, settings.customTemplate, mapStore]);
 
   useEffect(() => {
     const engine = engineRef.current;
@@ -239,16 +283,16 @@ export default function LiveAirspace() {
     const wanted = new Set(settings.overlays.filter((id) => findOverlay(id)?.requires !== "openaip_key" || openaipReady));
     for (const id of [...engine.overlays]) if (!wanted.has(id)) engine.setOverlay(id, false);
     for (const id of wanted) if (!engine.overlays.has(id)) engine.setOverlay(id, true);
-  }, [settings.overlays, mapError, liveStatus]);
+  }, [settings.overlays, mapError, liveStatus, engineEpoch]);
 
-  useEffect(() => { engineRef.current?.setFeatureVisibility(settings.features); }, [settings.features, mapError]);
-  useEffect(() => { engineRef.current?.setDim(settings.mapDim, settings.mapDimAmount); }, [settings.mapDim, settings.mapDimAmount, mapError]);
-  useEffect(() => { engineRef.current?.setScaleUnit(UNIT_SYSTEMS[settings.units].scale); }, [settings.units, mapError]);
+  useEffect(() => { engineRef.current?.setFeatureVisibility(settings.features); }, [settings.features, mapError, engineEpoch]);
+  useEffect(() => { engineRef.current?.setDim(settings.mapDim, settings.mapDimAmount); }, [settings.mapDim, settings.mapDimAmount, mapError, engineEpoch]);
+  useEffect(() => { engineRef.current?.setScaleUnit(UNIT_SYSTEMS[settings.units].scale); }, [settings.units, mapError, engineEpoch]);
   useEffect(() => {
     const center = youPosition || settings.home.center;
     engineRef.current?.setRangeRings(rangeRingCollection(center, settings.rangeRings, settings.units));
-  }, [youPosition, settings.home, settings.rangeRings, settings.units, mapError]);
-  useEffect(() => { engineRef.current?.setYourPosition(youPosition); }, [youPosition, mapError]);
+  }, [youPosition, settings.home, settings.rangeRings, settings.units, mapError, engineEpoch]);
+  useEffect(() => { engineRef.current?.setYourPosition(youPosition); }, [youPosition, mapError, engineEpoch]);
 
   // backend feed configuration (openAIP key present?)
   useEffect(() => {
@@ -527,19 +571,24 @@ export default function LiveAirspace() {
   const fullscreenSupported = typeof document !== "undefined" && Boolean(document.fullscreenEnabled);
   const toggleFullscreen = useCallback(() => {
     if (fullscreenSupported) {
+      // The map is the application's shared backdrop, so the whole document goes
+      // fullscreen; the frame hides its navigation while it is.
       if (document.fullscreenElement) document.exitFullscreen?.();
-      else rootRef.current?.requestFullscreen?.().catch(() => setFullscreen((f) => !f));
+      else document.documentElement.requestFullscreen?.().catch(() => setFullscreen((f) => !f));
     } else {
       setFullscreen((f) => !f);
     }
   }, [fullscreenSupported]);
   useEffect(() => {
     if (!fullscreenSupported) return undefined;
-    const onChange = () => setFullscreen(document.fullscreenElement === rootRef.current);
+    const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, [fullscreenSupported]);
-  useEffect(() => { engineRef.current?.resize(); }, [fullscreen, sidebarOpen]);
+  useEffect(() => {
+    setNavHidden(fullscreen);
+    return () => setNavHidden(false);
+  }, [fullscreen, setNavHidden]);
 
   // keyboard shortcuts (same letters as the buttons)
   useEffect(() => {
@@ -584,18 +633,16 @@ export default function LiveAirspace() {
   return (
     <div
       ref={rootRef}
-      className={`relative flex bg-[#0b1622] ${fullscreen && !fullscreenSupported ? "fixed inset-0 z-50" : "h-full w-full"}`}
+      className="pointer-events-none relative flex h-full w-full"
       data-testid="live-airspace"
     >
+      <h1 className="sr-only">Live Airspace</h1>
       <div className="flex min-w-0 flex-1 flex-col">
-      <div className="relative min-h-0 flex-1">
-        {/* maplibre-gl.css forces position:relative on the map container, so it
-            fills an absolutely positioned wrapper instead of being positioned itself. */}
-        <div className="absolute inset-0">
-          <div ref={mapContainerRef} className="h-full w-full" aria-label="Live airspace map" role="region" />
-        </div>
+      {/* The map is the shared full-window backdrop behind this page. This
+          element only marks the area the page's own chrome leaves free. */}
+      <div ref={focusRef} className="relative min-h-0 flex-1" data-testid="live-map-focus">
         {mapError && (
-          <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-slate-200">
+          <div className="pointer-events-auto absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-slate-200">
             <div className="max-w-md rounded-lg border border-red-400/40 bg-slate-900/90 p-4">
               <p className="font-semibold">The interactive map could not start.</p>
               <p className="mt-1 text-slate-400">{mapError.message}. The map needs WebGL; the aircraft list (sidebar) still updates from the live feed around the home position.</p>
@@ -652,8 +699,9 @@ export default function LiveAirspace() {
         )}
       </div>
 
-        {/* Like adsb.lol, the replay bar sits below the map rather than over it. */}
+        {/* The replay bar takes the bottom edge; the map continues behind it. */}
         {replay.open && (
+          <div className="pointer-events-auto">
           <ReplayBar
             replay={replay}
             timeZone={timeZone}
@@ -664,11 +712,12 @@ export default function LiveAirspace() {
             onSpeed={(speed) => setReplay((r) => ({ ...r, speed }))}
             onClose={openReplay}
           />
+          </div>
         )}
       </div>
 
       {sidebarOpen && (
-        <div className="absolute inset-0 z-40 md:static md:z-auto md:h-full">
+        <div className="pointer-events-auto absolute inset-0 z-40 md:static md:z-auto md:h-full">
           <button type="button" onClick={() => setSidebarOpen(false)} className="absolute right-2 top-2 z-50 rounded border border-white/20 bg-slate-800 px-2 py-0.5 text-xs text-white md:hidden">Close</button>
           <AircraftSidebar
             aircraft={aircraftList}

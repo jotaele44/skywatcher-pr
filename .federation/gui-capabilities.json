@@ -1447,6 +1447,60 @@
           "src/skywatcher/gis_airspace.py:what_if_zone"
         ]
       }
+    },
+    {
+      "id": "full-window-map-workspace",
+      "classification": "client_only",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "One MapLibre map fills the window and stays alive across the map views; navigation, filters, tables and tools are overlay panels that never resize it. Client-only layout and camera behaviour; the data each view draws belongs to that view's own capability. See docs/adr/0004-shared-map-views.md.",
+      "frontend": {
+        "routes": [
+          "/observations",
+          "/routes",
+          "/airports",
+          "/spatial-truth",
+          "/console",
+          "/live"
+        ],
+        "e2e_routes": [
+          "/observations",
+          "/routes",
+          "/airports",
+          "/spatial-truth",
+          "/console",
+          "/live"
+        ],
+        "components": [
+          "frontend/src/components/skywatcher/Layout.jsx",
+          "frontend/src/components/overlay/MapViewFrame.jsx",
+          "frontend/src/components/overlay/OverlayPanel.jsx",
+          "frontend/src/components/overlay/ShellContext.jsx",
+          "frontend/src/components/overlay/useOverlayLayout.js",
+          "frontend/src/map/SharedMap.jsx",
+          "frontend/src/map/sharedMapStore.js",
+          "frontend/src/map/views.js",
+          "frontend/src/map/evidenceLayers.js",
+          "frontend/src/styles/overlay-shell.css"
+        ],
+        "discoverability": [
+          "frontend/src/components/skywatcher/Sidebar.jsx",
+          "frontend/src/components/skywatcher/Layout.jsx"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_gui_parity.py"
+        ],
+        "unit": [
+          "frontend/src/map/sharedMapStore.test.js",
+          "frontend/src/components/overlay/overlay.test.jsx",
+          "frontend/src/components/skywatcher/Layout.test.jsx"
+        ],
+        "e2e": [
+          "frontend/tests/gui-parity.spec.mjs"
+        ]
+      }
     }
   ],
   "exceptions": []
