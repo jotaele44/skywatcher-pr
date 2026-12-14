@@ -51,7 +51,8 @@
       "scripts/validate_flight_corpus_v4_import.py",
       "src/skywatcher/flight_corpus_v4.py",
       "scripts/import_fr24_icon_reference_library.py",
-      "tools/check_docs_sync.py"
+      "tools/check_docs_sync.py",
+      "tools/check_merge_integrity.py"
     ]
   },
   "capabilities": [
