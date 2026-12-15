@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "source_commit": "043a93580766c3ecf813e2010b729bda0c99ee03",
+  "source_commit": "c30bce9df626eaeae6f3cca3dbb664ed605dd076",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -289,11 +289,11 @@
       ]
     },
     {
-      "pattern": "^frontend/src/components/skywatcher/SideDrawer\\.jsx:66:\\}\\ Open\\ \u2192$",
+      "pattern": "^frontend/src/components/skywatcher/SideDrawer\\.jsx:[0-9]+:\\}\\ Open\\ \u2192$",
       "classification": "CLIENT_STATE",
       "rationale": "LinkChip opens the linked record's drawer through DrawerHub (openTarget); it changes which drawer is shown and makes no request.",
       "evidence": [
-        "frontend/src/components/skywatcher/SideDrawer.jsx:66",
+        "frontend/src/components/skywatcher/SideDrawer.jsx:68",
         "frontend/src/components/skywatcher/drawers/ReviewDetailDrawer.jsx:50"
       ]
     },
@@ -444,11 +444,13 @@
       ]
     },
     {
-      "pattern": "^frontend/src/components/skywatcher/SideDrawer\\.jsx:[0-9]+:Close$",
+      "pattern": "^frontend/src/components/skywatcher/SideDrawer\\.jsx:[0-9]+:unlabeled-control$",
       "classification": "CLIENT_STATE",
-      "rationale": "Closes the drawer through onClose.",
+      "rationale": "The drawer's close button: it calls onClose, which pops the drawer stack in DrawerHub, and makes no request. Its accessible name is the template literal `Close ${name}` (the drawer title, or 'details'), which static analysis reports as unlabeled-control.",
       "evidence": [
-        "frontend/src/components/skywatcher/SideDrawer.jsx:23"
+        "frontend/src/components/skywatcher/SideDrawer.jsx:14",
+        "frontend/src/components/skywatcher/SideDrawer.jsx:25",
+        "frontend/src/components/skywatcher/SideDrawer.jsx:28"
       ]
     },
     {
