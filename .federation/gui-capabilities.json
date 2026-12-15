@@ -1456,7 +1456,7 @@
       "classification": "client_only",
       "status": "active",
       "requires_terminal": false,
-      "rationale": "One MapLibre map fills the window and stays alive across the map views; navigation, filters, tables and tools are overlay panels that never resize it. Client-only layout and camera behaviour; the data each view draws belongs to that view's own capability. See docs/adr/0004-shared-map-views.md.",
+      "rationale": "One MapLibre map fills the window and stays alive across the map views; navigation, filters, tables and tools are overlay panels that never resize it. Client-only layout and camera behaviour; the data each view draws belongs to that view's own capability. See docs/adr/0004-shared-map-views.md. Scroll boxes in the shell (the status strip, drawers, tables) are a keyboard stop and a named group only while they scroll (frontend/src/lib/scrollRegion.js).",
       "frontend": {
         "routes": [
           "/observations",
@@ -1464,7 +1464,8 @@
           "/airports",
           "/spatial-truth",
           "/console",
-          "/live"
+          "/live",
+          "/readiness"
         ],
         "e2e_routes": [
           "/observations",
@@ -1472,7 +1473,8 @@
           "/airports",
           "/spatial-truth",
           "/console",
-          "/live"
+          "/live",
+          "/readiness"
         ],
         "components": [
           "frontend/src/components/skywatcher/Layout.jsx",
@@ -1483,7 +1485,10 @@
           "frontend/src/map/sharedMapStore.js",
           "frontend/src/map/views.js",
           "frontend/src/map/evidenceLayers.js",
-          "frontend/src/styles/overlay-shell.css"
+          "frontend/src/styles/overlay-shell.css",
+          "frontend/src/lib/scrollRegion.js",
+          "frontend/src/components/skywatcher/TopStatusStrip.jsx",
+          "frontend/src/components/skywatcher/SideDrawer.jsx"
         ],
         "discoverability": [
           "frontend/src/components/skywatcher/Sidebar.jsx",
@@ -1497,7 +1502,9 @@
         "unit": [
           "frontend/src/map/sharedMapStore.test.js",
           "frontend/src/components/overlay/overlay.test.jsx",
-          "frontend/src/components/skywatcher/Layout.test.jsx"
+          "frontend/src/components/skywatcher/Layout.test.jsx",
+          "frontend/src/lib/scrollRegion.test.jsx",
+          "frontend/src/components/skywatcher/SideDrawer.test.jsx"
         ],
         "e2e": [
           "frontend/tests/gui-parity.spec.mjs"

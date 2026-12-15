@@ -721,6 +721,44 @@ test("shared overlay panels close to their toggle, survive a reload, and show on
   expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
 });
 
+test("a scroll box is named and focusable only while it scrolls, and lets go once focus leaves", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+
+  await page.setViewportSize({ width: 480, height: 800 });
+  await page.goto("/readiness", { waitUntil: "domcontentloaded" });
+  const strip = page.locator('[data-shell-part="strip"]');
+  await expect(strip).toBeVisible();
+  const overflows = () => strip.evaluate((node) => node.scrollWidth > node.clientWidth);
+
+  // Too narrow for its cells: a named group with its own tab stop.
+  expect(await overflows()).toBe(true);
+  await expect(strip).toHaveAttribute("role", "group");
+  await expect(strip).toHaveAttribute("aria-label", "System status");
+  await expect(strip).toHaveAttribute("tabindex", "0");
+
+  // Focused, then wide enough that nothing scrolls: focus is kept, the stop is focus-only.
+  await strip.focus();
+  await page.setViewportSize({ width: 4000, height: 800 });
+  await expect.poll(overflows).toBe(false);
+  await expect(strip).toBeFocused();
+  await expect(strip).toHaveAttribute("tabindex", "-1");
+
+  // Focus leaves: nothing scrolls there, so nothing is named or reachable.
+  await page.keyboard.press("Tab");
+  await expect(strip).not.toBeFocused();
+  await expect(strip).not.toHaveAttribute("tabindex", /.*/);
+  await expect(strip).not.toHaveAttribute("role", /.*/);
+  await expect(strip).not.toHaveAttribute("aria-label", /.*/);
+
+  // Narrow again: the stop and the name come back.
+  await page.setViewportSize({ width: 480, height: 800 });
+  await expect(strip).toHaveAttribute("tabindex", "0");
+  await expect(strip).toHaveAttribute("role", "group");
+
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
 test("the console view makes no outside request, on direct load and after a networked view", async ({ page }) => {
   const local = /^(http:\/\/127\.0\.0\.1[:/]|data:|blob:)/;
   let recording = false;
