@@ -9,7 +9,7 @@ import ObservationHeatMap from "@/components/skywatcher/ObservationHeatMap";
 import HourlyObservationsChart from "@/components/skywatcher/HourlyObservationsChart";
 import { useDrawers } from "@/components/skywatcher/drawers/DrawerHub";
 import { computeMetrics } from "@/lib/metrics";
-import { PROGRAM } from "@/lib/skywatcher";
+import { PROGRAM, READINESS_GATE } from "@/lib/skywatcher";
 import PageHeader from "@/components/skywatcher/PageHeader";
 import DiagnosticNoticeBanner from "@/components/skywatcher/DiagnosticNoticeBanner";
 import MetricCard from "@/components/skywatcher/MetricCard";
@@ -31,6 +31,31 @@ const PROGRAM_TIMELINE = [
   { id:"sky-playback", phase:"QUEUED", title:"Sky playback and replay", detail:"Extend replay across frozen aviation, orbital, meteor, solar, lunar, and observational evidence.", category:"Playback" },
   { id:"sky-cert", phase:"BLOCKED", title:"Rendered/device certification", detail:"Desktop and iPhone rendered QA plus production/native persistence remain certification gates.", category:"Certification", href:"/readiness" },
 ];
+
+const GATE_TONE = {
+  ready: {
+    card: "border-[hsl(142_70%_45%/0.25)] bg-[hsl(142_70%_45%/0.06)]",
+    icon: "text-[hsl(142_70%_58%)]",
+    text: "text-[hsl(142_70%_60%)]",
+  },
+  blocked: {
+    card: "border-[hsl(4_90%_58%/0.25)] bg-[hsl(4_90%_58%/0.06)]",
+    icon: "text-[hsl(4_90%_66%)]",
+    text: "text-[hsl(4_90%_66%)]",
+  },
+};
+
+// One card per readiness gate, rendered from READINESS_GATE (pinned to federation.json).
+function GateCard({ label, ready }) {
+  const tone = GATE_TONE[ready ? "ready" : "blocked"];
+  const Icon = ready ? CheckCircle2 : XCircle;
+  return (
+    <div className={`rounded-xl border p-3 ${tone.card}`}>
+      <div className="flex items-center gap-2"><Icon className={`h-4 w-4 ${tone.icon}`} /><p className={`text-[11px] font-bold uppercase tracking-wide ${tone.text}`}>{label}</p></div>
+      <p className={`mt-1 font-mono text-sm font-bold ${tone.text}`}>{ready ? "READY" : "BLOCKED"}</p>
+    </div>
+  );
+}
 
 function IdentityRow({ label, value, tone }) {
   return (
@@ -76,8 +101,8 @@ export default function Dashboard() {
             <div>
               <IdentityRow label="Parent Hub" value={PROGRAM.parentHub} />
               <IdentityRow label="Active Vector" value="AIRCRAFT_INTEL" tone="text-primary" />
-              <IdentityRow label="Discovery" value="READY" tone="text-[hsl(142_70%_58%)]" />
-              <IdentityRow label="Live Execution" value="BLOCKED" tone="text-[hsl(4_90%_66%)]" />
+              <IdentityRow label="Discovery" value={PROGRAM.hubDiscoveryStatus} tone={GATE_TONE[READINESS_GATE.readyForHubDiscovery ? "ready" : "blocked"].text} />
+              <IdentityRow label="Live Execution" value={PROGRAM.hubLiveExecutionStatus} tone={GATE_TONE[READINESS_GATE.readyForHubLiveExecution ? "ready" : "blocked"].text} />
             </div>
           </div>
         </Panel>
@@ -92,14 +117,8 @@ export default function Dashboard() {
         </div>
 
         <div className="grid gap-3">
-          <div className="rounded-xl border border-[hsl(142_70%_45%/0.25)] bg-[hsl(142_70%_45%/0.06)] p-3">
-            <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[hsl(142_70%_58%)]" /><p className="text-[11px] font-bold uppercase tracking-wide text-[hsl(142_70%_60%)]">Hub Discovery</p></div>
-            <p className="mt-1 font-mono text-sm font-bold text-[hsl(142_70%_60%)]">READY</p>
-          </div>
-          <div className="rounded-xl border border-[hsl(4_90%_58%/0.25)] bg-[hsl(4_90%_58%/0.06)] p-3">
-            <div className="flex items-center gap-2"><XCircle className="h-4 w-4 text-[hsl(4_90%_66%)]" /><p className="text-[11px] font-bold uppercase tracking-wide text-[hsl(4_90%_66%)]">Hub Live Execution</p></div>
-            <p className="mt-1 font-mono text-sm font-bold text-[hsl(4_90%_66%)]">BLOCKED</p>
-          </div>
+          <GateCard label="Hub Discovery" ready={READINESS_GATE.readyForHubDiscovery} />
+          <GateCard label="Hub Live Execution" ready={READINESS_GATE.readyForHubLiveExecution} />
         </div>
       </div>
 

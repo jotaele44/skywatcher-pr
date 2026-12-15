@@ -43,17 +43,35 @@ describe('needsTabStop', () => {
 });
 
 describe('scrollRegion', () => {
-  it('names the container as a group', () => {
-    render(<div data-testid="box" {...scrollRegion('Airports table')} />);
+  it('names an overflowing box as a group, and only while it overflows', () => {
+    const box = sized(document.createElement('div'), { scrollWidth: 800, clientWidth: 300 });
+    const { ref } = scrollRegion('Airports table');
 
-    const box = screen.getByRole('group', { name: 'Airports table' });
-    expect(box).toBe(screen.getByTestId('box'));
+    ref(box);
+    expect(box).toHaveAttribute('role', 'group');
+    expect(box).toHaveAttribute('aria-label', 'Airports table');
+
+    sized(box, { scrollWidth: 300, clientWidth: 300 });
+    ref(box);
+    expect(box).not.toHaveAttribute('role');
+    expect(box).not.toHaveAttribute('aria-label');
+  });
+
+  it('gives a box with nothing to scroll no role, name or tab stop', () => {
+    render(<div data-testid="box" {...scrollRegion('Short list')} />);
+
+    const box = screen.getByTestId('box');
+    expect(box).not.toHaveAttribute('role');
+    expect(box).not.toHaveAttribute('aria-label');
+    expect(box).not.toHaveAttribute('tabindex');
+    expect(screen.queryByRole('group')).toBeNull();
   });
 
   it('adds no role or name when no label is given', () => {
-    render(<main data-testid="main" {...scrollRegion()} />);
+    const main = sized(document.createElement('main'), { scrollHeight: 900, clientHeight: 200 });
+    scrollRegion().ref(main);
 
-    const main = screen.getByTestId('main');
+    expect(main).toHaveAttribute('tabindex', '0');
     expect(main).not.toHaveAttribute('role');
     expect(main).not.toHaveAttribute('aria-label');
   });
@@ -70,9 +88,34 @@ describe('scrollRegion', () => {
     expect(box).not.toHaveAttribute('tabindex');
   });
 
-  it('leaves a box that does not overflow out of the tab order', () => {
-    render(<div data-testid="box" {...scrollRegion('Short list')} />);
+  it('keeps focus and its name on a focused box that stops overflowing', () => {
+    const box = sized(document.createElement('div'), { scrollWidth: 800, clientWidth: 300 });
+    document.body.append(box);
+    const { ref } = scrollRegion('Wide table');
+    ref(box);
+    box.focus();
+    expect(document.activeElement).toBe(box);
 
-    expect(screen.getByTestId('box')).not.toHaveAttribute('tabindex');
+    sized(box, { scrollWidth: 300, clientWidth: 300 });
+    ref(box);
+    expect(document.activeElement).toBe(box);
+    expect(box).toHaveAttribute('tabindex', '-1');
+    expect(box).toHaveAttribute('aria-label', 'Wide table');
+    box.remove();
+  });
+
+  it('notices content added later, without a render or a resize', async () => {
+    const box = sized(document.createElement('div'), { scrollHeight: 100, clientHeight: 100 });
+    document.body.append(box);
+    scrollRegion('Late list').ref(box);
+    expect(box).not.toHaveAttribute('tabindex');
+
+    sized(box, { scrollHeight: 900, clientHeight: 100 });
+    box.append(document.createElement('p'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(box).toHaveAttribute('tabindex', '0');
+    expect(box).toHaveAttribute('aria-label', 'Late list');
+    box.remove();
   });
 });
