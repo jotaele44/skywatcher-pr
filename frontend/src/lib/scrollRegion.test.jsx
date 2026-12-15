@@ -124,6 +124,31 @@ describe('scrollRegion', () => {
     next.remove();
   });
 
+  it('reads focus from the document when a resize observer calls it with entries', () => {
+    // The observer passes its entries as the first argument; they must not be
+    // taken for "this box has focus".
+    const callbacks = [];
+    const original = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      constructor(callback) { callbacks.push(callback); }
+      observe() {}
+      disconnect() {}
+    };
+    try {
+      const box = sized(document.createElement('div'), { scrollWidth: 300, clientWidth: 300 });
+      document.body.append(box);
+      scrollRegion('Wide table').ref(box);
+      expect(callbacks).toHaveLength(1);
+
+      callbacks[0]([{ target: box }]);
+      expect(box).not.toHaveAttribute('tabindex');
+      expect(box).not.toHaveAttribute('role');
+      box.remove();
+    } finally {
+      globalThis.ResizeObserver = original;
+    }
+  });
+
   it('keeps the stop and the name when focus leaves a box that still scrolls', () => {
     const box = sized(document.createElement('div'), { scrollWidth: 800, clientWidth: 300 });
     const next = document.createElement('button');
