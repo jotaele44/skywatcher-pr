@@ -41,11 +41,11 @@ export function scrollRegion(label) {
     for (const observer of observers) observer.disconnect();
     observers = [];
     if (!node) return;
-    const measure = () => {
+    const measure = (hasFocus = node.ownerDocument?.activeElement === node) => {
       const needed = needsTabStop(node);
       // A box that stops scrolling while it has focus keeps focus (and its
       // name) rather than dropping it on <body>; it just leaves the tab order.
-      const focused = node.ownerDocument?.activeElement === node;
+      const focused = hasFocus;
       setAttr(node, "tabindex", needed ? "0" : focused ? "-1" : null);
       if (label) {
         const named = needed || focused;
@@ -63,6 +63,11 @@ export function scrollRegion(label) {
       for (const child of node.children) resize.observe(child);
     };
     measure();
+    // Once focus leaves, a box kept only because it had focus is measured
+    // again, so a box with nothing to scroll is not left named or focusable.
+    const onBlur = () => measure(false);
+    node.addEventListener("blur", onBlur);
+    observers.push({ disconnect: () => node.removeEventListener("blur", onBlur) });
     if (typeof ResizeObserver === "function") {
       resize = new ResizeObserver(measure);
       watchChildren();

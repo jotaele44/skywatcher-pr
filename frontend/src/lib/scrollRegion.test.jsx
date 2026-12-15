@@ -104,6 +104,41 @@ describe('scrollRegion', () => {
     box.remove();
   });
 
+  it('drops the name and the focus-only stop once focus leaves a box that no longer scrolls', () => {
+    const box = sized(document.createElement('div'), { scrollWidth: 800, clientWidth: 300 });
+    const next = document.createElement('button');
+    document.body.append(box, next);
+    const { ref } = scrollRegion('Wide table');
+    ref(box);
+    box.focus();
+
+    sized(box, { scrollWidth: 300, clientWidth: 300 });
+    ref(box);
+    expect(box).toHaveAttribute('tabindex', '-1');
+
+    next.focus();
+    expect(box).not.toHaveAttribute('tabindex');
+    expect(box).not.toHaveAttribute('role');
+    expect(box).not.toHaveAttribute('aria-label');
+    box.remove();
+    next.remove();
+  });
+
+  it('keeps the stop and the name when focus leaves a box that still scrolls', () => {
+    const box = sized(document.createElement('div'), { scrollWidth: 800, clientWidth: 300 });
+    const next = document.createElement('button');
+    document.body.append(box, next);
+    scrollRegion('Wide table').ref(box);
+    box.focus();
+    next.focus();
+
+    expect(box).toHaveAttribute('tabindex', '0');
+    expect(box).toHaveAttribute('role', 'group');
+    expect(box).toHaveAttribute('aria-label', 'Wide table');
+    box.remove();
+    next.remove();
+  });
+
   it('notices content added later, without a render or a resize', async () => {
     const box = sized(document.createElement('div'), { scrollHeight: 100, clientHeight: 100 });
     document.body.append(box);
