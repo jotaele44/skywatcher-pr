@@ -52,15 +52,63 @@
       "require_write",
       "_WRITE_GUARD",
       "write_token",
-      "dependencies\\s*="
+      "dependencies\\s*=",
+      "_REVIEWER_GUARD",
+      "require_trace_access",
+      "require_screenshot_access"
     ],
-    "explicit_public_mutations": [],
+    "explicit_public_mutations": [
+      "POST /api/sky-cameras/submissions"
+    ],
     "read_only_post_routes": [
       {
         "route": "POST /api/entities/{entity_name}/filter",
         "rationale": "This endpoint filters and sorts entity rows in memory; it does not mutate persisted or session state.",
         "evidence": [
           "server/backend/main.py:960-975"
+        ]
+      },
+      {
+        "route": "POST /api/console/live/routes",
+        "rationale": "Looks up flight routes for at most 100 callsigns by forwarding them to the adsb.lol routeset API and returns the summaries. The only state it touches is the provider's bounded in-memory response cache (64 entries, 60 s TTL); nothing is persisted and no session state changes.",
+        "evidence": [
+          "server/backend/console/live_router.py:295-316",
+          "adsb/providers/adsblol.py:205-257",
+          "adsb/providers/adsblol.py:394-414"
+        ]
+      },
+      {
+        "route": "POST /gis/query",
+        "rationale": "Filters the catalog layers' features in memory and returns them with evidence_state COMPUTED; it writes nothing. build_gis_router gives this router the /gis prefix and main.py mounts it under /api, so the served path is POST /api/gis/query; the audit indexes the factory router without the mount prefix.",
+        "evidence": [
+          "server/backend/gis_api.py:108-148",
+          "server/backend/gis_api.py:256-260",
+          "server/backend/main.py:122"
+        ]
+      },
+      {
+        "route": "POST /gis/export",
+        "rationale": "Serialises the matching features of PUBLIC layers as GeoJSON or CSV in the response body; no file or database is written. Served at POST /api/gis/export through the same /api mount as /gis/query.",
+        "evidence": [
+          "server/backend/gis_api.py:262-327",
+          "server/backend/main.py:122"
+        ]
+      },
+      {
+        "route": "POST /api/gis/tracks/aoi",
+        "rationale": "Computes which ADS-B tracks cross an area in a time window (evidence_state COMPUTED). The samples come from _adsb_rows, which opens the ADS-B SQLite database read-only (mode=ro); nothing is written.",
+        "evidence": [
+          "server/backend/gis_wiring.py:332-354",
+          "server/backend/gis_wiring.py:89-115",
+          "server/backend/main.py:1355-1368"
+        ]
+      },
+      {
+        "route": "POST /api/gis/scenario",
+        "rationale": "What-if computation for a hypothetical zone, always labelled HYPOTHESIS: it loads point layers and ADS-B samples read-only and returns what_if_zone's result; nothing is stored.",
+        "evidence": [
+          "server/backend/gis_wiring.py:357-384",
+          "src/skywatcher/gis_airspace.py:136-213"
         ]
       }
     ]
