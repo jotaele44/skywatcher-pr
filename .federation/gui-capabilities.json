@@ -1456,7 +1456,7 @@
       "classification": "client_only",
       "status": "active",
       "requires_terminal": false,
-      "rationale": "One MapLibre map fills the window and stays alive across the map views; navigation, filters, tables and tools are overlay panels that never resize it. Client-only layout and camera behaviour; the data each view draws belongs to that view's own capability. See docs/adr/0004-shared-map-views.md. Scroll boxes in the shell (the status strip, drawers, tables) are a keyboard stop and a named group only while they scroll (frontend/src/lib/scrollRegion.js).",
+      "rationale": "One MapLibre map fills the window and stays alive across the map views; navigation, filters, tables and tools are overlay panels that never resize it. Client-only layout and camera behaviour; the data each view draws belongs to that view's own capability. See docs/adr/0004-shared-map-views.md. Scroll boxes in the shell (the status strip, drawers, tables) are a keyboard stop and a named group only while they scroll, and keep focus when the window loses it (frontend/src/lib/scrollRegion.js). The status strip is tested on /readiness, a data page that shares this shell with the map hidden.",
       "frontend": {
         "routes": [
           "/observations",

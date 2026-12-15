@@ -124,6 +124,26 @@ describe('scrollRegion', () => {
     next.remove();
   });
 
+  it('keeps focus, the stop and the name when the window loses focus but the box is still active', () => {
+    // Switching to another window or tab fires blur on the box while it stays
+    // the document's active element; focus comes back to it on return.
+    const box = sized(document.createElement('div'), { scrollWidth: 800, clientWidth: 300 });
+    document.body.append(box);
+    const { ref } = scrollRegion('Wide table');
+    ref(box);
+    box.focus();
+
+    sized(box, { scrollWidth: 300, clientWidth: 300 });
+    ref(box);
+    box.dispatchEvent(new FocusEvent('blur'));
+
+    expect(document.activeElement).toBe(box);
+    expect(box).toHaveAttribute('tabindex', '-1');
+    expect(box).toHaveAttribute('role', 'group');
+    expect(box).toHaveAttribute('aria-label', 'Wide table');
+    box.remove();
+  });
+
   it('reads focus from the document when a resize observer calls it with entries', () => {
     // The observer passes its entries as the first argument; they must not be
     // taken for "this box has focus".

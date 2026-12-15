@@ -669,7 +669,7 @@ test("one map fills the window on every map view and overlays never resize it", 
   expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
 });
 
-test("a scroll box is named and focusable only while it scrolls, and lets go once focus leaves", async ({ page }) => {
+test("a scroll box is named and focusable only while it scrolls, keeps focus when the window loses it, and lets go once focus leaves", async ({ page }) => {
   const runtimeFailures = [];
   page.on("pageerror", (error) => runtimeFailures.push(error.message));
 
@@ -691,6 +691,15 @@ test("a scroll box is named and focusable only while it scrolls, and lets go onc
   await expect.poll(overflows).toBe(false);
   await expect(strip).toBeFocused();
   await expect(strip).toHaveAttribute("tabindex", "-1");
+
+  // The window loses focus (another tab or app): the strip gets blur but stays
+  // the active element, so it keeps focus and its name. Playwright pages always
+  // count as focused, so the blur is dispatched here as the browser would.
+  await strip.evaluate((node) => node.dispatchEvent(new FocusEvent("blur")));
+  await expect(strip).toBeFocused();
+  await expect(strip).toHaveAttribute("tabindex", "-1");
+  await expect(strip).toHaveAttribute("role", "group");
+  await expect(strip).toHaveAttribute("aria-label", "System status");
 
   // Focus leaves: nothing scrolls there, so nothing is named or reachable.
   await page.keyboard.press("Tab");
