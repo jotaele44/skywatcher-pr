@@ -32,18 +32,16 @@ import os
 import platform
 import re
 import shutil
-import ssl
 import subprocess
 import sys
-import tarfile
 import tempfile
 import threading
 import time
-import urllib.error
-import urllib.request
-import venv
-import zipfile
 from pathlib import Path
+
+# ssl, tarfile, urllib, venv and zipfile are imported inside the functions that
+# use them: only first-time setup needs them, and importing them up front added
+# about 0.1-0.15 s to every launch.
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -517,6 +515,8 @@ def git_is_usable() -> bool:
 def setup_python(console: Console) -> None:
     console.step("step.python")
     if not venv_is_usable():
+        import venv
+
         venv.EnvBuilder(with_pip=True, clear=True).create(VENV_DIR)
     py = str(venv_python())
     console.run([py, "-m", "pip", "install", "--upgrade", "pip", "--quiet"],
@@ -620,6 +620,10 @@ def node_archive_name(version: str, system: str | None = None,
 def _download(url: str, dest: Path) -> None:
     """Fetch url to dest. Falls back to curl when Python has no CA certificates
     (a stock python.org install on macOS until its certificate step is run)."""
+    import ssl
+    import urllib.error
+    import urllib.request
+
     try:
         with urllib.request.urlopen(url, timeout=120) as response, dest.open("wb") as out:
             shutil.copyfileobj(response, out)
@@ -649,6 +653,8 @@ def _extract_tar(archive: Path, dest: Path) -> None:
     Entries are written by hand rather than with tarfile.extract(), so nothing
     is created at a path that was not checked.
     """
+    import tarfile
+
     root = Path(os.path.abspath(dest))
     root.mkdir(parents=True, exist_ok=True)
     with tarfile.open(archive) as tf:
@@ -676,6 +682,8 @@ def _extract_tar(archive: Path, dest: Path) -> None:
 
 
 def _extract_zip(archive: Path, dest: Path) -> None:
+    import zipfile
+
     root = Path(os.path.abspath(dest))
     with zipfile.ZipFile(archive) as zf:
         for name in zf.namelist():
