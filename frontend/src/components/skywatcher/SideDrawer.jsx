@@ -10,6 +10,8 @@ export default function SideDrawer({ open, onClose, title, subtitle, badges, chi
   }, [open, onClose]);
 
   if (!open) return null;
+  // "Close" alone does not say what closes; seven drawers use this one.
+  const name = typeof title === "string" && title.trim() ? title : "details";
   return (
     <div className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
@@ -23,14 +25,14 @@ export default function SideDrawer({ open, onClose, title, subtitle, badges, chi
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
-            title="Close"
+            aria-label={`Close ${name}`}
+            title={`Close ${name}`}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary text-muted-foreground transition hover:text-foreground"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <div {...scrollRegion()} className="flex-1 overflow-y-auto scrollbar-thin px-5 py-4">{children}</div>
+        <div {...scrollRegion(`${name} content`)} className="flex-1 overflow-y-auto scrollbar-thin px-5 py-4">{children}</div>
         {footer && <div className="border-t border-border px-5 py-3">{footer}</div>}
       </div>
     </div>

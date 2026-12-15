@@ -7,11 +7,27 @@ import Panel from "@/components/skywatcher/Panel";
 import ReadinessCard from "@/components/skywatcher/ReadinessCard";
 import BlockerList from "@/components/skywatcher/BlockerList";
 import LoadingState from "@/components/skywatcher/LoadingState";
+import { READINESS_GATE } from "@/lib/skywatcher";
 
-const READINESS_ITEMS = [
-  { title: "Ready for Hub discovery", description: "Node registered on Hub discovery surface as airspace_intelligence_node.", state: "ready", value: "Yes" },
-  { title: "Ready for Hub live execution", description: "Live execution blocked until non-synthetic observations and validated production export exist.", state: "blocked", value: "No" },
-  { title: "Live observations", description: "No non-synthetic observations loaded. Dataset is synthetic/diagnostic only.", state: "blocked", value: "Missing" },
+// The two gate cards follow READINESS_GATE (pinned to federation.json); the observation card
+// counts the loaded AirspaceObservations instead of asserting that none are real.
+function readinessItems(observations) {
+  const nonSynthetic = observations.filter((o) => !o.synthetic_flag).length;
+  return [
+    READINESS_GATE.readyForHubDiscovery
+      ? { title: "Ready for Hub discovery", description: "Node registered on Hub discovery surface as airspace_intelligence_node.", state: "ready", value: "Yes" }
+      : { title: "Ready for Hub discovery", description: "federation.json does not declare this node ready for Hub discovery.", state: "blocked", value: "No" },
+    READINESS_GATE.readyForHubLiveExecution
+      ? { title: "Ready for Hub live execution", description: "federation.json declares this node ready for Hub live execution.", state: "ready", value: "Yes" }
+      : { title: "Ready for Hub live execution", description: "Live execution blocked until non-synthetic observations and validated production export exist.", state: "blocked", value: "No" },
+    nonSynthetic
+      ? { title: "Live observations", description: `${nonSynthetic} non-synthetic observation${nonSynthetic === 1 ? "" : "s"} loaded.`, state: "ready", value: String(nonSynthetic) }
+      : { title: "Live observations", description: "No non-synthetic observations loaded. Dataset is synthetic/diagnostic only.", state: "blocked", value: "Missing" },
+    ...STATIC_ITEMS,
+  ];
+}
+
+const STATIC_ITEMS = [
   { title: "Synthetic example package", description: "Synthetic airspace example package present and valid in test mode.", state: "ready", value: "Present" },
   { title: "Canonical export adapter", description: "Canonical federation export adapter operates in test-mode only.", state: "pending", value: "Test-mode only" },
   { title: "FR24 ingest", description: "FR24 ingest is repository-side and requires local screenshots / track inputs.", state: "pending", value: "Repository-side" },
@@ -43,7 +59,7 @@ export default function Readiness() {
       <DiagnosticNoticeBanner />
 
       <div className="grid gap-3 lg:grid-cols-2">
-        {READINESS_ITEMS.map((item) => <ReadinessCard key={item.title} {...item} />)}
+        {readinessItems(d.observations).map((item) => <ReadinessCard key={item.title} {...item} />)}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

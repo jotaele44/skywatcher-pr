@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "source_commit": "8d31aeb2d4141c0547be3d99b3a1a878beda5094",
+  "source_commit": "c30bce9df626eaeae6f3cca3dbb664ed605dd076",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -244,1269 +244,552 @@
   ],
   "gui_only_allowlist": [
     {
-      "pattern": "frontend/src/components/ErrorBoundary.jsx:30:window.location.reload()} className=\"inline-flex items-center justify-center rounded-md border border-border bg-primary px-4 py-2 text-sm font-semibold text-pri",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/components/ProgramTimeline\\.jsx:60:unlabeled\\-control$",
+      "classification": "INTERNAL_NAVIGATION",
+      "rationale": "Timeline titles render as react-router Links to item.href. Declared hrefs (/aircraft, /fr24, /review, /readiness) are App.jsx routes, and validRoute drops any href that is not a same-origin path. The link text is the item title.",
       "evidence": [
-        "frontend/src/components/ErrorBoundary.jsx:30"
+        "frontend/src/components/ProgramTimeline.jsx:60",
+        "frontend/src/components/programActivityEvent.js:5",
+        "frontend/src/components/programActivityEvent.js:28",
+        "frontend/src/pages/Dashboard.jsx:28",
+        "frontend/src/App.jsx:64"
       ]
     },
     {
-      "pattern": "frontend/src/lib/PageNotFound.jsx:61:window.location.href = '/'} className=\"inline-flex items-center px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:b",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/components/ProgramTimeline\\.jsx:79:unlabeled\\-control$",
+      "classification": "INTERNAL_NAVIGATION",
+      "rationale": "Queue titles render as the same react-router Links to item.href as the timeline list; hrefs are declared App.jsx routes or dropped by validRoute.",
       "evidence": [
-        "frontend/src/lib/PageNotFound.jsx:61"
+        "frontend/src/components/ProgramTimeline.jsx:79",
+        "frontend/src/components/programActivityEvent.js:28"
       ]
     },
     {
-      "pattern": "frontend/src/pages/Console.jsx:96:Reset",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/pages/Dashboard\\.jsx:152:unlabeled\\-control$",
+      "classification": "INTERNAL_NAVIGATION",
+      "rationale": "Collection shortcuts are react-router Links with static targets /observations, /airports, /routes and /infrastructure, all App.jsx routes. Each link's text is the collection label and its count.",
       "evidence": [
-        "frontend/src/pages/Console.jsx:96"
+        "frontend/src/pages/Dashboard.jsx:147",
+        "frontend/src/pages/Dashboard.jsx:152",
+        "frontend/src/App.jsx:63",
+        "frontend/src/App.jsx:66",
+        "frontend/src/App.jsx:67",
+        "frontend/src/App.jsx:68"
       ]
     },
     {
-      "pattern": "frontend/src/pages/Console.jsx:145:dispatchSelection( )} className=\"rounded-md border border-border bg-secondary px-2 py-1 text-[10px] text-foreground\">Clear selection",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/components/ui/toast\\.jsx:[0-9]+:Close\\ notification$",
+      "classification": "CLIENT_STATE",
+      "rationale": "ToastClose receives its handler through props: the Toaster passes onClick={() => dismiss(id)}, which dispatches DISMISS_TOAST to the in-memory toast store and hides the toast. No backend call. toaster.test.jsx presses the named button and checks the toast leaves the screen.",
       "evidence": [
-        "frontend/src/pages/Console.jsx:145"
+        "frontend/src/components/ui/toast.jsx:64",
+        "frontend/src/components/ui/toaster.jsx:29",
+        "frontend/src/components/ui/use-toast.jsx:160",
+        "frontend/src/components/ui/toaster.test.jsx:6"
       ]
     },
     {
-      "pattern": "frontend/src/pages/Routes.jsx:133:setShowProvenance((value) => !value)} className=\"mt-3 rounded border border-border px-3 py-1.5 text-xs font-semibold hover:bg-secondary/40\">",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/components/skywatcher/SideDrawer\\.jsx:[0-9]+:\\}\\ Open\\ \u2192$",
+      "classification": "CLIENT_STATE",
+      "rationale": "LinkChip opens the linked record's drawer through DrawerHub (openTarget); it changes which drawer is shown and makes no request.",
       "evidence": [
-        "frontend/src/pages/Routes.jsx:133"
+        "frontend/src/components/skywatcher/SideDrawer.jsx:68",
+        "frontend/src/components/skywatcher/drawers/ReviewDetailDrawer.jsx:50"
       ]
     },
     {
-      "pattern": "frontend/src/pages/ResetPassword.jsx:44:Request a new link",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/ResetPassword.jsx:44"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/ResetPassword.jsx:101:unlabeled-control",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/ResetPassword.jsx:101"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/Aircraft.jsx:49:setView(\"cards\")} className= `}> Cards",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/Aircraft.jsx:49"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/Aircraft.jsx:50:setView(\"table\")} className= `}> Table",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/Aircraft.jsx:50"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/Infrastructure.jsx:80:open.asset(a.asset_id)} className=\"flex w-full items-center justify-between gap-3 border-b border-border px-4 py-3 text-left transition hover:bg-secondary/40\"> ",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/Infrastructure.jsx:80"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/ForgotPassword.jsx:34:Back to log in",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/ForgotPassword.jsx:34"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/ForgotPassword.jsx:62:unlabeled-control",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/ForgotPassword.jsx:62"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/Airports.jsx:76:open.aircraft(ac.aircraft_id)} className=\"inline-flex items-center gap-1 rounded border border-border bg-secondary/60 px-1.5 py-0.5 font-mono text-[10px] text-f",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/Airports.jsx:76"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/Login.jsx:43:Create one",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/Login.jsx:43"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/Login.jsx:49:Continue with Google",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/Login.jsx:49"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/Login.jsx:94:Forgot password?",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/Login.jsx:94"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/Login.jsx:112:unlabeled-control",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/Login.jsx:112"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/ExportCenter.jsx:42:open.export(pkg.package_id)} className=\"text-[10px] font-semibold uppercase tracking-wide text-primary hover:underline\">Details \u2192",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/ExportCenter.jsx:42"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/Observations.jsx:148:applyBulk(\"verified\", \"approved\")} className=\"h-8 bg-[hsl(142_70%_40%)] text-white hover:bg-[hsl(142_70%_34%)]\"> Approve",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/Observations.jsx:148"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/Observations.jsx:153:applyBulk(\"needs_review\", \"flagged\")} className=\"h-8 border-[hsl(38_100%_50%/0.5)] text-[hsl(38_100%_64%)] hover:bg-[hsl(38_100%_50%/0.12)]\"> Flag for review",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/Observations.jsx:153"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/Observations.jsx:158:setSelected(new Set())} className=\"h-8 text-muted-foreground\"> Clear",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/Observations.jsx:158"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/Register.jsx:103:unlabeled-control",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/Register.jsx:103"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/Register.jsx:119:Resend",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/Register.jsx:119"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/Register.jsx:135:Log in",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/Register.jsx:135"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/Register.jsx:141:Continue with Google",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/Register.jsx:141"
-      ]
-    },
-    {
-      "pattern": "frontend/src/pages/Register.jsx:215:unlabeled-control",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/pages/Register.jsx:215"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/ui/carousel.jsx:155:Previous slide",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/components/ui/carousel.jsx:155"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/ui/carousel.jsx:176:Next slide",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/components/ui/carousel.jsx:176"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/ui/toast.jsx:64:unlabeled-control",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/components/ui/toast.jsx:64"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/ui/sidebar.jsx:223:} asChild= >",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/components/ui/sidebar.jsx:223"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/skywatcher/Layout.jsx:30:setMobileOpen((v) => !v)} className=\"flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-secondary text-foreground\" >",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/components/skywatcher/Layout.jsx:30"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:292:Clear",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:292"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:299:setMode(candidateMode)} aria-pressed= className= `} >",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:299"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:335:setBufferRadiusKm(radiusKm)} aria-pressed= className= `} > km",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:335"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/skywatcher/AircraftProfileCard.jsx:11:obs",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/components/skywatcher/AircraftProfileCard\\.jsx:11:obs$",
+      "classification": "CLIENT_STATE",
+      "rationale": "The card is a button that calls onOpen to show the aircraft drawer; no request.",
       "evidence": [
         "frontend/src/components/skywatcher/AircraftProfileCard.jsx:11"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/InfrastructureLinkPanel.jsx:22:unlabeled-control",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/components/skywatcher/InfrastructureLinkPanel\\.jsx:22:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "The asset name button calls onOpen to show the asset drawer; its text is the asset name.",
       "evidence": [
         "frontend/src/components/skywatcher/InfrastructureLinkPanel.jsx:22"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/ManualReviewPanel.jsx:14:)}",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/components/skywatcher/ManualReviewPanel\\.jsx:14:\\)\\}$",
+      "classification": "CLIENT_STATE",
+      "rationale": "The review item card is a button that calls onOpen to show the review drawer; no request.",
       "evidence": [
         "frontend/src/components/skywatcher/ManualReviewPanel.jsx:14"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/Sidebar.jsx:45:unlabeled-control",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/components/skywatcher/Sidebar.jsx:45"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/skywatcher/ReviewActions.jsx:31:onChange(a.key)} className= ` }`} >",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/components/skywatcher/ReviewActions.jsx:31"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/skywatcher/SideDrawer.jsx:22:unlabeled-control",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/components/skywatcher/SideDrawer.jsx:22"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/skywatcher/SideDrawer.jsx:62:} Open \u2192",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/components/skywatcher/SideDrawer.jsx:62"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:419:Retry municipio density",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:419"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:455:unlabeled-control",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
-      "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:455"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/skywatcher/RouteSegmentPanel.jsx:10:start , end , length nm method",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/components/skywatcher/RouteSegmentPanel\\.jsx:10:start\\ ,\\ end\\ ,\\ length\\ nm\\ method$",
+      "classification": "CLIENT_STATE",
+      "rationale": "The route segment card is a button that calls onOpen to show the route drawer; no request.",
       "evidence": [
         "frontend/src/components/skywatcher/RouteSegmentPanel.jsx:10"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/CommandReferenceCard.jsx:18:unlabeled-control",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/components/live/AircraftSidebar\\.jsx:[0-9]+:Clear\\ selection$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Clears the selected aircraft set in LiveAirspace state (setSelected(new Set())).",
       "evidence": [
-        "frontend/src/components/skywatcher/CommandReferenceCard.jsx:18"
+        "frontend/src/components/live/AircraftSidebar.jsx:38",
+        "frontend/src/pages/LiveAirspace.jsx:728"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/drawers/ReviewDetailDrawer.jsx:92:Save Notes",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/components/live/AircraftSidebar\\.jsx:[0-9]+:(?:Follow|Isolate)$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Toggle the follow and isolate flags in LiveAirspace state; aria-pressed reflects the flag.",
       "evidence": [
-        "frontend/src/components/skywatcher/drawers/ReviewDetailDrawer.jsx:92"
+        "frontend/src/components/live/AircraftSidebar.jsx:57",
+        "frontend/src/components/live/AircraftSidebar.jsx:58",
+        "frontend/src/pages/LiveAirspace.jsx:730",
+        "frontend/src/pages/LiveAirspace.jsx:732"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:57:placeholder(\"Capture queued (diagnostic placeholder, no execution).\")} className=\"rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs font-semibold",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/components/live/LayerMenu\\.jsx:20:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Each Check is an input inside a label (its name is the label text). onChange updates feature or base layer settings, which LiveAirspace saves to browser storage through saveSettings.",
       "evidence": [
-        "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:57"
+        "frontend/src/components/live/LayerMenu.jsx:17",
+        "frontend/src/components/live/LayerMenu.jsx:59",
+        "frontend/src/components/live/LayerMenu.jsx:86",
+        "frontend/src/pages/LiveAirspace.jsx:88"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:58:Open Manual Review",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/components/live/MapButtons\\.jsx:41:\\}$",
+      "classification": "CLIENT_STATE",
+      "rationale": "MapButton is named by aria-label={title}. onPress(id) runs LiveAirspace press(), which toggles map labels, tracks, follow, isolate and military filters or flies the map home; no request.",
       "evidence": [
-        "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:58"
+        "frontend/src/components/live/MapButtons.jsx:39",
+        "frontend/src/components/live/MapButtons.jsx:87",
+        "frontend/src/pages/LiveAirspace.jsx:545"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:59:placeholder(\"Observation link recorded (diagnostic placeholder).\")} className=\"rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs font-semibold te",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/components/live/MapButtons\\.jsx:[0-9]+:Zoom (?:in|out)$",
+      "classification": "CLIENT_STATE",
+      "rationale": "onZoom calls the map engine's zoomBy(\u00b11).",
       "evidence": [
-        "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:59"
+        "frontend/src/components/live/MapButtons.jsx:91",
+        "frontend/src/components/live/MapButtons.jsx:94",
+        "frontend/src/pages/LiveAirspace.jsx:674"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:60:setStatus(\"duplicate\", \"Marked as duplicate.\")} className=\"rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs font-semibold text-foreground/80 hov",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/components/overlay/OverlayPanel\\.jsx:26:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "The panel close button (aria-label `Close ${title}`) calls onClose and returns focus to the toggle.",
       "evidence": [
-        "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:60"
+        "frontend/src/components/overlay/OverlayPanel.jsx:12",
+        "frontend/src/components/overlay/OverlayPanel.jsx:26"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:61:setStatus(\"rejected\", \"Capture rejected.\")} className=\"rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs font-semibold text-foreground/80 hover:t",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/components/overlay/OverlayPanel\\.jsx:39:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "OverlayToggle opens or closes its panel (aria-pressed, aria-controls); its text is the panel label.",
       "evidence": [
-        "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:61"
+        "frontend/src/components/overlay/OverlayPanel.jsx:39",
+        "frontend/src/components/overlay/OverlayPanel.jsx:48"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:76:); }} className=\"text-muted-foreground hover:text-primary\">",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "pattern": "^frontend/src/components/skywatcher/GisAnalysisPanel\\.jsx:[0-9]+:Clear$",
+      "classification": "CLIENT_STATE",
+      "rationale": "clearVertices empties the polygon being drawn; Run sends the query.",
       "evidence": [
-        "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:76"
+        "frontend/src/components/skywatcher/GisAnalysisPanel.jsx:315"
       ]
     },
     {
-      "pattern": "frontend/src/components/ErrorBoundary\\.jsx:30:window\\.location\\.reload\\(\\)\\}\\ className=\"inline\\-flex\\ items\\-center\\ justify\\-center\\ rounded\\-md\\ border\\ border\\-border\\ bg\\-primary\\ px\\-4\\ py\\-2\\ text\\-sm\\ font\\-semibold\\ text\\-pri",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/components/skywatcher/GisViewerControls\\.jsx:244:\u00b7$",
+      "classification": "CLIENT_STATE",
+      "rationale": "A search hit button fits or flies the map to the hit (flyToHit); its text is the hit label.",
       "evidence": [
-        "frontend/src/components/ErrorBoundary.jsx:30"
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:121",
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:244"
       ]
     },
     {
-      "pattern": "frontend/src/pages/Console\\.jsx:145:dispatchSelection\\(\\ \\)\\}\\ className=\"rounded\\-md\\ border\\ border\\-border\\ bg\\-secondary\\ px\\-2\\ py\\-1\\ text\\-\\[10px\\]\\ text\\-foreground\">Clear\\ selection",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/components/skywatcher/GisViewerControls\\.jsx:[0-9]+:(?:Home|Back|Forward)$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Home, Back and Forward move the map through its own extent history with mapRef.flyTo.",
       "evidence": [
-        "frontend/src/pages/Console.jsx:145"
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:118",
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:175",
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:250"
       ]
     },
     {
-      "pattern": "frontend/src/pages/Routes\\.jsx:133:setShowProvenance\\(\\(value\\)\\ =>\\ !value\\)\\}\\ className=\"mt\\-3\\ rounded\\ border\\ border\\-border\\ px\\-3\\ py\\-1\\.5\\ text\\-xs\\ font\\-semibold\\ hover:bg\\-secondary/40\">",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/components/skywatcher/GisViewerControls\\.jsx:262:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Layer opacity range input inside a label naming the layer; setLayerOpacity updates map paint state.",
       "evidence": [
-        "frontend/src/pages/Routes.jsx:133"
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:190",
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:262"
       ]
     },
     {
-      "pattern": "frontend/src/pages/Aircraft\\.jsx:49:setView\\(\"cards\"\\)\\}\\ className=\\ `\\}>\\ Cards",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/components/skywatcher/GisViewerControls\\.jsx:[0-9]+:delete$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Deletes a saved view bookmark from browser storage (deleteBookmark(localStorage, name)); aria-label names the bookmark.",
       "evidence": [
-        "frontend/src/pages/Aircraft.jsx:49"
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:198",
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:280"
       ]
     },
     {
-      "pattern": "frontend/src/pages/Aircraft\\.jsx:50:setView\\(\"table\"\\)\\}\\ className=\\ `\\}>\\ Table",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/components/skywatcher/SideDrawer\\.jsx:[0-9]+:unlabeled-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "The drawer's close button: it calls onClose, which pops the drawer stack in DrawerHub, and makes no request. Its accessible name is the template literal `Close ${name}` (the drawer title, or 'details'), which static analysis reports as unlabeled-control.",
       "evidence": [
-        "frontend/src/pages/Aircraft.jsx:50"
+        "frontend/src/components/skywatcher/SideDrawer.jsx:14",
+        "frontend/src/components/skywatcher/SideDrawer.jsx:25",
+        "frontend/src/components/skywatcher/SideDrawer.jsx:28"
       ]
     },
     {
-      "pattern": "frontend/src/pages/Infrastructure\\.jsx:80:open\\.asset\\(a\\.asset_id\\)\\}\\ className=\"flex\\ w\\-full\\ items\\-center\\ justify\\-between\\ gap\\-3\\ border\\-b\\ border\\-border\\ px\\-4\\ py\\-3\\ text\\-left\\ transition\\ hover:bg\\-secondary/40\">\\ ",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/pages/Airports\\.jsx:86:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Show-on-map button (aria-label `Show ${airport_name} on the map`) calls the shared map store's flyTo.",
       "evidence": [
-        "frontend/src/pages/Infrastructure.jsx:80"
+        "frontend/src/pages/Airports.jsx:86"
       ]
     },
     {
-      "pattern": "frontend/src/pages/Airports\\.jsx:76:open\\.aircraft\\(ac\\.aircraft_id\\)\\}\\ className=\"inline\\-flex\\ items\\-center\\ gap\\-1\\ rounded\\ border\\ border\\-border\\ bg\\-secondary/60\\ px\\-1\\.5\\ py\\-0\\.5\\ font\\-mono\\ text\\-\\[10px\\]\\ text\\-f",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/pages/Observations\\.jsx:217:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Show-on-map button (aria-label `Show ${callsign} on the map`) calls the shared map store's flyTo.",
       "evidence": [
-        "frontend/src/pages/Airports.jsx:76"
+        "frontend/src/pages/Observations.jsx:217"
       ]
     },
     {
-      "pattern": "frontend/src/pages/ExportCenter\\.jsx:42:open\\.export\\(pkg\\.package_id\\)\\}\\ className=\"text\\-\\[10px\\]\\ font\\-semibold\\ uppercase\\ tracking\\-wide\\ text\\-primary\\ hover:underline\">Details\\ \u2192",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/pages/Routes\\.jsx:158:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Show-on-map button (aria-label `Show ${route} on the map`) calls the shared map store's fitBounds.",
       "evidence": [
-        "frontend/src/pages/ExportCenter.jsx:42"
+        "frontend/src/pages/Routes.jsx:158"
       ]
     },
     {
-      "pattern": "frontend/src/pages/Observations\\.jsx:148:applyBulk\\(\"verified\",\\ \"approved\"\\)\\}\\ className=\"h\\-8\\ bg\\-\\[hsl\\(142_70%_40%\\)\\]\\ text\\-white\\ hover:bg\\-\\[hsl\\(142_70%_34%\\)\\]\">\\ Approve",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/pages/SpatialTruth\\.jsx:[0-9]+:Show\\ this\\ position\\ on\\ the\\ map$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Calls the shared map store's flyTo for the row's coordinates.",
       "evidence": [
-        "frontend/src/pages/Observations.jsx:148"
+        "frontend/src/pages/SpatialTruth.jsx:175"
       ]
     },
     {
-      "pattern": "frontend/src/pages/Observations\\.jsx:153:applyBulk\\(\"needs_review\",\\ \"flagged\"\\)\\}\\ className=\"h\\-8\\ border\\-\\[hsl\\(38_100%_50%/0\\.5\\)\\]\\ text\\-\\[hsl\\(38_100%_64%\\)\\]\\ hover:bg\\-\\[hsl\\(38_100%_50%/0\\.12\\)\\]\">\\ Flag\\ for\\ review",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/components/ui/carousel\\.jsx:[0-9]+:(?:Previous|Next) slide$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Carousel arrows scroll the embla carousel; no request.",
       "evidence": [
-        "frontend/src/pages/Observations.jsx:153"
+        "frontend/src/components/ui/carousel.jsx:155",
+        "frontend/src/components/ui/carousel.jsx:176"
       ]
     },
     {
-      "pattern": "frontend/src/pages/Observations\\.jsx:158:setSelected\\(new\\ Set\\(\\)\\)\\}\\ className=\"h\\-8\\ text\\-muted\\-foreground\">\\ Clear",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/components/skywatcher/SkyChart\\.jsx:[0-9]+:Copy\\ target\\ coordinates$",
+      "classification": "BROWSER_ACTION",
+      "rationale": "onCopy writes the formatted coordinates with navigator.clipboard.writeText.",
       "evidence": [
-        "frontend/src/pages/Observations.jsx:158"
+        "frontend/src/components/skywatcher/SkyChart.jsx:267",
+        "frontend/src/pages/SkyTargetFinder.jsx:78"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/Layout\\.jsx:30:setMobileOpen\\(\\(v\\)\\ =>\\ !v\\)\\}\\ className=\"flex\\ h\\-8\\ w\\-8\\ items\\-center\\ justify\\-center\\ rounded\\-lg\\ border\\ border\\-border\\ bg\\-secondary\\ text\\-foreground\"\\ >",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/pages/SkyTargetFinder\\.jsx:140:unlabeled\\-control$",
+      "classification": "BROWSER_ACTION",
+      "rationale": "Copy button (aria-label `Copy coordinates for ${target}`) writes to the clipboard through onCopy.",
       "evidence": [
-        "frontend/src/components/skywatcher/Layout.jsx:30"
+        "frontend/src/pages/SkyTargetFinder.jsx:78",
+        "frontend/src/pages/SkyTargetFinder.jsx:140"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/SpatialToolsPanel\\.jsx:299:setMode\\(candidateMode\\)\\}\\ aria\\-pressed=\\ className=\\ `\\}\\ >",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/components/skywatcher/CameraCard\\.jsx:[0-9]+:\\(opens\\ in\\ a\\ new\\ tab\\)$",
+      "classification": "EXTERNAL_NAVIGATION",
+      "rationale": "Opens the camera's public stream or video page from the camera catalogue (GET /api/sky-cameras) in a new tab with rel=noopener noreferrer.",
       "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:299"
+        "frontend/src/components/skywatcher/CameraCard.jsx:107",
+        "server/backend/cameras_router.py:110"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/SpatialToolsPanel\\.jsx:335:setBufferRadiusKm\\(radiusKm\\)\\}\\ aria\\-pressed=\\ className=\\ `\\}\\ >\\ km",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/components/skywatcher/GisAnalysisPanel\\.jsx:[0-9]+:Google\\ Maps$",
+      "classification": "EXTERNAL_NAVIGATION",
+      "rationale": "Opens the clicked point in Google Maps in a new tab with rel=noreferrer noopener.",
       "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:335"
+        "frontend/src/components/skywatcher/GisAnalysisPanel.jsx:160"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/ManualReviewPanel\\.jsx:14:\\)\\}",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/live/sourceCatalog\\.js:[0-9]+:",
+      "classification": "EXTERNAL_NAVIGATION",
+      "rationale": "Every control in this file is an anchor inside a data-source attribution string. MapLibre's AttributionControl renders them as credit links to the providers, as their licences require (ODbL, CC BY-NC 4.0, NOAA and NASA public data). The file has no JSX.",
       "evidence": [
-        "frontend/src/components/skywatcher/ManualReviewPanel.jsx:14"
+        "frontend/src/live/sourceCatalog.js:14",
+        "frontend/src/live/liveMapEngine.js:27",
+        "frontend/src/live/liveMapEngine.js:121"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/ReviewActions\\.jsx:31:onChange\\(a\\.key\\)\\}\\ className=\\ `\\ \\}`\\}\\ >",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/live/liveMapEngine\\.js:[0-9]+:adsb\\.lol$",
+      "classification": "EXTERNAL_NAVIGATION",
+      "rationale": "The aircraft layer's attribution string credits adsb.lol contributors (ODbL 1.0) with a link.",
       "evidence": [
-        "frontend/src/components/skywatcher/ReviewActions.jsx:31"
+        "frontend/src/live/liveMapEngine.js:17",
+        "frontend/src/live/liveMapEngine.js:121"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer\\.jsx:57:placeholder\\(\"Capture\\ queued\\ \\(diagnostic\\ placeholder,\\ no\\ execution\\)\\.\"\\)\\}\\ className=\"rounded\\-lg\\ border\\ border\\-border\\ bg\\-secondary\\ px\\-3\\ py\\-1\\.5\\ text\\-xs\\ font\\-semibold",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^frontend/src/pages/(?:Login|Register)\\.jsx:[0-9]+:Continue with Google$",
+      "classification": "EXTERNAL_NAVIGATION",
+      "rationale": "Sends the whole page to `${apiBaseUrl}/auth/google/login`. The auth pages mount only when the backend reports requires_auth=true; this diagnostic backend reports false and serves only /api/auth/me, so here /login and /register redirect to / and the button is unreachable.",
       "evidence": [
-        "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:57"
+        "frontend/src/pages/Login.jsx:32",
+        "frontend/src/api/federationClient.js:127",
+        "frontend/src/App.jsx:84",
+        "docs/GUI_AUDIT.md:50"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer\\.jsx:59:placeholder\\(\"Observation\\ link\\ recorded\\ \\(diagnostic\\ placeholder\\)\\.\"\\)\\}\\ className=\"rounded\\-lg\\ border\\ border\\-border\\ bg\\-secondary\\ px\\-3\\ py\\-1\\.5\\ text\\-xs\\ font\\-semibold\\ te",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^/analysis$",
+      "classification": "INTERNAL_NAVIGATION",
+      "rationale": "App.jsx route for the AnalysisLenses page, which reads lens data from loaded entities.",
       "evidence": [
-        "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:59"
+        "frontend/src/App.jsx:74"
       ]
     },
     {
-      "pattern": "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer\\.jsx:60:setStatus\\(\"duplicate\",\\ \"Marked\\ as\\ duplicate\\.\"\\)\\}\\ className=\"rounded\\-lg\\ border\\ border\\-border\\ bg\\-secondary\\ px\\-3\\ py\\-1\\.5\\ text\\-xs\\ font\\-semibold\\ text\\-foreground/80\\ hov",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
+      "pattern": "^/(?:login|register|forgot-password|reset-password)$",
+      "classification": "INTERNAL_NAVIGATION",
+      "rationale": "Auth page routes. They mount only when the backend reports requires_auth=true and otherwise redirect to /.",
       "evidence": [
-        "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:60"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer\\.jsx:61:setStatus\\(\"rejected\",\\ \"Capture\\ rejected\\.\"\\)\\}\\ className=\"rounded\\-lg\\ border\\ border\\-border\\ bg\\-secondary\\ px\\-3\\ py\\-1\\.5\\ text\\-xs\\ font\\-semibold\\ text\\-foreground/80\\ hover:t",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
-      "evidence": [
-        "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:61"
-      ]
-    },
-    {
-      "pattern": "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer\\.jsx:76:\\);\\ \\}\\}\\ className=\"text\\-muted\\-foreground\\ hover:text\\-primary\">",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
-      "evidence": [
-        "frontend/src/components/skywatcher/drawers/CaptureDetailDrawer.jsx:76"
-      ]
-    },
-    {
-      "pattern": "/analysis",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Navigation route handled by the application shell; it is not a backend capability endpoint.",
-      "evidence": [
-        "frontend/src/App.jsx:66"
-      ]
-    },
-    {
-      "pattern": "/forgot\\-password",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Navigation route handled by the application shell; it is not a backend capability endpoint.",
-      "evidence": [
-        "frontend/src/App.jsx:78"
-      ]
-    },
-    {
-      "pattern": "/login",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Navigation route handled by the application shell; it is not a backend capability endpoint.",
-      "evidence": [
-        "frontend/src/App.jsx:76"
-      ]
-    },
-    {
-      "pattern": "/register",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Navigation route handled by the application shell; it is not a backend capability endpoint.",
-      "evidence": [
-        "frontend/src/App.jsx:77"
-      ]
-    },
-    {
-      "pattern": "/reset\\-password",
-      "classification": "PRESENTATION_ONLY",
-      "rationale": "Navigation route handled by the application shell; it is not a backend capability endpoint.",
-      "evidence": [
-        "frontend/src/App.jsx:79"
+        "frontend/src/App.jsx:84",
+        "docs/GUI_AUDIT.md:50"
       ]
     }
   ],
   "state_claims": [
     {
       "claim_id": "skywatcher-pr-claim-001",
-      "frontend_pattern": "; export default function MapRuntime({ capabilityIndex, basemapId, viewport, selection, layerVisibility, onViewportChang",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^Live Airspace$",
+      "backend_predicate": "Names the /live page, whose aircraft come from GET /api/console/live/aircraft (adsb.lol via the console live router).",
       "evidence": [
-        "frontend/src/components/skywatcher/MapRuntime.jsx:4"
+        "frontend/src/map/views.js:34",
+        "frontend/src/components/skywatcher/Sidebar.jsx:17",
+        "frontend/src/pages/LiveAirspace.jsx:639",
+        "frontend/src/api/liveClient.js:26",
+        "server/backend/console/live_router.py:172"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-002",
-      "frontend_pattern": "? null : new ResizeObserver(() => runtimeRef.current?.resize()); if (observer) observer.observe(containerRef.current); r",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^LIVE\\$\\{\u2026\\} \u00b7 \\$\\{\u2026\\} aircraft\\$\\{\u2026\\}$",
+      "backend_predicate": "Shown only while the last GET /api/console/live/aircraft returned status 'available'; a failed or unavailable response shows 'Live feed unavailable' instead, and replay mode shows REPLAY.",
       "evidence": [
-        "frontend/src/components/skywatcher/MapRuntime.jsx:46"
+        "frontend/src/pages/LiveAirspace.jsx:614",
+        "server/backend/console/live_router.py:192"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-003",
-      "frontend_pattern": ", diagnostic = true, }) { const containerRef = useRef(null); const mapRef = useRef(null); const readyRef = useRef(false)",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^(?:Live feed unavailable: \\$\\{\u2026\\}|Live feed request failed)$",
+      "backend_predicate": "Error states of the live feed: shown when GET /api/console/live/aircraft fails or does not report status 'available'.",
       "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:112"
+        "frontend/src/pages/LiveAirspace.jsx:345",
+        "frontend/src/pages/LiveAirspace.jsx:619"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-004",
-      "frontend_pattern": ", async () => { const { observations: obs, airports: apt, assets: ast, routes: rte } = propsRef.current; map.addSource(",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "still updates from the live feed around the home position",
+      "backend_predicate": "WebGL fallback text: the aircraft list keeps polling GET /api/console/live/aircraft when the map cannot start.",
       "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:143"
+        "frontend/src/pages/LiveAirspace.jsx:648",
+        "frontend/src/pages/LiveAirspace.jsx:347"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-005",
-      "frontend_pattern": ", ); readyRef.current = true; setMapReady(true); for (const layer of [",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^(?-i:Live|Close replay and return to live)$",
+      "backend_predicate": "Mode labels for the live map: 'Live' marks the polling view and returns from replay (GET /api/console/live/replay) to it; the sidebar header reads Live or Replay from that mode. SyntheticDataBadge shows 'Live' only for records whose synthetic flag is false.",
       "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:246"
+        "frontend/src/components/live/AircraftSidebar.jsx:76",
+        "frontend/src/components/live/ReplayBar.jsx:37",
+        "frontend/src/components/skywatcher/SyntheticDataBadge.jsx:5"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-006",
-      "frontend_pattern": ", layer, (e) => { if (spatialToolActiveRef.current) return; const f = e.features[0]; setHover({ point: e.point, props: f",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^Live refresh interval \\(s\\)$",
+      "backend_predicate": "Labels settings.refreshS, the delay between polls of GET /api/console/live/aircraft.",
       "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:255"
+        "frontend/src/components/live/SettingsPanel.jsx:45",
+        "frontend/src/pages/LiveAirspace.jsx:347"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-007",
-      "frontend_pattern": ")?.setData(toPointCollection(observations)); }, [observations]); useEffect(() => { if (!readyRef.current) return; mapRef",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^Set home to current view$",
+      "backend_predicate": "'Current view' is the map viewport held in LiveAirspace viewRef; the button saves it as the home position in browser settings. No backend state is claimed.",
       "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:269"
+        "frontend/src/components/live/SettingsPanel.jsx:53",
+        "frontend/src/pages/LiveAirspace.jsx:693"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-008",
-      "frontend_pattern": ")?.setData(toPointCollection(airports)); }, [airports]); useEffect(() => { if (!readyRef.current) return; mapRef.current",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^(?:Synthetic & live|Live only)$",
+      "backend_predicate": "Observation filter labels: 'Live only' keeps AirspaceObservations whose synthetic_flag is false (GET /api/entities/AirspaceObservations).",
       "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:273"
+        "frontend/src/pages/Observations.jsx:36",
+        "frontend/src/pages/Observations.jsx:38",
+        "frontend/src/pages/Observations.jsx:80"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-009",
-      "frontend_pattern": ")?.setData(toPointCollection(assets)); }, [assets]); useEffect(() => { if (!readyRef.current) return; mapRef.current.get",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^(?-i:LIVE)$",
+      "backend_predicate": "Not shown to users: 'LIVE' is the source value that marks program activity events read from browser storage, as opposed to DECLARED events; validateProgramActivityEvent checks every event.",
       "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:277"
+        "frontend/src/components/programActivityEvent.js:58",
+        "frontend/src/components/programActivityEvent.js:67"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-010",
-      "frontend_pattern": ")?.setData(toLineCollection(routes)); }, [routes]); useEffect(() => { if (!readyRef.current) return; mapRef.current.setL",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^(?:Live view: \\$\\{\u2026\\}|Open live stream)$",
+      "backend_predicate": "Camera entries come from GET /api/sky-cameras (data/reference/sky_cameras/cameras.v1.json). 'Live' names the provider's public stream: the iframe title for an allowed embed_url, or the link to page_url; each card shows when the entry was last checked.",
       "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:281"
+        "frontend/src/components/skywatcher/CameraCard.jsx:33",
+        "frontend/src/components/skywatcher/CameraCard.jsx:113",
+        "server/backend/cameras_router.py:110"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-011",
-      "frontend_pattern": "); mapRef.current.setLayoutProperty(",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^Public live cameras of Puerto Rico's sky",
+      "backend_predicate": "Page subtitle for the camera catalogue served by GET /api/sky-cameras; each entry links to its provider's public stream.",
       "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:286"
+        "frontend/src/pages/SkyCameras.jsx:431",
+        "server/backend/cameras_router.py:110"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-012",
-      "frontend_pattern": "); }, [showZones]); useEffect(() => { if (!readyRef.current) return; mapRef.current.setLayoutProperty(",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^(?:Live Exec|Live Execution|Hub Live Execution)$",
+      "backend_predicate": "Labels for the live execution gate; the value beside each comes from READINESS_GATE in lib/skywatcher.js, which lib/skywatcher.test.js pins to federation.json federation_readiness_gate.ready_for_hub_live_execution (false today, with four blocking conditions).",
       "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:287"
+        "frontend/src/components/skywatcher/TopStatusStrip.jsx:27",
+        "frontend/src/pages/Dashboard.jsx:105",
+        "frontend/src/pages/Dashboard.jsx:121",
+        "frontend/src/lib/skywatcher.js:5",
+        "frontend/src/lib/skywatcher.test.js:153"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-013",
-      "frontend_pattern": "); }, [showCorridors]); useEffect(() => { if (!readyRef.current) return; mapRef.current.setLayoutProperty(",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^(?:Ready for Hub live execution|federation\\.json declares this node ready for Hub live execution\\.|Live execution blocked until non-synthetic observations and validated production export exist\\.)$",
+      "backend_predicate": "Readiness card chosen from READINESS_GATE in lib/skywatcher.js, which lib/skywatcher.test.js pins to federation.json federation_readiness_gate.ready_for_hub_live_execution (false today, with four blocking conditions).",
       "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:292"
+        "frontend/src/pages/Readiness.jsx:20",
+        "frontend/src/pages/Readiness.test.jsx:15"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-014",
-      "frontend_pattern": "); }, [showHeatmap]); useEffect(() => { if (!mapReady) return; const map = mapRef.current; map.setLayoutProperty(",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^Live observations$",
+      "backend_predicate": "Readiness card that counts AirspaceObservations with synthetic_flag false (GET /api/entities/AirspaceObservations) and reports Missing only when there are none.",
       "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:296"
+        "frontend/src/pages/Readiness.jsx:15",
+        "frontend/src/pages/Readiness.jsx:24",
+        "frontend/src/pages/Readiness.test.jsx:22"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-015",
-      "frontend_pattern": ", exaggeration: 1.3 }); map.easeTo({ pitch: 55, duration: 600 }); } else { map.setTerrain(null); map.easeTo({ pitch: 0, ",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^(?:Only then reassess live execution readiness|Readiness intelligence for Hub discovery & live execution|Live execution remains blocked by design until each action above is complete and verified\\.)$",
+      "backend_predicate": "Readiness page guidance that restates the declared gate; READINESS_GATE in lib/skywatcher.js, which lib/skywatcher.test.js pins to federation.json federation_readiness_gate.ready_for_hub_live_execution (false today, with four blocking conditions).",
       "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:304"
+        "frontend/src/pages/Readiness.jsx:47",
+        "frontend/src/pages/Readiness.jsx:58",
+        "frontend/src/pages/Readiness.jsx:80"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-016",
-      "frontend_pattern": "> {densityState.matchedCount} matched \u00b7 {densityState.unmatchedCount} unresolved \u00b7 {densityState.totalObservations} tota",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^Current stage:$",
+      "backend_predicate": "Shows current_stage from GET /api/screenshot-runs/{job_id}, set while items are RUNNING.",
       "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:423"
+        "frontend/src/components/skywatcher/ScreenshotProcessor.jsx:265",
+        "src/skywatcher/fr24/screenshot_jobs.py:331",
+        "server/backend/screenshot_router.py:187"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-017",
-      "frontend_pattern": ", }; export default function ReviewActions({ current, onChange, actions = ACTIONS }) { return ( <div className=",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^The batch has unresolved inputs and is not certified\\.$",
+      "backend_predicate": "Shown only when the run status from GET /api/screenshot-runs/{job_id} is COMPLETE_WITH_BLOCKERS, which the job store sets when any item is FAILED or BLOCKED.",
       "evidence": [
-        "frontend/src/components/skywatcher/ReviewActions.jsx:21"
+        "frontend/src/components/skywatcher/ScreenshotProcessor.jsx:330",
+        "src/skywatcher/fr24/screenshot_jobs.py:440",
+        "src/skywatcher/fr24/screenshot_jobs.py:489"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-018",
-      "frontend_pattern": "> {actions.map((a) => { const Icon = a.icon; const active = current === a.key; return ( <button key={a.key} onClick={() ",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^No blocking conditions for this package in its current mode\\.",
+      "backend_predicate": "Shown only when the ExportPackages record (GET /api/entities/ExportPackages) is neither a production package with synthetic rows nor export_status 'blocked'; 'current mode' is its export_mode.",
       "evidence": [
-        "frontend/src/components/skywatcher/ReviewActions.jsx:26"
+        "frontend/src/components/skywatcher/drawers/ExportDetailDrawer.jsx:14",
+        "frontend/src/components/skywatcher/drawers/ExportDetailDrawer.jsx:41"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-019",
-      "frontend_pattern": ") const [measurePoints, setMeasurePoints] = useState([]) const [bufferRadiusKm, setBufferRadiusKm] = useState(5) const [",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^Linked record not available in current dataset\\.$",
+      "backend_predicate": "Shown when the review item's linked record is not among the entity collections loaded from GET /api/entities/{name} (useResolvers).",
       "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:126"
+        "frontend/src/components/skywatcher/drawers/ReviewDetailDrawer.jsx:90",
+        "frontend/src/lib/SkywatcherData.jsx:129"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-020",
-      "frontend_pattern": "useEffect(() => { const map = mapRef.current if (!map || !mapReady) return function setup() { ensureLineSource(map, MEAS",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^Current selection$",
+      "backend_predicate": "Label of the map layer that draws the user's own selection from client state; no backend source.",
       "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:134"
+        "frontend/src/console/layerRegistry.js:34",
+        "frontend/src/console/layerRegistry.js:37"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-021",
-      "frontend_pattern": ", setup) }, [mapRef, mapReady]) const clearAll = () => { setMeasurePoints([]) setBufferOrigin(null) setBufferResult(null",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^All current packages are diagnostic",
+      "backend_predicate": "Shown only when ExportPackages (GET /api/entities/ExportPackages) is non-empty and isProductionEligible is false for every package; otherwise the banner counts the eligible packages.",
       "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:145"
+        "frontend/src/pages/ExportCenter.jsx:19",
+        "frontend/src/pages/ExportCenter.jsx:33",
+        "frontend/src/lib/skywatcher.js:91",
+        "frontend/src/pages/ExportCenter.test.jsx:34"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-022",
-      "frontend_pattern": "|| !bufferOrigin) return const map = mapRef.current const { candidates, sourceError } = readTarget(targets, targetKey) c",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
+      "frontend_pattern": "^No acquisition items under the current coverage rules\\.$",
+      "backend_predicate": "Shown when acquisition_queue from GET /api/flight-corpus/archive/snapshots/{snapshot_id}/coverage is empty; the rules are the coverage ledger's.",
       "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:167"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-023",
-      "frontend_pattern": "|| !nearestOrigin) return const map = mapRef.current const { candidates, sourceError } = readTarget(targets, targetKey) ",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:191"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-024",
-      "frontend_pattern": ", targetKey, }) }, [mapRef, mode, nearestOrigin, targetKey, targets]) useEffect(() => { const map = mapRef.current if (!",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:223"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-025",
-      "frontend_pattern": "}) { if (!synthetic) { return ( <span className={`inline-flex items-center gap-1 rounded-full border border-[hsl(142_70%",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/components/skywatcher/SyntheticDataBadge.jsx:4"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-026",
-      "frontend_pattern": "Live Exec",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/components/skywatcher/TopStatusStrip.jsx:19"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-027",
-      "frontend_pattern": "; // Finishes the track-playback feature left half-built by the original GIS // rollout: the backend has always shipped ",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/components/skywatcher/TrackTimeScrubber.jsx:2"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-028",
-      "frontend_pattern": "> No blocking conditions for this package in its current mode. {pkg.export_mode ===",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/components/skywatcher/drawers/ExportDetailDrawer.jsx:40"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-029",
-      "frontend_pattern": "ReviewActions current={obs.review_status} onChange={updateReviewStatus}",
-      "backend_predicate": "review_status is read from the persisted observation record; updateRecord commits the selected status before applying it to client state.",
-      "evidence": [
-        "frontend/src/components/skywatcher/drawers/ObservationDetailDrawer.jsx:55"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-030",
-      "frontend_pattern": "icon={ClipboardCheck}> <ReviewActions current={item.review_status} onChange={setStatus} actions={MANUAL_REVIEW_ACTIONS} ",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/components/skywatcher/drawers/ReviewDetailDrawer.jsx:54"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-031",
-      "frontend_pattern": ">Linked record not available in current dataset.</p> )} </Section> <Section title=",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/components/skywatcher/drawers/ReviewDetailDrawer.jsx:80"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-032",
-      "frontend_pattern": "ReviewActions current={route.review_status} onChange={updateReviewStatus}",
-      "backend_predicate": "review_status is read from the persisted route record; updateRecord commits the selected status before applying it to client state.",
-      "evidence": [
-        "frontend/src/components/skywatcher/drawers/RouteDetailDrawer.jsx:49"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-033",
-      "frontend_pattern": "aria-current=",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/components/ui/breadcrumb.jsx:47"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-034",
-      "frontend_pattern": "flex items-center justify-center text-current",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/components/ui/checkbox.jsx:15"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-035",
-      "frontend_pattern": "h-4 w-4 fill-current",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/components/ui/context-menu.jsx:100"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-036",
-      "frontend_pattern": "h-2 w-2 fill-current",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/components/ui/dropdown-menu.jsx:104"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-037",
-      "frontend_pattern": ", ...props }) => ( <a aria-current={isActive ?",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/components/ui/pagination.jsx:35"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-038",
-      "frontend_pattern": "Current selection",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/console/layerRegistry.js:34"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-039",
-      "frontend_pattern": "checked={Boolean(layerVisibility[layer.id])} disabled={!enabled} onChange={(event) => setLayerVisibility((current) => ({",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/pages/Console.jsx:161"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-040",
-      "frontend_pattern": "Live Execution",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/pages/Dashboard.jsx:69"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-041",
-      "frontend_pattern": ">Hub Live Execution</p></div> <p className=",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/pages/Dashboard.jsx:89"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-042",
-      "frontend_pattern": ">Hard rule:</strong> production export is blocked when a package contains synthetic rows. All current packages are diagn",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/pages/ExportCenter.jsx:28"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-043",
-      "frontend_pattern": "> <strong>FR24 ingest is repository-side.</strong> Federation only visualizes capture metadata and review state. No scra",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/pages/FR24Intake.jsx:44"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-044",
-      "frontend_pattern": "current-password",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/pages/Login.jsx:103"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-045",
-      "frontend_pattern": "Synthetic & live",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/pages/Observations.jsx:36"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-046",
-      "frontend_pattern": "live",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/pages/Observations.jsx:38"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-047",
-      "frontend_pattern": "Live only",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/pages/Observations.jsx:38"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-048",
-      "frontend_pattern": "Ready for Hub live execution",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/pages/Readiness.jsx:13"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-049",
-      "frontend_pattern": "Live execution blocked until non-synthetic observations and validated production export exist.",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/pages/Readiness.jsx:13"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-050",
-      "frontend_pattern": "Live observations",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/pages/Readiness.jsx:14"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-051",
-      "frontend_pattern": "Only then reassess live execution readiness",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/pages/Readiness.jsx:31"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-052",
-      "frontend_pattern": "Readiness intelligence for Hub discovery & live execution",
-      "backend_predicate": "The corresponding backend response or local component state is the declared source for this view claim.",
-      "evidence": [
-        "frontend/src/pages/Readiness.jsx:42"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-053",
-      "frontend_pattern": ";\\ export\\ default\\ function\\ MapRuntime\\(\\{\\ capabilityIndex,\\ basemapId,\\ viewport,\\ selection,\\ layerVisibility,\\ onViewportChang",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/MapRuntime.jsx:4"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-054",
-      "frontend_pattern": "\\?\\ null\\ :\\ new\\ ResizeObserver\\(\\(\\)\\ =>\\ runtimeRef\\.current\\?\\.resize\\(\\)\\);\\ if\\ \\(observer\\)\\ observer\\.observe\\(containerRef\\.current\\);\\ r",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/MapRuntime.jsx:46"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-055",
-      "frontend_pattern": ",\\ diagnostic\\ =\\ true,\\ \\}\\)\\ \\{\\ const\\ containerRef\\ =\\ useRef\\(null\\);\\ const\\ mapRef\\ =\\ useRef\\(null\\);\\ const\\ readyRef\\ =\\ useRef\\(false\\)",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:112"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-056",
-      "frontend_pattern": ",\\ async\\ \\(\\)\\ =>\\ \\{\\ const\\ \\{\\ observations:\\ obs,\\ airports:\\ apt,\\ assets:\\ ast,\\ routes:\\ rte\\ \\}\\ =\\ propsRef\\.current;\\ map\\.addSource\\(",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:143"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-057",
-      "frontend_pattern": ",\\ \\);\\ readyRef\\.current\\ =\\ true;\\ setMapReady\\(true\\);\\ for\\ \\(const\\ layer\\ of\\ \\[",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:246"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-058",
-      "frontend_pattern": ",\\ layer,\\ \\(e\\)\\ =>\\ \\{\\ if\\ \\(spatialToolActiveRef\\.current\\)\\ return;\\ const\\ f\\ =\\ e\\.features\\[0\\];\\ setHover\\(\\{\\ point:\\ e\\.point,\\ props:\\ f",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:255"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-059",
-      "frontend_pattern": "\\)\\?\\.setData\\(toPointCollection\\(observations\\)\\);\\ \\},\\ \\[observations\\]\\);\\ useEffect\\(\\(\\)\\ =>\\ \\{\\ if\\ \\(!readyRef\\.current\\)\\ return;\\ mapRef",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:269"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-060",
-      "frontend_pattern": "\\)\\?\\.setData\\(toPointCollection\\(airports\\)\\);\\ \\},\\ \\[airports\\]\\);\\ useEffect\\(\\(\\)\\ =>\\ \\{\\ if\\ \\(!readyRef\\.current\\)\\ return;\\ mapRef\\.current",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:273"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-061",
-      "frontend_pattern": "\\)\\?\\.setData\\(toPointCollection\\(assets\\)\\);\\ \\},\\ \\[assets\\]\\);\\ useEffect\\(\\(\\)\\ =>\\ \\{\\ if\\ \\(!readyRef\\.current\\)\\ return;\\ mapRef\\.current\\.get",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:277"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-062",
-      "frontend_pattern": "\\)\\?\\.setData\\(toLineCollection\\(routes\\)\\);\\ \\},\\ \\[routes\\]\\);\\ useEffect\\(\\(\\)\\ =>\\ \\{\\ if\\ \\(!readyRef\\.current\\)\\ return;\\ mapRef\\.current\\.setL",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:281"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-063",
-      "frontend_pattern": "\\);\\ mapRef\\.current\\.setLayoutProperty\\(",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:286"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-064",
-      "frontend_pattern": "\\);\\ \\},\\ \\[showZones\\]\\);\\ useEffect\\(\\(\\)\\ =>\\ \\{\\ if\\ \\(!readyRef\\.current\\)\\ return;\\ mapRef\\.current\\.setLayoutProperty\\(",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:287"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-065",
-      "frontend_pattern": "\\);\\ \\},\\ \\[showCorridors\\]\\);\\ useEffect\\(\\(\\)\\ =>\\ \\{\\ if\\ \\(!readyRef\\.current\\)\\ return;\\ mapRef\\.current\\.setLayoutProperty\\(",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:292"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-066",
-      "frontend_pattern": "\\);\\ \\},\\ \\[showHeatmap\\]\\);\\ useEffect\\(\\(\\)\\ =>\\ \\{\\ if\\ \\(!mapReady\\)\\ return;\\ const\\ map\\ =\\ mapRef\\.current;\\ map\\.setLayoutProperty\\(",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:296"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-067",
-      "frontend_pattern": ",\\ exaggeration:\\ 1\\.3\\ \\}\\);\\ map\\.easeTo\\(\\{\\ pitch:\\ 55,\\ duration:\\ 600\\ \\}\\);\\ \\}\\ else\\ \\{\\ map\\.setTerrain\\(null\\);\\ map\\.easeTo\\(\\{\\ pitch:\\ 0,\\ ",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:304"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-068",
-      "frontend_pattern": ",\\ \\};\\ export\\ default\\ function\\ ReviewActions\\(\\{\\ current,\\ onChange,\\ actions\\ =\\ ACTIONS\\ \\}\\)\\ \\{\\ return\\ \\(\\ <div\\ className=",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/ReviewActions.jsx:21"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-069",
-      "frontend_pattern": ">\\ \\{actions\\.map\\(\\(a\\)\\ =>\\ \\{\\ const\\ Icon\\ =\\ a\\.icon;\\ const\\ active\\ =\\ current\\ ===\\ a\\.key;\\ return\\ \\(\\ <button\\ key=\\{a\\.key\\}\\ onClick=\\{\\(\\)\\ ",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/ReviewActions.jsx:26"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-070",
-      "frontend_pattern": "\\)\\ const\\ \\[measurePoints,\\ setMeasurePoints\\]\\ =\\ useState\\(\\[\\]\\)\\ const\\ \\[bufferRadiusKm,\\ setBufferRadiusKm\\]\\ =\\ useState\\(5\\)\\ const\\ \\[",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:126"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-071",
-      "frontend_pattern": "useEffect\\(\\(\\)\\ =>\\ \\{\\ const\\ map\\ =\\ mapRef\\.current\\ if\\ \\(!map\\ \\|\\|\\ !mapReady\\)\\ return\\ function\\ setup\\(\\)\\ \\{\\ ensureLineSource\\(map,\\ MEAS",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:134"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-072",
-      "frontend_pattern": ",\\ setup\\)\\ \\},\\ \\[mapRef,\\ mapReady\\]\\)\\ const\\ clearAll\\ =\\ \\(\\)\\ =>\\ \\{\\ setMeasurePoints\\(\\[\\]\\)\\ setBufferOrigin\\(null\\)\\ setBufferResult\\(null",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:145"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-073",
-      "frontend_pattern": "\\|\\|\\ !bufferOrigin\\)\\ return\\ const\\ map\\ =\\ mapRef\\.current\\ const\\ \\{\\ candidates,\\ sourceError\\ \\}\\ =\\ readTarget\\(targets,\\ targetKey\\)\\ c",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:167"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-074",
-      "frontend_pattern": "\\|\\|\\ !nearestOrigin\\)\\ return\\ const\\ map\\ =\\ mapRef\\.current\\ const\\ \\{\\ candidates,\\ sourceError\\ \\}\\ =\\ readTarget\\(targets,\\ targetKey\\)\\ ",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:191"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-075",
-      "frontend_pattern": ",\\ targetKey,\\ \\}\\)\\ \\},\\ \\[mapRef,\\ mode,\\ nearestOrigin,\\ targetKey,\\ targets\\]\\)\\ useEffect\\(\\(\\)\\ =>\\ \\{\\ const\\ map\\ =\\ mapRef\\.current\\ if\\ \\(!",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/SpatialToolsPanel.jsx:223"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-076",
-      "frontend_pattern": "\\}\\)\\ \\{\\ if\\ \\(!synthetic\\)\\ \\{\\ return\\ \\(\\ <span\\ className=\\{`inline\\-flex\\ items\\-center\\ gap\\-1\\ rounded\\-full\\ border\\ border\\-\\[hsl\\(142_70%",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/SyntheticDataBadge.jsx:4"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-077",
-      "frontend_pattern": "icon=\\{Gauge\\}>\\ <ReviewActions\\ current=\\{obs\\.review_status\\}\\ onChange=\\{\\(s\\)\\ =>\\ d\\.updateRecord\\(",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/drawers/ObservationDetailDrawer.jsx:41"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-078",
-      "frontend_pattern": ">Linked\\ record\\ not\\ available\\ in\\ current\\ dataset\\.</p>\\ \\)\\}\\ </Section>\\ <Section\\ title=",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/drawers/ReviewDetailDrawer.jsx:80"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-079",
-      "frontend_pattern": "icon=\\{Gauge\\}>\\ <ReviewActions\\ current=\\{route\\.review_status\\}\\ onChange=\\{\\(s\\)\\ =>\\ d\\.updateRecord\\(",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/components/skywatcher/drawers/RouteDetailDrawer.jsx:35"
-      ]
-    },
-    {
-      "claim_id": "skywatcher-pr-claim-080",
-      "frontend_pattern": "checked=\\{Boolean\\(layerVisibility\\[layer\\.id\\]\\)\\}\\ disabled=\\{!enabled\\}\\ onChange=\\{\\(event\\)\\ =>\\ setLayerVisibility\\(\\(current\\)\\ =>\\ \\(\\{",
-      "backend_predicate": "The component uses the corresponding backend response or explicitly local UI state as its declared source.",
-      "evidence": [
-        "frontend/src/pages/Console.jsx:161"
+        "frontend/src/pages/FlightArchive.jsx:431",
+        "src/skywatcher/fr24/flight_coverage.py:485",
+        "server/backend/main.py:452"
       ]
     }
   ],

@@ -1,4 +1,14 @@
 // Skywatcher-PR federation identity & operating posture (diagnostic constants)
+// The repository's declared readiness gate (federation.json → federation_readiness_gate).
+// skywatcher.test.js reads federation.json and fails when the two disagree, so no view can
+// show a readiness state the repository has not declared.
+export const READINESS_GATE = Object.freeze({
+  readyForHubDiscovery: true,
+  readyForHubLiveExecution: false,
+});
+
+const gateStatus = (ready) => (ready ? "READY" : "BLOCKED");
+
 export const PROGRAM = {
   appName: "Skywatcher-PR",
   programId: "skywatcher-pr",
@@ -7,8 +17,8 @@ export const PROGRAM = {
   jurisdiction: "Puerto Rico",
   activeVector: "SKYWATCHER_AIRSPACE_AIRCRAFT_INTELLIGENCE",
   productionStatus: "NON_PRODUCTION_DIAGNOSTIC",
-  hubDiscoveryStatus: "READY",
-  hubLiveExecutionStatus: "BLOCKED",
+  hubDiscoveryStatus: gateStatus(READINESS_GATE.readyForHubDiscovery),
+  hubLiveExecutionStatus: gateStatus(READINESS_GATE.readyForHubLiveExecution),
   dataMode: "Diagnostic / Synthetic until replaced",
 };
 
@@ -75,6 +85,14 @@ export const EXPORT_STATUS = {
   blocked: { label: "Blocked", tone: "blocked" },
   exported: { label: "Exported", tone: "info" },
 };
+
+// One rule for every view: a package is production eligible only when the backend marks it
+// eligible and it is not a production-mode package that still carries synthetic rows.
+export function isProductionEligible(pkg) {
+  if (!pkg) return false;
+  const synthProductionBlocked = pkg.export_mode === "production" && Boolean(pkg.contains_synthetic_rows);
+  return Boolean(pkg.production_eligible) && !synthProductionBlocked;
+}
 
 export const SYNC_STATUS = {
   queued: { label: "Queued", tone: "muted" },

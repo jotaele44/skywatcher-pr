@@ -8,8 +8,10 @@
 //
 // Usage: <div className="overflow-x-auto" {...scrollRegion("Airports table")}>
 //
-// The label names the container for assistive technology; pass none for an
-// element that already has a role and a name of its own, such as <main>.
+// The label names the container for assistive technology, and like the tab
+// stop it is there only while the container scrolls: a box with nothing to
+// scroll is not announced as a group. Pass no label for an element that
+// already has a role and a name of its own, such as <main>.
 //
 // App-local on purpose. The shared design system has the same behaviour as
 // FederationScrollRegion (@pr-federation/react, unreleased at the time of
@@ -23,6 +25,16 @@ export function needsTabStop(node) {
   return scrolls && !node.querySelector(FOCUSABLE);
 }
 
+// Sets an attribute only when it changes, so the mutation observer below is
+// not woken by its own writes.
+function setAttr(node, name, value) {
+  if (value === null) {
+    if (node.hasAttribute(name)) node.removeAttribute(name);
+  } else if (node.getAttribute(name) !== value) {
+    node.setAttribute(name, value);
+  }
+}
+
 export function scrollRegion(label) {
   let observers = [];
   const ref = (node) => {
@@ -30,21 +42,45 @@ export function scrollRegion(label) {
     observers = [];
     if (!node) return;
     const measure = () => {
-      if (needsTabStop(node)) node.setAttribute("tabindex", "0");
-      else node.removeAttribute("tabindex");
+      const needed = needsTabStop(node);
+      // A box that stops scrolling while it has focus keeps focus (and its
+      // name) rather than dropping it on <body>; it just leaves the tab order.
+      const focused = node.ownerDocument?.activeElement === node;
+      setAttr(node, "tabindex", needed ? "0" : focused ? "-1" : null);
+      if (label) {
+        const named = needed || focused;
+        setAttr(node, "role", named ? "group" : null);
+        setAttr(node, "aria-label", named ? label : null);
+      }
+    };
+    let resize = null;
+    // Children added later can overflow the box without resizing it, so they
+    // are watched for size as well.
+    const watchChildren = () => {
+      if (!resize) return;
+      resize.disconnect();
+      resize.observe(node);
+      for (const child of node.children) resize.observe(child);
     };
     measure();
     if (typeof ResizeObserver === "function") {
-      const resize = new ResizeObserver(measure);
-      resize.observe(node);
-      for (const child of node.children) resize.observe(child);
+      resize = new ResizeObserver(measure);
+      watchChildren();
       observers.push(resize);
     }
     if (typeof MutationObserver === "function") {
-      const mutation = new MutationObserver(measure);
-      mutation.observe(node, { childList: true, subtree: true });
+      const mutation = new MutationObserver(() => {
+        watchChildren();
+        measure();
+      });
+      mutation.observe(node, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["disabled", "tabindex", "href", "hidden"],
+      });
       observers.push(mutation);
     }
   };
-  return label ? { ref, role: "group", "aria-label": label } : { ref };
+  return { ref };
 }
