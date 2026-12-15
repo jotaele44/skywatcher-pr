@@ -399,6 +399,8 @@
           "src/skywatcher/fr24/screenshot_certification.py"
         ],
         "endpoints": [
+          "POST /",
+          "GET /",
           "GET /{job_id}",
           "GET /{job_id}/results",
           "POST /{job_id}/control",

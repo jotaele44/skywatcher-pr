@@ -5132,10 +5132,10 @@
       "signal": "GUI_NOT_BACKEND_WIRED"
     },
     {
-      "detail": "button#ee0163771285",
-      "id": "gui_control:frontend/src/components/skywatcher/SideDrawer.jsx:button#ee0163771285",
+      "detail": "button#73cd955ab17b",
+      "id": "gui_control:frontend/src/components/skywatcher/SideDrawer.jsx:button#73cd955ab17b",
       "kind": "gui_control",
-      "line": 22,
+      "line": 23,
       "path": "frontend/src/components/skywatcher/SideDrawer.jsx",
       "signal": "GUI_NOT_BACKEND_WIRED"
     },
@@ -5143,7 +5143,7 @@
       "detail": "button#f3d782a5e65c",
       "id": "gui_control:frontend/src/components/skywatcher/SideDrawer.jsx:button#f3d782a5e65c",
       "kind": "gui_control",
-      "line": 62,
+      "line": 66,
       "path": "frontend/src/components/skywatcher/SideDrawer.jsx",
       "signal": "GUI_NOT_BACKEND_WIRED"
     },

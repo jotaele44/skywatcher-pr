@@ -61,6 +61,11 @@ The detector inventories HTTP endpoints, production and analysis modules/public
 symbols, CLI surfaces, GUI routes/pages/controls, API-client functions,
 dead buttons, mock/placeholder markers, and unreachable routes.
 
+Endpoints are recorded as `METHOD /decorator-path`, the path written in the route
+decorator, without the router prefix. A decorator with an empty path
+(`@router.post("")`) serves the router prefix itself and is recorded as `/`, so
+a capability binds it as `POST /`.
+
 ## Ratchet and audit behavior
 
 Pull requests run ratchet mode. Current candidates are compared with the
