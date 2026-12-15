@@ -182,7 +182,7 @@
   z-index: var(--fd-layer-overlay);
 }
 .map-frame[data-wide-side="true"] .map-frame-side { width: min(26rem, 80vw); }
-.map-frame-side:not(:has(.ov-panel:not([hidden]))) { display: none; }
+.map-frame-side:not(:has(.fd-overlay-panel:not([hidden]))) { display: none; }
 .map-frame-bottom {
   grid-column: 1;
   grid-row: 4;
@@ -194,66 +194,23 @@
 }
 .map-frame-bottom[data-open="false"] { display: none; }
 
-.ov-toggle {
-  display: inline-flex;
-  min-height: 2rem;
+/* Panels and their toggles are the shared overlay components
+   (@pr-federation/react): surface, border, header, pressed state and the hidden
+   state come from the package stylesheet. The rules below only place them inside
+   this application's map frame, where panels stack in a column (side) or fill a
+   dock (bottom) instead of being positioned one by one. */
+.map-frame .fd-overlay-panel {
+  position: relative;
   flex: 0 0 auto;
-  align-items: center;
-  gap: 0.375rem;
-  border: 1px solid hsl(var(--border));
-  border-radius: 9999px;
-  background: hsl(var(--secondary) / 0.7);
-  padding: 0.25rem 0.625rem;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  color: hsl(var(--muted-foreground));
-}
-.ov-toggle:hover { color: hsl(var(--foreground)); }
-.ov-toggle[aria-pressed="true"] {
-  border-color: hsl(var(--primary) / 0.5);
-  background: hsl(var(--primary) / 0.15);
-  color: hsl(var(--primary));
-}
-
-.ov-panel {
-  display: flex;
+  width: auto;
+  max-height: none;
   min-height: 0;
-  flex: 0 0 auto;
-  flex-direction: column;
-  border: 1px solid var(--ov-border);
-  border-radius: 0.75rem;
-  background: var(--ov-glass-strong);
-  -webkit-backdrop-filter: blur(12px) saturate(1.2);
-  backdrop-filter: blur(12px) saturate(1.2);
-  box-shadow: 0 10px 30px hsl(220 60% 2% / 0.45);
   pointer-events: auto;
 }
-.ov-panel[hidden] { display: none; }
-.ov-panel-wide { flex: 1 1 auto; max-height: 100%; }
-.ov-panel-head {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  border-bottom: 1px solid hsl(var(--border));
-  padding: 0.375rem 0.5rem 0.375rem 0.75rem;
-}
-.ov-panel-title { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: hsl(var(--foreground) / 0.9); }
-.ov-panel-close {
-  display: inline-flex;
-  height: 1.75rem;
-  width: 1.75rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.375rem;
-  color: hsl(var(--muted-foreground));
-}
-.ov-panel-close:hover { background: hsl(var(--secondary)); color: hsl(var(--foreground)); }
-.ov-panel-body { min-height: 0; overflow: auto; padding: 0.75rem; }
-.map-frame-side .ov-panel-body { max-height: 60vh; }
-.ov-panel-body.ov-flush { padding: 0; }
+.map-frame .fd-overlay-panel.map-frame-panel-wide { flex: 1 1 auto; max-height: 100%; }
+.map-frame .fd-overlay-panel__body { padding: 0.75rem; }
+.map-frame-side .fd-overlay-panel__body { max-height: 60vh; }
+.map-frame .fd-overlay-panel__body.map-frame-flush { padding: 0; }
 
 .map-hover-tip {
   position: fixed;
@@ -275,14 +232,14 @@
   .map-frame-title p { display: none; }
   .map-frame-side { grid-column: 1; grid-row: 4; width: auto; max-height: 48vh; }
   .map-frame-bottom { grid-column: 1; grid-row: 5; max-height: 48vh; }
-  .map-frame-side .ov-panel-body { max-height: none; }
+  .map-frame-side .fd-overlay-panel__body { max-height: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shell-chrome, .ov-panel, .map-frame-bar { transition: none; }
+  .shell-chrome, .map-frame-bar { transition: none; }
 }
 @media (forced-colors: active) {
-  .ov-panel, .map-frame-bar, .shell-restore, .shell[data-profile="spatial"] [data-shell-part] {
+  .fd-overlay-panel, .map-frame-bar, .shell-restore, .shell[data-profile="spatial"] [data-shell-part] {
     background: Canvas;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -292,19 +249,19 @@
 
 /* The GIS viewer controls ship class names without rules; give them the panel's
    density so they read as controls rather than as body text. */
-.ov-panel .tools-panel { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; font-size: 12px; }
-.ov-panel .tools-panel .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
-.ov-panel .tools-panel .col { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
-.ov-panel .tools-panel .tools-target { display: flex; flex-direction: column; gap: 0.25rem; font-size: 11px; color: hsl(var(--muted-foreground)); }
-.ov-panel .tools-panel input:not([type="range"]) {
+.fd-overlay-panel .tools-panel { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; font-size: 12px; }
+.fd-overlay-panel .tools-panel .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+.fd-overlay-panel .tools-panel .col { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.fd-overlay-panel .tools-panel .tools-target { display: flex; flex-direction: column; gap: 0.25rem; font-size: 11px; color: hsl(var(--muted-foreground)); }
+.fd-overlay-panel .tools-panel input:not([type="range"]) {
   width: 100%; min-height: 2rem; padding: 0.25rem 0.5rem; border: 1px solid hsl(var(--border));
   border-radius: 0.375rem; background: hsl(var(--background) / 0.6); color: hsl(var(--foreground)); font-size: 12px;
 }
-.ov-panel .tools-panel input[type="range"] { width: 100%; }
-.ov-panel .tools-panel .navbtn {
+.fd-overlay-panel .tools-panel input[type="range"] { width: 100%; }
+.fd-overlay-panel .tools-panel .navbtn {
   min-height: 1.75rem; padding: 0.125rem 0.5rem; border: 1px solid hsl(var(--border)); border-radius: 0.375rem;
   background: hsl(var(--secondary)); color: hsl(var(--foreground)); font-size: 11px;
 }
-.ov-panel .tools-panel .navbtn:disabled { opacity: 0.5; }
-.ov-panel .tools-panel .linklike { color: hsl(var(--primary)); font-size: 11px; text-align: left; text-decoration: underline; }
-.ov-panel .tools-panel .subtle { color: hsl(var(--muted-foreground)); font-size: 11px; }
+.fd-overlay-panel .tools-panel .navbtn:disabled { opacity: 0.5; }
+.fd-overlay-panel .tools-panel .linklike { color: hsl(var(--primary)); font-size: 11px; text-align: left; text-decoration: underline; }
+.fd-overlay-panel .tools-panel .subtle { color: hsl(var(--muted-foreground)); font-size: 11px; }
