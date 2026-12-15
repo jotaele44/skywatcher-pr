@@ -42,6 +42,12 @@ unreachable behind a feature flag and include a tracking reference and expiry.
 - `tests/test_gui_parity.py` — regression tests for the detector.
 - The frontend `tests/gui-parity.spec.mjs` — manifest-driven browser reachability.
 - `.github/workflows/gui-capability-parity.yml` — PR gate and nightly audit.
+- `.federation/gui_backend_contract.json` — the contract the federation hub audits
+  this repository against. Every GUI-only control it allowlists and every state
+  claim it declares carries a rationale and `file:line` evidence, and the whole
+  contract is bound to the `source_commit` it was reviewed at.
+- `.github/workflows/gui-backend-parity-local.yml` — fails a pull request that
+  changes the contract's discovery roots without re-binding `source_commit`.
 
 ## Signals
 
