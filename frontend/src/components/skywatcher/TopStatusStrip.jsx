@@ -1,6 +1,6 @@
 import React from "react";
 import { Satellite, MapPin, Network, CheckCircle2, XCircle, FlaskConical } from "lucide-react";
-import { PROGRAM } from "@/lib/skywatcher";
+import { PROGRAM, READINESS_GATE } from "@/lib/skywatcher";
 import { scrollRegion } from "@/lib/scrollRegion";
 
 const TONE = {
@@ -11,13 +11,20 @@ const TONE = {
   default: "text-foreground",
 };
 
+const gateCell = (label, ready) => ({
+  icon: ready ? CheckCircle2 : XCircle,
+  label,
+  value: ready ? "Ready" : "Blocked",
+  tone: ready ? "ready" : "blocked",
+});
+
 const CELLS = [
   { icon: Satellite, value: PROGRAM.appName, tone: "primary" },
   { value: PROGRAM.programId },
   { icon: MapPin, value: PROGRAM.jurisdiction },
   { icon: Network, label: "Hub", value: PROGRAM.parentHub },
-  { icon: CheckCircle2, label: "Discovery", value: "Ready", tone: "ready" },
-  { icon: XCircle, label: "Live Exec", value: "Blocked", tone: "blocked" },
+  gateCell("Discovery", READINESS_GATE.readyForHubDiscovery),
+  gateCell("Live Exec", READINESS_GATE.readyForHubLiveExecution),
   { icon: FlaskConical, label: "Data Mode", value: "Diagnostic / Synthetic until replaced", tone: "synthetic" },
 ];
 
