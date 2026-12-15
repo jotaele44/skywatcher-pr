@@ -1475,9 +1475,8 @@
         "components": [
           "frontend/src/components/skywatcher/Layout.jsx",
           "frontend/src/components/overlay/MapViewFrame.jsx",
-          "frontend/src/components/overlay/OverlayPanel.jsx",
+          "frontend/src/components/overlay/overlayParts.jsx",
           "frontend/src/components/overlay/ShellContext.jsx",
-          "frontend/src/components/overlay/useOverlayLayout.js",
           "frontend/src/map/SharedMap.jsx",
           "frontend/src/map/sharedMapStore.js",
           "frontend/src/map/views.js",
