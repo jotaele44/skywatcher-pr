@@ -21,10 +21,13 @@ export default function SideDrawer({ open, onClose, title, subtitle, badges, chi
             {badges && <div className="mt-2 flex flex-wrap items-center gap-1.5">{badges}</div>}
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close"
+            title="Close"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary text-muted-foreground transition hover:text-foreground"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
         <div {...scrollRegion()} className="flex-1 overflow-y-auto scrollbar-thin px-5 py-4">{children}</div>
