@@ -669,6 +669,58 @@ test("one map fills the window on every map view and overlays never resize it", 
   expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
 });
 
+test("shared overlay panels close to their toggle, survive a reload, and show one at a time on a phone", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+  const toggle = (id) => page.locator(`#overlay-toggle-tool-${id}`);
+  const panel = (id) => page.locator(`#overlay-panel-tool-${id}`);
+
+  await page.goto("/observations", { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage)) if (key.startsWith("skywatcher.overlay.")) localStorage.removeItem(key);
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator(".shared-map-host canvas.maplibregl-canvas")).toBeVisible();
+
+  // A toggle names the panel it controls and says whether that panel is open.
+  await expect(toggle("layers")).toHaveAttribute("aria-controls", "overlay-panel-tool-layers");
+  await expect(toggle("layers")).toHaveAttribute("aria-pressed", "false");
+  await expect(panel("layers")).toBeHidden();
+  await expect(panel("layers")).toHaveAttribute("inert", "");
+
+  // Closing a panel from inside it hands focus back to its toggle.
+  await toggle("layers").click();
+  await expect(toggle("layers")).toHaveAttribute("aria-pressed", "true");
+  await expect(panel("layers")).toBeVisible();
+  await expect(panel("layers")).not.toHaveAttribute("inert", "");
+  await panel("layers").getByRole("button", { name: "Close Layers" }).click();
+  await expect(panel("layers")).toBeHidden();
+  await expect(panel("layers")).toHaveAttribute("inert", "");
+  await expect(toggle("layers")).toBeFocused();
+
+  // On a wide window several panels stay open together, and a reload keeps them.
+  await toggle("layers").click();
+  await toggle("tools").click();
+  await expect(panel("layers")).toBeVisible();
+  await expect(panel("tools")).toBeVisible();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(panel("layers")).toBeVisible();
+  await expect(panel("tools")).toBeVisible();
+  await expect(toggle("tools")).toHaveAttribute("aria-pressed", "true");
+  await expect(panel("track")).toBeHidden();
+
+  // On a phone, opening one panel closes the others.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(page.locator(".map-frame")).toHaveAttribute("data-compact", "true");
+  await toggle("track").click();
+  await expect(panel("track")).toBeVisible();
+  await expect(panel("layers")).toBeHidden();
+  await expect(panel("tools")).toBeHidden();
+  await expect(toggle("layers")).toHaveAttribute("aria-pressed", "false");
+
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
 test("a scroll box is named and focusable only while it scrolls, and lets go once focus leaves", async ({ page }) => {
   const runtimeFailures = [];
   page.on("pageerror", (error) => runtimeFailures.push(error.message));
