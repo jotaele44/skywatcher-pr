@@ -121,6 +121,45 @@ export default function Items() {
         self.assertLessEqual(endpoint_ids, mapped)
         self.assertLessEqual(route_ids, mapped)
 
+    def test_empty_decorator_path_binds_as_router_root(self) -> None:
+        self._write(
+            "server/backend/runs.py",
+            """
+from fastapi import APIRouter
+router = APIRouter(prefix="/runs")
+
+@router.post("")
+def create_run():
+    return {}
+
+@router.get("")
+def list_runs():
+    return []
+""".strip()
+            + "\n",
+        )
+        manifest = self._manifest()
+        backend = manifest["capabilities"][0]["backend"]
+        backend["files"].append("server/backend/runs.py")
+        backend["endpoints"].extend(["POST /", "GET /"])
+        candidates = parity.discover_candidates(self.root, manifest)
+        details = {
+            item["detail"]
+            for item in candidates
+            if item["kind"] == "backend_endpoint" and item["path"] == "server/backend/runs.py"
+        }
+        self.assertEqual({"POST /", "GET /"}, details)
+        self.assertEqual([], parity.validate_manifest(self.root, manifest, candidates))
+        mapped = parity.mapped_candidate_ids(manifest, candidates)
+        self.assertLessEqual(
+            {
+                item["id"]
+                for item in candidates
+                if item["kind"] == "backend_endpoint"
+            },
+            mapped,
+        )
+
     def test_backend_without_gui_is_rejected(self) -> None:
         manifest = self._manifest()
         manifest["capabilities"][0]["frontend"] = {}
