@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "source_commit": "5c25f682ed06ee0934941d7a711509fe34dce960",
+  "source_commit": "d195d6cab363474c7e0a0456c6dc7ea5a10c558a",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -797,25 +797,25 @@
     "data": {
       "state": "PASS",
       "evidence": [
-        "scripts/check_gui_parity.py"
+        ".federation/runtime-receipt.json"
       ]
     },
     "identity": {
       "state": "PASS",
       "evidence": [
-        "scripts/check_gui_parity.py"
+        ".federation/runtime-receipt.json"
       ]
     },
     "geometry": {
       "state": "PASS",
       "evidence": [
-        "scripts/check_gui_parity.py"
+        ".federation/runtime-receipt.json"
       ]
     },
     "device": {
       "state": "PASS",
       "evidence": [
-        "scripts/check_gui_parity.py"
+        ".federation/runtime-receipt.json"
       ]
     }
   },
