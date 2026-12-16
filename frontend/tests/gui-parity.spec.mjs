@@ -669,6 +669,105 @@ test("one map fills the window on every map view and overlays never resize it", 
   expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
 });
 
+test("shared overlay panels close to their toggle, survive a reload, and show one at a time on a phone", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+  const toggle = (id) => page.locator(`#overlay-toggle-tool-${id}`);
+  const panel = (id) => page.locator(`#overlay-panel-tool-${id}`);
+
+  await page.goto("/observations", { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage)) if (key.startsWith("skywatcher.overlay.")) localStorage.removeItem(key);
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator(".shared-map-host canvas.maplibregl-canvas")).toBeVisible();
+
+  // A toggle names the panel it controls and says whether that panel is open.
+  await expect(toggle("layers")).toHaveAttribute("aria-controls", "overlay-panel-tool-layers");
+  await expect(toggle("layers")).toHaveAttribute("aria-pressed", "false");
+  await expect(panel("layers")).toBeHidden();
+  await expect(panel("layers")).toHaveAttribute("inert", "");
+
+  // Closing a panel from inside it hands focus back to its toggle.
+  await toggle("layers").click();
+  await expect(toggle("layers")).toHaveAttribute("aria-pressed", "true");
+  await expect(panel("layers")).toBeVisible();
+  await expect(panel("layers")).not.toHaveAttribute("inert", "");
+  await panel("layers").getByRole("button", { name: "Close Layers" }).click();
+  await expect(panel("layers")).toBeHidden();
+  await expect(panel("layers")).toHaveAttribute("inert", "");
+  await expect(toggle("layers")).toBeFocused();
+
+  // On a wide window several panels stay open together, and a reload keeps them.
+  await toggle("layers").click();
+  await toggle("tools").click();
+  await expect(panel("layers")).toBeVisible();
+  await expect(panel("tools")).toBeVisible();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(panel("layers")).toBeVisible();
+  await expect(panel("tools")).toBeVisible();
+  await expect(toggle("tools")).toHaveAttribute("aria-pressed", "true");
+  await expect(panel("track")).toBeHidden();
+
+  // On a phone, opening one panel closes the others.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(page.locator(".map-frame")).toHaveAttribute("data-compact", "true");
+  await toggle("track").click();
+  await expect(panel("track")).toBeVisible();
+  await expect(panel("layers")).toBeHidden();
+  await expect(panel("tools")).toBeHidden();
+  await expect(toggle("layers")).toHaveAttribute("aria-pressed", "false");
+
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
+test("a scroll box is named and focusable only while it scrolls, keeps focus when the window loses it, and lets go once focus leaves", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+
+  await page.setViewportSize({ width: 480, height: 800 });
+  await page.goto("/readiness", { waitUntil: "domcontentloaded" });
+  const strip = page.locator('[data-shell-part="strip"]');
+  await expect(strip).toBeVisible();
+  const overflows = () => strip.evaluate((node) => node.scrollWidth > node.clientWidth);
+
+  // Too narrow for its cells: a named group with its own tab stop.
+  expect(await overflows()).toBe(true);
+  await expect(strip).toHaveAttribute("role", "group");
+  await expect(strip).toHaveAttribute("aria-label", "System status");
+  await expect(strip).toHaveAttribute("tabindex", "0");
+
+  // Focused, then wide enough that nothing scrolls: focus is kept, the stop is focus-only.
+  await strip.focus();
+  await page.setViewportSize({ width: 4000, height: 800 });
+  await expect.poll(overflows).toBe(false);
+  await expect(strip).toBeFocused();
+  await expect(strip).toHaveAttribute("tabindex", "-1");
+
+  // The window loses focus (another tab or app): the strip gets blur but stays
+  // the active element, so it keeps focus and its name. Playwright pages always
+  // count as focused, so the blur is dispatched here as the browser would.
+  await strip.evaluate((node) => node.dispatchEvent(new FocusEvent("blur")));
+  await expect(strip).toBeFocused();
+  await expect(strip).toHaveAttribute("tabindex", "-1");
+  await expect(strip).toHaveAttribute("role", "group");
+  await expect(strip).toHaveAttribute("aria-label", "System status");
+
+  // Focus leaves: nothing scrolls there, so nothing is named or reachable.
+  await page.keyboard.press("Tab");
+  await expect(strip).not.toBeFocused();
+  await expect(strip).not.toHaveAttribute("tabindex", /.*/);
+  await expect(strip).not.toHaveAttribute("role", /.*/);
+  await expect(strip).not.toHaveAttribute("aria-label", /.*/);
+
+  // Narrow again: the stop and the name come back.
+  await page.setViewportSize({ width: 480, height: 800 });
+  await expect(strip).toHaveAttribute("tabindex", "0");
+  await expect(strip).toHaveAttribute("role", "group");
+
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
 test("the console view makes no outside request, on direct load and after a networked view", async ({ page }) => {
   const local = /^(http:\/\/127\.0\.0\.1[:/]|data:|blob:)/;
   let recording = false;

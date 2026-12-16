@@ -7,16 +7,18 @@
 // to the map while their view is ready and remove what they added when it is
 // not. The map itself is created once and never destroyed on navigation.
 import { assertOfflineStyle } from "../console/basemapRegistry.js";
+import { FEDERATION_NO_INSETS, federationInsetOffset } from "@pr-federation/react";
 
 /** @type {Readonly<{top: number, right: number, bottom: number, left: number}>} */
-export const NO_INSETS = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
+export const NO_INSETS = FEDERATION_NO_INSETS;
 
 // Screen offset that keeps a camera target centred in the area the overlays
 // leave free. MapLibre applies `offset` per camera move, so the map container
 // is never resized and the camera never moves when a panel opens or closes.
+// The arithmetic is the shared helper's; this returns null for "no offset" so
+// callers can leave the option off a camera move.
 export function insetOffset(insets = NO_INSETS) {
-  const x = ((insets.left || 0) - (insets.right || 0)) / 2;
-  const y = ((insets.top || 0) - (insets.bottom || 0)) / 2;
+  const [x, y] = federationInsetOffset({ ...NO_INSETS, ...insets });
   return x === 0 && y === 0 ? null : [x, y];
 }
 
