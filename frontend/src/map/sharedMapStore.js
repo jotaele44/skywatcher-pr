@@ -8,6 +8,7 @@
 // not. The map itself is created once and never destroyed on navigation.
 import { assertOfflineStyle } from "../console/basemapRegistry.js";
 import { FEDERATION_NO_INSETS, federationInsetOffset } from "@pr-federation/react";
+import { exposeMap } from "./testHandle.js";
 
 /** @type {Readonly<{top: number, right: number, bottom: number, left: number}>} */
 export const NO_INSETS = FEDERATION_NO_INSETS;
@@ -138,6 +139,7 @@ export class SharedMapStore {
         return;
       }
       this.error = null;
+      exposeMap("shared", this.map);
       this.styleKey = styleKey;
       this.awaitStyle();
     } else if (styleKey !== this.styleKey) {
