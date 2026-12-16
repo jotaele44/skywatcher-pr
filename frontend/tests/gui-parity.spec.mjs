@@ -80,15 +80,16 @@ test("interactive map exposes spatial and track workflows", async ({ page }) => 
     if (response.status() >= 500) runtimeFailures.push(`${response.status()} ${response.url()}`);
   });
 
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  // The map tools live on the evidence map views; the dashboard has no map.
+  await page.goto("/observations", { waitUntil: "domcontentloaded" });
 
-  const toolsToggle = page.getByRole("button", { name: "Tools" }).first();
+  const toolsToggle = page.getByRole("button", { name: "Tools", exact: true }).first();
   await expect(toolsToggle).toBeVisible();
   await toolsToggle.click();
   await page.getByRole("button", { name: "Buffer" }).first().click();
   await expect(page.getByRole("combobox", { name: "Spatial tool target" }).first()).toBeVisible();
 
-  const trackToggle = page.getByRole("button", { name: "Track" }).first();
+  const trackToggle = page.getByRole("button", { name: "Track", exact: true }).first();
   await trackToggle.click();
   await expect(page.getByRole("combobox", { name: "Track aircraft" }).first()).toBeVisible();
 
@@ -157,7 +158,8 @@ test("municipio density failure retries into scoped evidence", async ({ page }) 
     });
   });
 
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/observations", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Layers", exact: true }).first().click();
   await page.getByRole("button", { name: "Municipios", exact: true }).first().click();
   await expect(page.getByText("Municipio density unavailable; no zero-observation inference was made. HTTP 503").first()).toBeVisible();
   expect(consoleErrors).toEqual([
@@ -606,4 +608,201 @@ test("dirt-path tracer traces an uploaded image through the real backend", async
   await page.getByRole("button", { name: "Clear region" }).click();
   await expect(page.getByText(/result below is for a different image or region/)).toBeVisible();
   expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
+// ADR-0004: the map is the backdrop. These are the properties the standard
+// names; a layout change that breaks one of them fails here.
+const MAP_VIEWS = ["/observations", "/routes", "/airports", "/spatial-truth", "/console", "/live"];
+
+async function mapBox(page) {
+  return page.evaluate(() => {
+    const canvas = document.querySelector(".shared-map-host canvas.maplibregl-canvas");
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    return [Math.round(rect.x), Math.round(rect.y), Math.round(rect.width), Math.round(rect.height)];
+  });
+}
+
+test("one map fills the window on every map view and overlays never resize it", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+
+  await page.goto("/observations", { waitUntil: "domcontentloaded" });
+  const canvas = page.locator(".shared-map-host canvas.maplibregl-canvas");
+  await expect(canvas).toBeVisible();
+  const viewport = page.viewportSize();
+  const windowBox = [0, 0, viewport.width, viewport.height];
+  await canvas.evaluate((node) => { node.dataset.sameMap = "yes"; });
+
+  // In-app navigation: the map must be the same element on every view.
+  for (const route of MAP_VIEWS) {
+    await page.locator(`a[href="${route}"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(`${route}/?$`));
+    await expect(canvas).toHaveAttribute("data-same-map", "yes");
+    expect(await mapBox(page), `map box on ${route}`).toEqual(windowBox);
+  }
+
+  // A data-first page hides the map without destroying it and scrolls normally.
+  await page.locator('a[href="/readiness"]').first().click();
+  await expect(page.locator(".shared-map-host")).toBeHidden();
+  await page.locator('a[href="/observations"]').first().click();
+  await expect(canvas).toHaveAttribute("data-same-map", "yes");
+
+  // Panels, the collapsed sidebar and map-only mode leave the map box alone.
+  for (const label of ["Layers", "Tools", "Track", "GIS"]) {
+    await page.getByRole("button", { name: label, exact: true }).first().click();
+    expect(await mapBox(page), `map box with ${label} open`).toEqual(windowBox);
+  }
+  await page.getByRole("button", { name: "Collapse navigation" }).click();
+  expect(await mapBox(page)).toEqual(windowBox);
+  await page.getByRole("button", { name: "Expand navigation" }).click();
+
+  await page.getByRole("button", { name: "Map only" }).first().click();
+  const restore = page.getByRole("button", { name: "Show controls" });
+  await expect(restore).toBeFocused();
+  await expect(page.locator(".shell-chrome")).toHaveAttribute("inert", "");
+  expect(await mapBox(page)).toEqual(windowBox);
+  await page.keyboard.press("Escape");
+  await expect(restore).toBeHidden();
+  await expect(page.getByRole("button", { name: "Map only" }).first()).toBeFocused();
+
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
+test("shared overlay panels close to their toggle, survive a reload, and show one at a time on a phone", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+  const toggle = (id) => page.locator(`#overlay-toggle-tool-${id}`);
+  const panel = (id) => page.locator(`#overlay-panel-tool-${id}`);
+
+  await page.goto("/observations", { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage)) if (key.startsWith("skywatcher.overlay.")) localStorage.removeItem(key);
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator(".shared-map-host canvas.maplibregl-canvas")).toBeVisible();
+
+  // A toggle names the panel it controls and says whether that panel is open.
+  await expect(toggle("layers")).toHaveAttribute("aria-controls", "overlay-panel-tool-layers");
+  await expect(toggle("layers")).toHaveAttribute("aria-pressed", "false");
+  await expect(panel("layers")).toBeHidden();
+  await expect(panel("layers")).toHaveAttribute("inert", "");
+
+  // Closing a panel from inside it hands focus back to its toggle.
+  await toggle("layers").click();
+  await expect(toggle("layers")).toHaveAttribute("aria-pressed", "true");
+  await expect(panel("layers")).toBeVisible();
+  await expect(panel("layers")).not.toHaveAttribute("inert", "");
+  await panel("layers").getByRole("button", { name: "Close Layers" }).click();
+  await expect(panel("layers")).toBeHidden();
+  await expect(panel("layers")).toHaveAttribute("inert", "");
+  await expect(toggle("layers")).toBeFocused();
+
+  // On a wide window several panels stay open together, and a reload keeps them.
+  await toggle("layers").click();
+  await toggle("tools").click();
+  await expect(panel("layers")).toBeVisible();
+  await expect(panel("tools")).toBeVisible();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(panel("layers")).toBeVisible();
+  await expect(panel("tools")).toBeVisible();
+  await expect(toggle("tools")).toHaveAttribute("aria-pressed", "true");
+  await expect(panel("track")).toBeHidden();
+
+  // On a phone, opening one panel closes the others.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(page.locator(".map-frame")).toHaveAttribute("data-compact", "true");
+  await toggle("track").click();
+  await expect(panel("track")).toBeVisible();
+  await expect(panel("layers")).toBeHidden();
+  await expect(panel("tools")).toBeHidden();
+  await expect(toggle("layers")).toHaveAttribute("aria-pressed", "false");
+
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
+test("a scroll box is named and focusable only while it scrolls, keeps focus when the window loses it, and lets go once focus leaves", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+
+  await page.setViewportSize({ width: 480, height: 800 });
+  await page.goto("/readiness", { waitUntil: "domcontentloaded" });
+  const strip = page.locator('[data-shell-part="strip"]');
+  await expect(strip).toBeVisible();
+  const overflows = () => strip.evaluate((node) => node.scrollWidth > node.clientWidth);
+
+  // Too narrow for its cells: a named group with its own tab stop.
+  expect(await overflows()).toBe(true);
+  await expect(strip).toHaveAttribute("role", "group");
+  await expect(strip).toHaveAttribute("aria-label", "System status");
+  await expect(strip).toHaveAttribute("tabindex", "0");
+
+  // Focused, then wide enough that nothing scrolls: focus is kept, the stop is focus-only.
+  await strip.focus();
+  await page.setViewportSize({ width: 4000, height: 800 });
+  await expect.poll(overflows).toBe(false);
+  await expect(strip).toBeFocused();
+  await expect(strip).toHaveAttribute("tabindex", "-1");
+
+  // The window loses focus (another tab or app): the strip gets blur but stays
+  // the active element, so it keeps focus and its name. Playwright pages always
+  // count as focused, so the blur is dispatched here as the browser would.
+  await strip.evaluate((node) => node.dispatchEvent(new FocusEvent("blur")));
+  await expect(strip).toBeFocused();
+  await expect(strip).toHaveAttribute("tabindex", "-1");
+  await expect(strip).toHaveAttribute("role", "group");
+  await expect(strip).toHaveAttribute("aria-label", "System status");
+
+  // Focus leaves: nothing scrolls there, so nothing is named or reachable.
+  await page.keyboard.press("Tab");
+  await expect(strip).not.toBeFocused();
+  await expect(strip).not.toHaveAttribute("tabindex", /.*/);
+  await expect(strip).not.toHaveAttribute("role", /.*/);
+  await expect(strip).not.toHaveAttribute("aria-label", /.*/);
+
+  // Narrow again: the stop and the name come back.
+  await page.setViewportSize({ width: 480, height: 800 });
+  await expect(strip).toHaveAttribute("tabindex", "0");
+  await expect(strip).toHaveAttribute("role", "group");
+
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
+test("the console view makes no outside request, on direct load and after a networked view", async ({ page }) => {
+  const local = /^(http:\/\/127\.0\.0\.1[:/]|data:|blob:)/;
+  let recording = false;
+  const outside = [];
+  page.on("request", (request) => {
+    if (recording && !local.test(request.url())) outside.push(request.url());
+  });
+  // Outside hosts are answered here, so the test does not depend on the network.
+  await page.route((url) => !local.test(url.href), (route) => route.fulfill({ status: 204, body: "" }));
+
+  const exercise = async () => {
+    await page.mouse.move(700, 400);
+    await page.mouse.wheel(0, -600);
+    await page.mouse.down();
+    await page.mouse.move(520, 320, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForTimeout(1200);
+  };
+
+  recording = true;
+  await page.goto("/console", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".shared-map-host canvas.maplibregl-canvas")).toBeVisible();
+  await expect(page.getByText("Map runtime available", { exact: false }).first()).toBeVisible();
+  await exercise();
+  expect(outside, "direct load").toEqual([]);
+
+  recording = false;
+  await page.locator('a[href="/live"]').first().click();
+  await expect(page).toHaveURL(/\/live\/?$/);
+  await page.waitForTimeout(1200);
+  await page.locator('a[href="/console"]').first().click();
+  await expect(page).toHaveURL(/\/console\/?$/);
+  await expect(page.getByText("Map runtime available", { exact: false }).first()).toBeVisible();
+  await page.waitForTimeout(600); // requests for the previous style that were already in flight
+  recording = true;
+  await exercise();
+  expect(outside, "after /live").toEqual([]);
 });

@@ -82,9 +82,12 @@ Aircraft relations are spatial: a nearest-airport line uses `method: proximity` 
 a corridor line uses `method: containment`, each with its distance. They are not
 dependencies or attributions.
 
-## Dashboard
+## Map views
 
-The **GIS** toggle on the map (`PuertoRicoMapShell.jsx`) shows
+The map tools belong to the shared map's evidence views (Observations, Routes,
+Airports, Aircraft Spatial Truth; see [ADR-0004](adr/0004-shared-map-views.md)).
+The Command Dashboard no longer has a map. The **GIS** toggle in a view's bar
+(`PuertoRicoMapShell.jsx`, the host of the map tools) opens a panel with
 `GisViewerControls.jsx` (search, home/back/forward extent, scale bar, cursor
 coordinates, per-layer opacity, save view to URL, bookmarks, print) and
 `GisAnalysisPanel.jsx` (Identify, Polygon query with a UTC time range, Time in

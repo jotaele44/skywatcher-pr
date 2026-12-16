@@ -98,3 +98,39 @@ test("map runtime installs attribution and performs deterministic WebGL cleanup"
   assert.equal(runtime.map.removed, true);
   runtime.destroy();
 });
+
+test("map runtime on a shared map removes only its own layers and leaves the map alive", () => {
+  const handlers = new Map();
+  const map = {
+    controls: [], sources: new Map(), layers: new Map([["foreign", { id: "foreign" }]]), removed: false,
+    isStyleLoaded: () => true,
+    on(event, handler) { handlers.set(event, handler); },
+    off(event, handler) { if (handlers.get(event) === handler) handlers.delete(event); },
+    addControl(control) { this.controls.push(control); },
+    removeControl(control) { this.controls = this.controls.filter((item) => item !== control); },
+    addSource(id, source) { this.sources.set(id, { ...source, setData() {} }); },
+    getSource(id) { return this.sources.get(id); },
+    removeSource(id) { this.sources.delete(id); },
+    addLayer(layer) { this.layers.set(layer.id, layer); },
+    getLayer(id) { return this.layers.get(id); },
+    removeLayer(id) { this.layers.delete(id); },
+    setLayoutProperty(id, key, value) { this.layers.get(id).layout[key] = value; },
+    getCenter() { return { lng: -66.25, lat: 18.22 }; },
+    getZoom() { return 7.2; }, getBearing() { return 0; }, getPitch() { return 0; },
+    jumpTo() {}, resize() {}, remove() { this.removed = true; },
+  };
+  class Control { constructor(options) { this.options = options; } }
+  let built = 0;
+  const maplibregl = { Map: class { constructor() { built += 1; } }, AttributionControl: Control, NavigationControl: Control, GeolocateControl: Control };
+  const runtime = createMapRuntime({ maplibregl, map, capabilityIndex: capabilities, selection: EMPTY_SELECTION, geolocationAvailable: false });
+  assert.equal(built, 0);
+  assert.equal(runtime.map, map);
+  assert.ok(map.layers.has("diagnostic-pr-extent-line"));
+  runtime.destroy();
+  assert.equal(map.removed, false);
+  assert.deepEqual([...map.layers.keys()], ["foreign"]);
+  assert.equal(map.sources.size, 0);
+  assert.equal(map.controls.length, 0);
+  assert.equal(handlers.size, 0);
+});
+

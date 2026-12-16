@@ -1,0 +1,267 @@
+/*
+ * Spatial-first layout profile (thehub-pr ADR 0020, GUI standard §4.1;
+ * skywatcher-pr ADR-0004).
+ *
+ * On a map view the shared map fills the window and everything else floats
+ * over it. Nothing here changes the size of the map: chrome is translucent and
+ * sits above it, and panels report the area they leave free as camera insets.
+ * Stacking uses the federation layer scale only.
+ */
+:root {
+  /* Values of the federation design tokens (layering, overlay layout). */
+  --fd-layer-base: 0;
+  --fd-layer-map-control: 10;
+  --fd-layer-sticky: 20;
+  --fd-layer-overlay: 30;
+  --fd-layer-dropdown: 40;
+  --fd-layer-drawer: 50;
+  --fd-layer-modal: 60;
+  --fd-layer-toast: 70;
+  --fd-layer-critical: 80;
+  --fd-layout-overlay-gap: 0.75rem;
+  --fd-layout-overlay-panel: 20rem;
+  --fd-layout-overlay-rail: 3rem;
+
+  --ov-glass: hsl(220 34% 6% / 0.86);
+  --ov-glass-strong: hsl(220 34% 6% / 0.94);
+  --ov-border: hsl(217 28% 24% / 0.9);
+}
+
+/* ── shared map ─────────────────────────────────────────────────────────── */
+.shared-map-host {
+  position: fixed;
+  inset: 0;
+  z-index: var(--fd-layer-base);
+  background: hsl(220 34% 4%);
+}
+.shared-map-host[data-visible="false"] {
+  visibility: hidden;
+}
+/* MapLibre's own controls stay inside the area the overlays leave free. */
+.shared-map-host .maplibregl-ctrl-top-left,
+.shared-map-host .maplibregl-ctrl-top-right { top: var(--map-inset-top, 0px); }
+.shared-map-host .maplibregl-ctrl-bottom-left,
+.shared-map-host .maplibregl-ctrl-bottom-right { bottom: var(--map-inset-bottom, 0px); }
+.shared-map-host .maplibregl-ctrl-top-left,
+.shared-map-host .maplibregl-ctrl-bottom-left { left: var(--map-inset-left, 0px); }
+.shared-map-host .maplibregl-ctrl-top-right,
+.shared-map-host .maplibregl-ctrl-bottom-right { right: var(--map-inset-right, 0px); }
+.shared-map-host .maplibregl-ctrl-top-left,
+.shared-map-host .maplibregl-ctrl-top-right,
+.shared-map-host .maplibregl-ctrl-bottom-left,
+.shared-map-host .maplibregl-ctrl-bottom-right { z-index: var(--fd-layer-map-control); }
+
+/* ── application frame ──────────────────────────────────────────────────── */
+.shell-chrome {
+  position: relative;
+  z-index: var(--fd-layer-sticky);
+}
+.shell[data-profile="data"] .shell-chrome {
+  background: hsl(var(--background));
+}
+/* The frame lets the map through wherever it has no chrome of its own. */
+.shell[data-profile="spatial"] .shell-chrome,
+.shell[data-profile="spatial"] .shell-body,
+.shell[data-profile="spatial"] .shell-column,
+.shell[data-profile="spatial"] .shell-main {
+  pointer-events: none;
+}
+.shell[data-profile="spatial"] [data-shell-part] {
+  pointer-events: auto;
+  background: var(--ov-glass);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+}
+.shell-nav-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-top: 1px solid hsl(var(--border));
+  border-right: 1px solid hsl(var(--border));
+  padding: 0.5rem;
+}
+.shell-action {
+  display: inline-flex;
+  min-height: 2rem;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.5rem;
+  background: hsl(var(--secondary));
+  padding: 0.25rem 0.5rem;
+  font-size: 11px;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+.shell-action:hover { background: hsl(var(--accent)); }
+.shell-action[aria-pressed="true"] { border-color: hsl(var(--primary) / 0.5); color: hsl(var(--primary)); }
+
+/* Map only: every piece of chrome steps aside; one control brings it back. */
+.shell[data-immersive="true"] .shell-chrome {
+  visibility: hidden;
+}
+.shell-restore {
+  position: fixed;
+  top: var(--fd-layout-overlay-gap);
+  left: var(--fd-layout-overlay-gap);
+  z-index: var(--fd-layer-overlay);
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--ov-border);
+  border-radius: 0.5rem;
+  background: var(--ov-glass-strong);
+  padding: 0.5rem 0.875rem;
+  font-size: 12px;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+
+/* ── map view frame ─────────────────────────────────────────────────────── */
+.map-frame {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: var(--fd-layout-overlay-gap);
+  padding: var(--fd-layout-overlay-gap);
+  pointer-events: none;
+}
+.map-frame-bar {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid var(--ov-border);
+  border-radius: 0.75rem;
+  background: var(--ov-glass);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+  padding: 0.375rem 0.625rem;
+  pointer-events: auto;
+}
+/* The title gives way before the toggles do: a clipped subtitle costs less than a clipped control. */
+.map-frame-title { display: flex; min-width: 5.5rem; flex: 0 20 auto; align-items: center; gap: 0.5rem; }
+.map-frame-toggles {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.25rem;
+  overflow-x: auto;
+  padding: 2px;
+}
+.map-frame-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 0.375rem; }
+.map-frame-notice {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+  border-radius: 0.5rem;
+  background: var(--ov-glass);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+.map-frame-notice:empty { display: none; }
+.map-frame-focus { grid-column: 1; grid-row: 3; min-height: 0; pointer-events: none; }
+.map-frame-side {
+  grid-column: 2;
+  grid-row: 3 / 5;
+  display: flex;
+  width: min(var(--fd-layout-overlay-panel), 80vw);
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--fd-layout-overlay-gap);
+  overflow-y: auto;
+  z-index: var(--fd-layer-overlay);
+}
+.map-frame[data-wide-side="true"] .map-frame-side { width: min(26rem, 80vw); }
+.map-frame-side:not(:has(.fd-overlay-panel:not([hidden]))) { display: none; }
+.map-frame-bottom {
+  grid-column: 1;
+  grid-row: 4;
+  display: flex;
+  min-width: 0;
+  max-height: 44vh;
+  flex-direction: column;
+  z-index: var(--fd-layer-overlay);
+}
+.map-frame-bottom[data-open="false"] { display: none; }
+
+/* Panels and their toggles are the shared overlay components
+   (@pr-federation/react): surface, border, header, pressed state and the hidden
+   state come from the package stylesheet. The rules below only place them inside
+   this application's map frame, where panels stack in a column (side) or fill a
+   dock (bottom) instead of being positioned one by one. */
+.map-frame .fd-overlay-panel {
+  position: relative;
+  flex: 0 0 auto;
+  width: auto;
+  max-height: none;
+  min-height: 0;
+  pointer-events: auto;
+}
+.map-frame .fd-overlay-panel.map-frame-panel-wide { flex: 1 1 auto; max-height: 100%; }
+.map-frame .fd-overlay-panel__body { padding: 0.75rem; }
+.map-frame-side .fd-overlay-panel__body { max-height: 60vh; }
+.map-frame .fd-overlay-panel__body.map-frame-flush { padding: 0; }
+
+.map-hover-tip {
+  position: fixed;
+  z-index: var(--fd-layer-overlay);
+  max-width: 220px;
+  transform: translate(-50%, -120%);
+  pointer-events: none;
+}
+
+/* ── phones: panels become bottom sheets, one group at a time ───────────── */
+@media (max-width: 767px) {
+  .map-frame {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+  .map-frame-bar { flex-wrap: nowrap; }
+  .map-frame-title p { display: none; }
+  .map-frame-side { grid-column: 1; grid-row: 4; width: auto; max-height: 48vh; }
+  .map-frame-bottom { grid-column: 1; grid-row: 5; max-height: 48vh; }
+  .map-frame-side .fd-overlay-panel__body { max-height: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell-chrome, .map-frame-bar { transition: none; }
+}
+@media (forced-colors: active) {
+  .fd-overlay-panel, .map-frame-bar, .shell-restore, .shell[data-profile="spatial"] [data-shell-part] {
+    background: Canvas;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1px solid CanvasText;
+  }
+}
+
+/* The GIS viewer controls ship class names without rules; give them the panel's
+   density so they read as controls rather than as body text. */
+.fd-overlay-panel .tools-panel { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; font-size: 12px; }
+.fd-overlay-panel .tools-panel .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+.fd-overlay-panel .tools-panel .col { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.fd-overlay-panel .tools-panel .tools-target { display: flex; flex-direction: column; gap: 0.25rem; font-size: 11px; color: hsl(var(--muted-foreground)); }
+.fd-overlay-panel .tools-panel input:not([type="range"]) {
+  width: 100%; min-height: 2rem; padding: 0.25rem 0.5rem; border: 1px solid hsl(var(--border));
+  border-radius: 0.375rem; background: hsl(var(--background) / 0.6); color: hsl(var(--foreground)); font-size: 12px;
+}
+.fd-overlay-panel .tools-panel input[type="range"] { width: 100%; }
+.fd-overlay-panel .tools-panel .navbtn {
+  min-height: 1.75rem; padding: 0.125rem 0.5rem; border: 1px solid hsl(var(--border)); border-radius: 0.375rem;
+  background: hsl(var(--secondary)); color: hsl(var(--foreground)); font-size: 11px;
+}
+.fd-overlay-panel .tools-panel .navbtn:disabled { opacity: 0.5; }
+.fd-overlay-panel .tools-panel .linklike { color: hsl(var(--primary)); font-size: 11px; text-align: left; text-decoration: underline; }
+.fd-overlay-panel .tools-panel .subtle { color: hsl(var(--muted-foreground)); font-size: 11px; }

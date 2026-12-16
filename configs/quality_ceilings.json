@@ -10,11 +10,11 @@
       "measured": "2026-12-08, mypy 2.4.1, scope [tool.mypy].files in pyproject.toml; 27 after typing public_safety records and snapshots and the fr24 screenshot jobs, certification and RLSM adapter (was 37 on main 7e329a0, after fr24/flight_coverage.py took it from 50)"
     },
     "tsc": {
-      "max_errors": 265,
+      "max_errors": 260,
       "pattern": "error TS[0-9]+:",
       "ok_exit_codes": [0, 1],
       "incomplete_patterns": ["error TS5[0-9]{3}:", "error TS18003:"],
-      "measured": "2026-11-28, TypeScript 7.0.2, frontend/jsconfig.json (strict false, maxNodeModuleJsDepth 0: JavaScript inside node_modules is not type-checked); 265 after typing the live airspace map (was 318)"
+      "measured": "2026-12-14, TypeScript 7.0.2, frontend/jsconfig.json (strict false, maxNodeModuleJsDepth 0: JavaScript inside node_modules is not type-checked); 260 after the shared full-window map (ADR-0004) removed the per-page map components (was 265, and 318 before the live airspace map was typed)"
     }
   }
 }

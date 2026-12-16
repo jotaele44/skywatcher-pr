@@ -39,17 +39,19 @@ function matchesPath(to, pathname) {
   return pathname === to || pathname.startsWith(`${to}/`);
 }
 
-export default function Sidebar({ onNavigate }) {
+// `collapsed` shrinks the sidebar to an icon rail (map views only); every
+// entry keeps its accessible name.
+export default function Sidebar({ onNavigate, collapsed = false }) {
   const { pathname } = useLocation();
   const activeTo = NAV.reduce(
     (best, item) => (matchesPath(item.to, pathname) && item.to.length > (best?.length ?? 0) ? item.to : best),
     null,
   );
   return (
-    <aside className="flex h-full w-60 shrink-0 flex-col border-r border-border bg-[hsl(220_34%_6%)]">
-      <div className="flex items-center gap-2.5 border-b border-border px-4 py-4">
+    <aside data-shell-part="nav" data-collapsed={collapsed ? "true" : "false"} className={`flex h-full shrink-0 flex-col border-r border-border bg-[hsl(220_34%_6%)] ${collapsed ? "w-14" : "w-60"}`}>
+      <div className={`flex items-center gap-2.5 border-b border-border py-4 ${collapsed ? "justify-center px-2" : "px-4"}`}>
         <img src={brandMark} alt="" aria-hidden="true" className="h-9 w-9 rounded-lg" />
-        <div className="min-w-0">
+        <div className={collapsed ? "sr-only" : "min-w-0"}>
           <p className="truncate text-sm font-bold tracking-tight text-foreground">{PROGRAM.appName}</p>
           <p className="truncate font-mono text-[10px] text-muted-foreground">{PROGRAM.federationRole}</p>
         </div>
@@ -65,20 +67,21 @@ export default function Sidebar({ onNavigate }) {
               to={item.to}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
+              title={collapsed ? item.label : undefined}
+              className={`flex items-center gap-3 rounded-lg py-2 text-sm font-medium transition ${collapsed ? "justify-center px-0" : "px-3"} ${
                 active
                   ? "bg-primary/12 text-primary ring-1 ring-primary/25"
                   : "text-muted-foreground hover:bg-secondary hover:text-foreground"
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
-              <span className="truncate">{item.label}</span>
+              <span className={collapsed ? "sr-only" : "truncate"}>{item.label}</span>
             </Link>
           );
         })}
       </nav>
 
-      <div className="border-t border-border px-3 py-3">
+      <div className={collapsed ? "sr-only" : "border-t border-border px-3 py-3"}>
         <div className="rounded-lg border border-[hsl(38_100%_50%/0.25)] bg-[hsl(38_100%_50%/0.06)] px-2.5 py-2">
           <p className="text-[9px] font-bold uppercase tracking-wider text-[hsl(38_100%_64%)]">Production Status</p>
           <p className="mt-0.5 font-mono text-[10px] font-semibold text-[hsl(38_100%_64%)]">

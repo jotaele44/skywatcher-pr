@@ -1,6 +1,6 @@
 import React from "react";
 import { Satellite, MapPin, Network, CheckCircle2, XCircle, FlaskConical } from "lucide-react";
-import { PROGRAM } from "@/lib/skywatcher";
+import { PROGRAM, READINESS_GATE } from "@/lib/skywatcher";
 import { scrollRegion } from "@/lib/scrollRegion";
 
 const TONE = {
@@ -11,13 +11,20 @@ const TONE = {
   default: "text-foreground",
 };
 
+const gateCell = (label, ready) => ({
+  icon: ready ? CheckCircle2 : XCircle,
+  label,
+  value: ready ? "Ready" : "Blocked",
+  tone: ready ? "ready" : "blocked",
+});
+
 const CELLS = [
   { icon: Satellite, value: PROGRAM.appName, tone: "primary" },
   { value: PROGRAM.programId },
   { icon: MapPin, value: PROGRAM.jurisdiction },
   { icon: Network, label: "Hub", value: PROGRAM.parentHub },
-  { icon: CheckCircle2, label: "Discovery", value: "Ready", tone: "ready" },
-  { icon: XCircle, label: "Live Exec", value: "Blocked", tone: "blocked" },
+  gateCell("Discovery", READINESS_GATE.readyForHubDiscovery),
+  gateCell("Live Exec", READINESS_GATE.readyForHubLiveExecution),
   { icon: FlaskConical, label: "Data Mode", value: "Diagnostic / Synthetic until replaced", tone: "synthetic" },
 ];
 
@@ -34,7 +41,7 @@ function Cell({ icon: Icon, label, value, tone = "default" }) {
 
 export default function TopStatusStrip() {
   return (
-    <div {...scrollRegion("System status")} className="z-30 flex items-center gap-x-5 gap-y-1 overflow-x-auto border-b border-border bg-[hsl(220_34%_6%)] px-4 py-2 scrollbar-thin">
+    <div {...scrollRegion("System status")} data-shell-part="strip" className="flex items-center gap-x-5 gap-y-1 overflow-x-auto border-b border-border bg-[hsl(220_34%_6%)] px-4 py-2 scrollbar-thin">
       {CELLS.map((c, i) => (
         <React.Fragment key={i}>
           {i > 0 && <span className="text-border">|</span>}

@@ -51,7 +51,8 @@
       "scripts/validate_flight_corpus_v4_import.py",
       "src/skywatcher/flight_corpus_v4.py",
       "scripts/import_fr24_icon_reference_library.py",
-      "tools/check_docs_sync.py"
+      "tools/check_docs_sync.py",
+      "tools/check_merge_integrity.py"
     ]
   },
   "capabilities": [
@@ -398,6 +399,8 @@
           "src/skywatcher/fr24/screenshot_certification.py"
         ],
         "endpoints": [
+          "POST /",
+          "GET /",
           "GET /{job_id}",
           "GET /{job_id}/results",
           "POST /{job_id}/control",
@@ -1146,9 +1149,11 @@
           "desktop/setup.py:build_parser",
           "desktop/setup.py:candidate_node_dirs",
           "desktop/setup.py:choose_language",
+          "desktop/setup.py:clear_node_modules",
           "desktop/setup.py:explain_failure",
           "desktop/setup.py:fingerprint",
           "desktop/setup.py:git_is_usable",
+          "desktop/setup.py:install_frontend_packages",
           "desktop/setup.py:install_private_node",
           "desktop/setup.py:interactive",
           "desktop/setup.py:is_current",
@@ -1445,6 +1450,66 @@
           "src/skywatcher/gis_airspace.py:nearest_airport_relations",
           "src/skywatcher/gis_airspace.py:time_in_area",
           "src/skywatcher/gis_airspace.py:what_if_zone"
+        ]
+      }
+    },
+    {
+      "id": "full-window-map-workspace",
+      "classification": "client_only",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "One MapLibre map fills the window and stays alive across the map views; navigation, filters, tables and tools are overlay panels that never resize it. Client-only layout and camera behaviour; the data each view draws belongs to that view's own capability. See docs/adr/0004-shared-map-views.md. Scroll boxes in the shell (the status strip, drawers, tables) are a keyboard stop and a named group only while they scroll, and keep focus when the window loses it (frontend/src/lib/scrollRegion.js). The status strip is tested on /readiness, a data page that shares this shell with the map hidden.",
+      "frontend": {
+        "routes": [
+          "/observations",
+          "/routes",
+          "/airports",
+          "/spatial-truth",
+          "/console",
+          "/live",
+          "/readiness"
+        ],
+        "e2e_routes": [
+          "/observations",
+          "/routes",
+          "/airports",
+          "/spatial-truth",
+          "/console",
+          "/live",
+          "/readiness"
+        ],
+        "components": [
+          "frontend/src/components/skywatcher/Layout.jsx",
+          "frontend/src/components/overlay/MapViewFrame.jsx",
+          "frontend/src/components/overlay/overlayParts.jsx",
+          "frontend/src/components/overlay/ShellContext.jsx",
+          "frontend/src/map/SharedMap.jsx",
+          "frontend/src/map/sharedMapStore.js",
+          "frontend/src/map/views.js",
+          "frontend/src/map/evidenceLayers.js",
+          "frontend/src/styles/overlay-shell.css",
+          "frontend/src/lib/scrollRegion.js",
+          "frontend/src/components/skywatcher/TopStatusStrip.jsx",
+          "frontend/src/components/skywatcher/SideDrawer.jsx"
+        ],
+        "discoverability": [
+          "frontend/src/components/skywatcher/Sidebar.jsx",
+          "frontend/src/components/skywatcher/Layout.jsx"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_gui_parity.py"
+        ],
+        "unit": [
+          "frontend/src/map/sharedMapStore.test.js",
+          "frontend/src/components/overlay/overlay.test.jsx",
+          "frontend/src/components/skywatcher/Layout.test.jsx",
+          "frontend/src/lib/scrollRegion.test.jsx",
+          "frontend/src/components/skywatcher/SideDrawer.test.jsx"
+        ],
+        "e2e": [
+          "frontend/tests/gui-parity.spec.mjs"
         ]
       }
     }

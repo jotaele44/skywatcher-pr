@@ -1,18 +1,21 @@
 import React, { useState, useMemo } from "react";
-import { TowerControl, Plane, Route as RouteIcon } from "lucide-react";
+import { TowerControl, Plane, Route as RouteIcon, Table2, LocateFixed } from "lucide-react";
 import { useSkywatcher, useResolvers } from "@/lib/SkywatcherData";
 import { useDrawers } from "@/components/skywatcher/drawers/DrawerHub";
-import PageHeader from "@/components/skywatcher/PageHeader";
 import DiagnosticNoticeBanner from "@/components/skywatcher/DiagnosticNoticeBanner";
-import Panel from "@/components/skywatcher/Panel";
+import MapViewFrame from "@/components/overlay/MapViewFrame";
+import { useEvidenceView } from "@/map/SharedMap";
 import SyntheticDataBadge from "@/components/skywatcher/SyntheticDataBadge";
 import SourceProvenanceBadge from "@/components/skywatcher/SourceProvenanceBadge";
-import PuertoRicoMapShell from "@/components/skywatcher/PuertoRicoMapShell";
 import EmptyState from "@/components/skywatcher/EmptyState";
 import LoadingState from "@/components/skywatcher/LoadingState";
 import { Toolbar, SearchInput } from "@/components/skywatcher/Toolbar";
 import { scrollRegion } from "@/lib/scrollRegion";
 
+const NO_ROWS = [];
+
+// Map view: the filtered airports are drawn on the shared map; the registry
+// table floats over it.
 export default function Airports() {
   const d = useSkywatcher();
   const r = useResolvers();
@@ -25,16 +28,11 @@ export default function Airports() {
     return rows;
   }, [d.airports, q]);
 
-  if (d.loading) return <LoadingState />;
+  const { store } = useEvidenceView("airports", { airports: filtered, observations: d.observations, assets: NO_ROWS, routes: NO_ROWS });
 
-  return (
-    <div className="space-y-5">
-      <PageHeader title="Puerto Rico Airports" subtitle="Public airport registry references & observation context" icon={TowerControl} />
-      <DiagnosticNoticeBanner />
-
-      <PuertoRicoMapShell airports={filtered} observations={d.observations} assets={[]} routes={[]} height={280} title="PR Airport Registry Context" />
-
-      <Panel bodyClassName="space-y-4">
+  const records = () => (
+      <div className="space-y-4">
+        <DiagnosticNoticeBanner />
         <Toolbar>
           <SearchInput value={q} onChange={setQ} placeholder="Search airport, FAA, ICAO, municipality…" />
         </Toolbar>
@@ -54,6 +52,7 @@ export default function Airports() {
                   <th className="px-3 py-2 font-semibold">Obs</th>
                   <th className="px-3 py-2 font-semibold">Linked Aircraft / Routes</th>
                   <th className="px-3 py-2 font-semibold">Source</th>
+                  <th className="px-3 py-2 font-semibold"><span className="sr-only">Map</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -82,6 +81,19 @@ export default function Airports() {
                         </div>
                       </td>
                       <td className="px-3 py-2.5"><SourceProvenanceBadge source="registry_match" /></td>
+                      <td className="px-3 py-2.5">
+                        {a.latitude != null && a.longitude != null && (
+                          <button
+                            type="button"
+                            aria-label={`Show ${a.airport_name} on the map`}
+                            title="Show on map"
+                            onClick={() => store.flyTo({ center: [Number(a.longitude), Number(a.latitude)], minZoom: 11 })}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded border border-border bg-secondary/60 text-muted-foreground hover:text-primary"
+                          >
+                            <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}
@@ -89,7 +101,21 @@ export default function Airports() {
             </table>
           </div>
         )}
-      </Panel>
-    </div>
+      </div>
+  );
+
+  if (d.loading) return <div className="pointer-events-auto"><LoadingState /></div>;
+
+  return (
+    <MapViewFrame
+      viewId="airports"
+      title="Puerto Rico Airports"
+      subtitle="Public airport registry references & observation context"
+      icon={TowerControl}
+      notice={<DiagnosticNoticeBanner compact />}
+      noticeUnless="records"
+      toolSlots
+      panels={[{ id: "records", label: "Airports", icon: Table2, placement: "bottom", defaultOpen: true, render: records }]}
+    />
   );
 }

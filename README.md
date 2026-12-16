@@ -74,6 +74,15 @@ See [docs/console/LIVE_AIRSPACE.md](docs/console/LIVE_AIRSPACE.md) for the
 function-by-function map and every data source, and
 [ADR-0003](docs/adr/0003-live-public-feed-map.md) for the decision.
 
+## One map, six views
+
+Live Airspace, the Interactive Console, Observations, Routes, PR Airports and
+Aircraft Spatial Truth are views of one map that fills the window and stays alive
+between them; the sidebar, filters, tables and tools are panels over it. The
+console view switches that map to its offline basemap and makes no outside
+request. Other pages keep the ordinary page layout. See
+[ADR-0004](docs/adr/0004-shared-map-views.md).
+
 ## GIS viewer
 
 The map's **GIS** toggle adds search (airport codes, names, coordinates), identify

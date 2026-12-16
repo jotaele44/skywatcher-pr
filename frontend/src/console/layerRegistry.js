@@ -115,3 +115,15 @@ export function setRegisteredLayerVisibility(map, layerId, visible) {
     if (map.getLayer(layer.id)) map.setLayoutProperty(layer.id, "visibility", visible ? "visible" : "none");
   }
 }
+
+// Remove every registry layer and source from a map the console does not own.
+export function removeRegisteredLayers(map) {
+  for (const entry of LAYER_REGISTRY) {
+    try {
+      for (const layer of entry.layers) if (map.getLayer(layer.id)) map.removeLayer(layer.id);
+      if (map.getSource(entry.sourceId)) map.removeSource(entry.sourceId);
+    } catch {
+      // The style was already replaced; nothing of ours is left in it.
+    }
+  }
+}

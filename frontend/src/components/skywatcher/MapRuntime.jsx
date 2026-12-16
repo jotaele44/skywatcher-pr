@@ -1,38 +1,39 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import maplibregl from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
 import { createMapRuntime } from "@/console/mapRuntimeAdapter";
+import { viewportFromMap } from "@/console/viewportState";
 
+// Console runtime on the application's shared map (ADR-0004).
+//
+// Renders nothing: the map is the full-window backdrop owned by the frame.
+// While the console view is ready this adds the capability-gated console
+// layers and controls to it, and takes them off again on the way out.
 export default function MapRuntime({
+  map,
+  ready,
   capabilityIndex,
   basemapId,
-  viewport,
   selection,
   layerVisibility,
   onViewportChange,
   onSelectionChange,
   onRuntimeError,
-  height = 560,
 }) {
-  const containerRef = useRef(null);
   const runtimeRef = useRef(null);
-  const viewportRef = useRef(viewport);
   const selectionRef = useRef(selection);
   const layerVisibilityRef = useRef(layerVisibility);
 
-  viewportRef.current = viewport;
   selectionRef.current = selection;
   layerVisibilityRef.current = layerVisibility;
 
   useEffect(() => {
-    if (!containerRef.current) return undefined;
+    if (!map || !ready) return undefined;
     try {
       runtimeRef.current = createMapRuntime({
         maplibregl,
-        container: containerRef.current,
+        map,
         capabilityIndex,
         basemapId,
-        viewport: viewportRef.current,
         selection: selectionRef.current,
         layerVisibility: layerVisibilityRef.current,
         onViewportChange,
@@ -42,16 +43,14 @@ export default function MapRuntime({
       onRuntimeError?.(error);
       return undefined;
     }
-
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => runtimeRef.current?.resize());
-    if (observer) observer.observe(containerRef.current);
+    // The camera is shared between views: report where the map already is.
+    onViewportChange?.(viewportFromMap(map));
 
     return () => {
-      observer?.disconnect();
       runtimeRef.current?.destroy();
       runtimeRef.current = null;
     };
-  }, [basemapId, capabilityIndex, onRuntimeError, onSelectionChange, onViewportChange]);
+  }, [map, ready, basemapId, capabilityIndex, onRuntimeError, onSelectionChange, onViewportChange]);
 
   useEffect(() => {
     runtimeRef.current?.updateSelection(selection);
@@ -63,12 +62,5 @@ export default function MapRuntime({
     }
   }, [layerVisibility]);
 
-  return (
-    <div className="relative overflow-hidden rounded-lg border border-border bg-[hsl(220_34%_5%)]" style={{ height }}>
-      <div ref={containerRef} className="h-full w-full" aria-label="Interactive Puerto Rico airspace console map" />
-      <div className="pointer-events-none absolute left-3 top-3 rounded border border-primary/30 bg-[hsl(220_34%_6%/0.92)] px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-primary">
-        Diagnostic map runtime
-      </div>
-    </div>
-  );
+  return null;
 }

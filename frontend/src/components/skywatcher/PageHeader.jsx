@@ -2,7 +2,10 @@ import React from "react";
 import { Radar } from "lucide-react";
 import { PROGRAM, DISCLAIMER } from "@/lib/skywatcher";
 
-export default function PageHeader({ title, subtitle, icon: Icon, actions }) {
+// `headingLevel` is 2 where the header sits inside a map view, whose frame
+// already carries the page's h1.
+export default function PageHeader({ title, subtitle, icon: Icon, actions, headingLevel = 1 }) {
+  const Heading = headingLevel === 2 ? "h2" : "h1";
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -13,7 +16,7 @@ export default function PageHeader({ title, subtitle, icon: Icon, actions }) {
             </div>
           )}
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground">{title}</h1>
+            <Heading className="text-xl font-bold tracking-tight text-foreground">{title}</Heading>
             {subtitle && <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>}
           </div>
         </div>

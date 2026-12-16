@@ -6,6 +6,10 @@ import { axe } from 'vitest-axe';
 // The sidebar and the status strip read application data; this test is about
 // the frame around them.
 vi.mock('./Sidebar', () => ({ default: () => <nav aria-label="Primary">sidebar</nav> }));
+// The frame loads the map engine for its map views; jsdom has no WebGL and
+// this route is a data-first page that never creates a map.
+vi.mock('maplibre-gl', () => ({ default: {} }));
+vi.mock('maplibre-gl/dist/maplibre-gl.css', () => ({}));
 vi.mock('./TopStatusStrip', () => ({ default: () => <div>status</div> }));
 
 import Layout from '@/components/skywatcher/Layout';

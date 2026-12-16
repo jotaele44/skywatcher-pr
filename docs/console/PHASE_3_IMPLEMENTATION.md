@@ -13,7 +13,7 @@ The backend remains the producer boundary. The frontend reads `/api/console/capa
 - `viewportState.js` — bounded, persistent camera state.
 - `selectionState.js` — explicit coordinate/feature selection model.
 - `mapRuntimeAdapter.js` — MapLibre construction, controls, event binding, layer installation, and deterministic cleanup.
-- `MapRuntime.jsx` — React lifecycle wrapper with `ResizeObserver` cleanup.
+- `MapRuntime.jsx` — React lifecycle wrapper. Since [ADR-0004](../adr/0004-shared-map-views.md) it attaches the runtime to the shared map and no longer owns an element or a `ResizeObserver`.
 - `Console.jsx` — `/console` route and base console shell.
 
 ## Offline baseline
@@ -49,11 +49,11 @@ Playback, viewport aircraft, operational airport state, aircraft labels, ATC ove
 
 1. removes all registered event handlers;
 2. removes every runtime-installed control;
-3. calls `map.remove()` once;
+3. calls `map.remove()` once when it built the map itself; on a shared map
+   ([ADR-0004](../adr/0004-shared-map-views.md)) it removes its registered layers and
+   sources instead and leaves the map alive;
 4. is idempotent.
-
-The React wrapper disconnects its `ResizeObserver` before invoking runtime destruction.
 
 ## Preservation
 
-Phase 3 preserves the existing pages, `PuertoRicoMapShell`, static Leaflet reports, desktop wrapper, generic entity API, Phase 1 schemas/migrations, and Phase 2 repository/query services.
+Phase 3 preserved the existing pages, `PuertoRicoMapShell` (since ADR-0004 the host of the map tools, not a map component), static Leaflet reports, desktop wrapper, generic entity API, Phase 1 schemas/migrations, and Phase 2 repository/query services.
