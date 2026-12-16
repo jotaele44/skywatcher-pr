@@ -136,6 +136,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "err.node_list": "The Node.js release list could not be read.",
         "err.archive": "The Node.js archive contains an unexpected entry: {name}",
         "err.no_dist": "The dashboard build did not produce {path}.",
+        "err.modules_busy": "Another program is using the dashboard's files in {path}. Close any running copy of the dashboard or other setup window, then try again.",
+        "note.clean_modules": "A leftover dashboard install was in the way. Clearing it and trying once more.",
         "err.no_frontend": "This app's configuration names no dashboard folder (FRONTEND_DIR / DIST_DIR).",
         "help.description": "Set up and start {app}.",
         "help.launch": "start the app after making sure it is set up",
@@ -189,6 +191,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "err.node_list": "No se pudo leer la lista de versiones de Node.js.",
         "err.archive": "El archivo de Node.js contiene una entrada inesperada: {name}",
         "err.no_dist": "La construcción del panel no produjo {path}.",
+        "err.modules_busy": "Otro programa está usando los archivos del panel en {path}. Cierre cualquier copia del panel u otra ventana de instalación en uso y vuelva a intentar.",
+        "note.clean_modules": "Una instalación anterior del panel estorbaba. Se está limpiando para intentar una vez más.",
         "err.no_frontend": "La configuración de esta aplicación no indica la carpeta del panel (FRONTEND_DIR / DIST_DIR).",
         "help.description": "Instala e inicia {app}.",
         "help.launch": "inicia la aplicación tras comprobar que está instalada",
@@ -745,6 +749,42 @@ def resolve_npm(console: Console | None = None) -> tuple[str, Path | None]:
     return found, bin_dir
 
 
+def clear_node_modules(console: Console, modules: Path) -> bool:
+    """Remove a dashboard node_modules that npm could not; True once it is gone.
+
+    An install that was interrupted leaves folders npm then fails to delete
+    (ENOTEMPTY), and it fails the same way on every later run.
+    """
+    for attempt in range(1, 4):
+        shutil.rmtree(modules, ignore_errors=True)
+        if not modules.exists():
+            console.log(f"removed {modules} (attempt {attempt})")
+            return True
+        time.sleep(1)
+    console.log(f"could not remove {modules}")
+    return False
+
+
+def install_frontend_packages(console: Console, npm: str, env: dict[str, str]) -> None:
+    """Install the dashboard's packages, clearing a broken node_modules once."""
+    assert FRONTEND_DIR is not None
+    lock = FRONTEND_DIR / "package-lock.json"
+    cmd = [npm, "ci" if lock.exists() else "install", "--no-audit", "--no-fund"]
+    modules = FRONTEND_DIR / "node_modules"
+    try:
+        console.run(cmd, cwd=FRONTEND_DIR, env=env, what=t("step.dashboard"))
+        return
+    except SetupError:
+        # With no node_modules there is nothing of ours to repair: the cause is
+        # the network or the packages, and running it again would not help.
+        if not modules.exists():
+            raise
+    console.say(t("note.clean_modules"))
+    if not clear_node_modules(console, modules):
+        raise SetupError(t("err.modules_busy", path=modules))
+    console.run(cmd, cwd=FRONTEND_DIR, env=env, what=t("step.dashboard"))
+
+
 def build_frontend(console: Console) -> None:
     if FRONTEND_DIR is None or DIST_DIR is None:
         raise SetupError(t("err.no_frontend"))
@@ -761,9 +801,7 @@ def build_frontend(console: Console) -> None:
     env.update({str(k): str(v) for k, v in setting("EXTRA_BUILD_ENV", {}).items()})
 
     console.step("step.dashboard")
-    lock = FRONTEND_DIR / "package-lock.json"
-    console.run([npm, "ci" if lock.exists() else "install", "--no-audit", "--no-fund"],
-                cwd=FRONTEND_DIR, env=env, what=t("step.dashboard"))
+    install_frontend_packages(console, npm, env)
     console.run([npm, "run", "build"], cwd=FRONTEND_DIR, env=env, what=t("step.dashboard"))
     if not (DIST_DIR / "index.html").is_file():
         raise SetupError(t("err.no_dist", path=DIST_DIR / "index.html"))
