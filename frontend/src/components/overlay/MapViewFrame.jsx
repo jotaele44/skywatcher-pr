@@ -1,8 +1,8 @@
 import React, { useCallback, useLayoutEffect, useRef } from "react";
 import { useSharedMap } from "@/map/SharedMap";
 import { NO_INSETS } from "@/map/sharedMapStore";
-import { OverlayPanel, OverlayToggle } from "./OverlayPanel";
-import { useOverlayLayout } from "./useOverlayLayout";
+import { OverlayPanel, OverlayToggle } from "@/components/overlay/overlayParts";
+import { useFederationOverlayLayout as useOverlayLayout } from "@pr-federation/react";
 import { useShell } from "./ShellContext";
 
 /**
@@ -127,7 +127,7 @@ export default function MapViewFrame({ viewId, title, subtitle = "", icon: Icon 
 
       <div className="map-frame-bottom" data-open={bottom.anyOpen ? "true" : "false"}>
         {panels.filter((panel) => panel.placement === "bottom").map((panel) => (
-          <OverlayPanel key={panel.id} id={panel.id} title={panel.label} open={bottom.isOpen(panel.id)} onClose={() => bottom.close(panel.id)} keepMounted={panel.keepMounted !== false} className="ov-panel-wide" bodyClassName={panel.bodyClassName}>
+          <OverlayPanel key={panel.id} id={panel.id} title={panel.label} open={bottom.isOpen(panel.id)} onClose={() => bottom.close(panel.id)} keepMounted={panel.keepMounted !== false} className="map-frame-panel-wide" bodyClassName={panel.bodyClassName}>
             {panel.render()}
           </OverlayPanel>
         ))}

@@ -16,8 +16,8 @@ import {
   CLICKABLE_LAYERS, EMPTY, MARKER_STYLES, gisSourceIdFor, installEvidenceLayers, removeEvidenceLayers,
   setLayersVisible, toLineCollection, toPointCollection,
 } from "@/map/evidenceLayers";
-import { OverlayPanel, OverlayToggle } from "@/components/overlay/OverlayPanel";
-import { useOverlayLayout } from "@/components/overlay/useOverlayLayout";
+import { OverlayPanel, OverlayToggle } from "@/components/overlay/overlayParts";
+import { useFederationOverlayLayout as useOverlayLayout } from "@pr-federation/react";
 import { useShell } from "@/components/overlay/ShellContext";
 
 // Evidence tools of the shared map (ADR-0004).
@@ -342,15 +342,15 @@ function EvidenceTools() {
         </div>
       </OverlayPanel>
 
-      <OverlayPanel id="tool-tools" title="Spatial tools" open={panels.isOpen("tools")} onClose={() => panels.close("tools")} bodyClassName="ov-flush" keepMounted={false}>
+      <OverlayPanel id="tool-tools" title="Spatial tools" open={panels.isOpen("tools")} onClose={() => panels.close("tools")} bodyClassName="map-frame-flush" keepMounted={false}>
         <SpatialToolsPanel {...spatialTools} />
       </OverlayPanel>
 
-      <OverlayPanel id="tool-track" title="Track scrubber" open={panels.isOpen("track")} onClose={() => panels.close("track")} bodyClassName="ov-flush" keepMounted={false}>
+      <OverlayPanel id="tool-track" title="Track scrubber" open={panels.isOpen("track")} onClose={() => panels.close("track")} bodyClassName="map-frame-flush" keepMounted={false}>
         <TrackTimeScrubber map={mapRef.current} mapReady={mapReady} />
       </OverlayPanel>
 
-      <OverlayPanel id="tool-gis" title="GIS" open={panels.isOpen("gis")} onClose={() => panels.close("gis")} bodyClassName="ov-flush" keepMounted={false}>
+      <OverlayPanel id="tool-gis" title="GIS" open={panels.isOpen("gis")} onClose={() => panels.close("gis")} bodyClassName="map-frame-flush" keepMounted={false}>
         <GisViewerControls {...gisViewer} />
         <GisAnalysisPanel {...gisAnalysis} />
       </OverlayPanel>

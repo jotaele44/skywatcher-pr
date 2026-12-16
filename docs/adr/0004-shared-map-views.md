@@ -39,8 +39,10 @@ fills the window, and navigation, filters, tables and tools are laid over it.
    Each removes exactly its own layers, sources, controls and handlers on
    `destroy()`. Without a `map` argument the last two still build their own, as
    before.
-5. **Chrome is overlay.** `components/overlay/` holds the panel, toggle and
-   view-frame components. A closed panel is `hidden` and `inert`. Panels report
+5. **Chrome is overlay.** `components/overlay/` holds the view frame and the
+   shell context. The panel, its toggle and the remembered open/closed state
+   are the shared overlay components of `@pr-federation/react` (since the
+   2026-12 migration; before that they were local copies in the same folder). A closed panel is `hidden` and `inert`. Panels report
    the area they leave free; camera moves are offset into that area. The sidebar
    collapses to a rail. "Map only" hides all chrome; a visible button, `Esc` and
    `Alt+M` restore it. Stacking uses the federation `--fd-layer-*` values.
