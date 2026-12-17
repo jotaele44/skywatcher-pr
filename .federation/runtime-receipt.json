@@ -1,0 +1,542 @@
+{
+  "schema_version": "federation.gui-runtime-receipt/1.0",
+  "repository": "Jotaele44/skywatcher-pr",
+  "subject_commit": "d195d6cab363474c7e0a0456c6dc7ea5a10c558a",
+  "generated_at": "2026-12-16T23:15:05.105Z",
+  "generator": {
+    "tool": "playwright",
+    "version": "1.66.0",
+    "spec": "frontend/tests/runtime-receipt.spec.mjs",
+    "projects": [
+      "desktop-chromium",
+      "mobile-chromium"
+    ]
+  },
+  "run": {
+    "kind": "local"
+  },
+  "bound_paths": [
+    "adsb",
+    "data/reference/pr_airports.jsonl",
+    "exports/examples/synthetic_airspace_package",
+    "frontend/index.html",
+    "frontend/package-lock.json",
+    "frontend/package.json",
+    "frontend/runtime-receipt.playwright.config.mjs",
+    "frontend/tests/runtime-receipt.spec.mjs",
+    "frontend/tests/support/runtime-receipt.mjs",
+    "frontend/vite.config.js",
+    "gis_intelligence.py",
+    "server/backend/requirements.txt"
+  ],
+  "dimensions": {
+    "data": {
+      "result": "PASS",
+      "checks": [
+        {
+          "id": "data:/",
+          "kind": "route_backend_data",
+          "target": "/",
+          "outcome": "pass",
+          "detail": "/: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "data:/aircraft",
+          "kind": "route_backend_data",
+          "target": "/aircraft",
+          "outcome": "pass",
+          "detail": "/aircraft: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "data:/airports",
+          "kind": "route_backend_data",
+          "target": "/airports",
+          "outcome": "pass",
+          "detail": "/airports: 22 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/geo/corridors.geojson 200; GET /api/geo/infrastructure.geojson 200; GET /api/geo/observations/heatmap.geojson 200; GET /api/gis/catalog 200"
+        },
+        {
+          "id": "data:/calibration",
+          "kind": "route_backend_data",
+          "target": "/calibration",
+          "outcome": "pass",
+          "detail": "/calibration: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "data:/console",
+          "kind": "route_backend_data",
+          "target": "/console",
+          "outcome": "pass",
+          "detail": "/console: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/console/capabilities 200"
+        },
+        {
+          "id": "data:/export",
+          "kind": "route_backend_data",
+          "target": "/export",
+          "outcome": "pass",
+          "detail": "/export: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "data:/flight-archive",
+          "kind": "route_backend_data",
+          "target": "/flight-archive",
+          "outcome": "pass",
+          "detail": "/flight-archive: 20 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/flight-acquisition/p1/status 200; GET /api/flight-corpus/archive/snapshots 200"
+        },
+        {
+          "id": "data:/fr24",
+          "kind": "route_backend_data",
+          "target": "/fr24",
+          "outcome": "pass",
+          "detail": "/fr24: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "data:/infrastructure",
+          "kind": "route_backend_data",
+          "target": "/infrastructure",
+          "outcome": "pass",
+          "detail": "/infrastructure: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "data:/live",
+          "kind": "route_backend_data",
+          "target": "/live",
+          "outcome": "pass",
+          "detail": "/live: 20 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/console/live/aircraft 200; GET /api/console/live/status 200; live feed upstream_unavailable"
+        },
+        {
+          "id": "data:/observations",
+          "kind": "route_backend_data",
+          "target": "/observations",
+          "outcome": "pass",
+          "detail": "/observations: 22 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/geo/corridors.geojson 200; GET /api/geo/infrastructure.geojson 200; GET /api/geo/observations/heatmap.geojson 200; GET /api/gis/catalog 200"
+        },
+        {
+          "id": "data:/readiness",
+          "kind": "route_backend_data",
+          "target": "/readiness",
+          "outcome": "pass",
+          "detail": "/readiness: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "data:/review",
+          "kind": "route_backend_data",
+          "target": "/review",
+          "outcome": "pass",
+          "detail": "/review: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "data:/routes",
+          "kind": "route_backend_data",
+          "target": "/routes",
+          "outcome": "pass",
+          "detail": "/routes: 27 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/flight-corpus/v4/airport-edge-recurrence 200; GET /api/flight-corpus/v4/deep-interface 200; GET /api/flight-corpus/v4/family-provenance 200; GET /api/flight-corpus/v4/route-family-recurrence 200; GET /api/flight-corpus/v4/status 200; GET /api/geo/corridors.geojson 200; GET /api/geo/infrastructure.geojson 200; GET /api/geo/observations/heatmap.geojson 200; GET /api/gis/catalog 200"
+        },
+        {
+          "id": "data:/satim/dirt-paths",
+          "kind": "route_backend_data",
+          "target": "/satim/dirt-paths",
+          "outcome": "pass",
+          "detail": "/satim/dirt-paths: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "data:/sky-cameras",
+          "kind": "route_backend_data",
+          "target": "/sky-cameras",
+          "outcome": "pass",
+          "detail": "/sky-cameras: 20 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/sky-cameras 200; GET /api/sky-cameras/coverage 200"
+        },
+        {
+          "id": "data:/space-track",
+          "kind": "route_backend_data",
+          "target": "/space-track",
+          "outcome": "pass",
+          "detail": "/space-track: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/space-track/status 200"
+        },
+        {
+          "id": "data:/space-track/sky",
+          "kind": "route_backend_data",
+          "target": "/space-track/sky",
+          "outcome": "pass",
+          "detail": "/space-track/sky: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/space-track/sky/recommend 200"
+        },
+        {
+          "id": "data:/spatial-truth",
+          "kind": "route_backend_data",
+          "target": "/spatial-truth",
+          "outcome": "pass",
+          "detail": "/spatial-truth: 22 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/geo/corridors.geojson 200; GET /api/geo/infrastructure.geojson 200; GET /api/geo/observations/heatmap.geojson 200; GET /api/gis/catalog 200"
+        }
+      ]
+    },
+    "identity": {
+      "result": "PASS",
+      "checks": [
+        {
+          "id": "identity:observation",
+          "kind": "identity_round_trip",
+          "target": "/observations",
+          "outcome": "pass",
+          "detail": "observation_id syn-air-0002, syn-air-0001: GET /api/entities/AirspaceObservations, the drawer each table row on /observations opens (id and coordinates), and GET /api/entities/AirspaceObservations/{id} agree"
+        }
+      ]
+    },
+    "geometry": {
+      "result": "PASS",
+      "checks": [
+        {
+          "id": "geometry:/airports",
+          "kind": "geometry_round_trip",
+          "target": "/airports",
+          "outcome": "pass",
+          "detail": "/airports: airports 19/19 of /api/entities/PRAirports, coordinates equal, 19 rendered; observations 2/2 of /api/entities/AirspaceObservations, coordinates equal, 2 rendered; zones 24/24 of /api/geo/infrastructure.geojson, coordinates equal, 22 rendered; corridors 3/3 of /api/geo/corridors.geojson, coordinates equal, 3 rendered"
+        },
+        {
+          "id": "geometry:/observations",
+          "kind": "geometry_round_trip",
+          "target": "/observations",
+          "outcome": "pass",
+          "detail": "/observations: observations 2/2 of /api/entities/AirspaceObservations, coordinates equal, 2 rendered; airports 19/19 of /api/entities/PRAirports, coordinates equal, 19 rendered; zones 24/24 of /api/geo/infrastructure.geojson, coordinates equal, 22 rendered; corridors 3/3 of /api/geo/corridors.geojson, coordinates equal, 3 rendered"
+        },
+        {
+          "id": "geometry:/routes",
+          "kind": "geometry_round_trip",
+          "target": "/routes",
+          "outcome": "pass",
+          "detail": "/routes: airports 19/19 of /api/entities/PRAirports, coordinates equal, 19 rendered; zones 24/24 of /api/geo/infrastructure.geojson, coordinates equal, 22 rendered; corridors 3/3 of /api/geo/corridors.geojson, coordinates equal, 3 rendered"
+        },
+        {
+          "id": "geometry:/spatial-truth",
+          "kind": "geometry_round_trip",
+          "target": "/spatial-truth",
+          "outcome": "pass",
+          "detail": "/spatial-truth: airports 19/19 of /api/entities/PRAirports, coordinates equal, 19 rendered; zones 24/24 of /api/geo/infrastructure.geojson, coordinates equal, 22 rendered; corridors 3/3 of /api/geo/corridors.geojson, coordinates equal, 3 rendered"
+        }
+      ]
+    },
+    "device": {
+      "result": "PASS",
+      "checks": [
+        {
+          "id": "device:desktop:/",
+          "kind": "device_route",
+          "target": "/",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/ at 1280x900: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:desktop:/aircraft",
+          "kind": "device_route",
+          "target": "/aircraft",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/aircraft at 1280x900: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:desktop:/airports",
+          "kind": "device_route",
+          "target": "/airports",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/airports at 1280x900: 22 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/geo/corridors.geojson 200; GET /api/geo/infrastructure.geojson 200; GET /api/geo/observations/heatmap.geojson 200; GET /api/gis/catalog 200"
+        },
+        {
+          "id": "device:desktop:/analysis",
+          "kind": "device_route",
+          "target": "/analysis",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/analysis at 1280x900: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/analysis/registry 200; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:desktop:/calibration",
+          "kind": "device_route",
+          "target": "/calibration",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/calibration at 1280x900: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:desktop:/console",
+          "kind": "device_route",
+          "target": "/console",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/console at 1280x900: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/console/capabilities 200"
+        },
+        {
+          "id": "device:desktop:/export",
+          "kind": "device_route",
+          "target": "/export",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/export at 1280x900: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:desktop:/flight-archive",
+          "kind": "device_route",
+          "target": "/flight-archive",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/flight-archive at 1280x900: 20 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/flight-acquisition/p1/status 200; GET /api/flight-corpus/archive/snapshots 200"
+        },
+        {
+          "id": "device:desktop:/fr24",
+          "kind": "device_route",
+          "target": "/fr24",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/fr24 at 1280x900: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:desktop:/infrastructure",
+          "kind": "device_route",
+          "target": "/infrastructure",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/infrastructure at 1280x900: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:desktop:/live",
+          "kind": "device_route",
+          "target": "/live",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/live at 1280x900: 20 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/console/live/aircraft 200; GET /api/console/live/status 200; live feed upstream_unavailable"
+        },
+        {
+          "id": "device:desktop:/observations",
+          "kind": "device_route",
+          "target": "/observations",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/observations at 1280x900: 22 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/geo/corridors.geojson 200; GET /api/geo/infrastructure.geojson 200; GET /api/geo/observations/heatmap.geojson 200; GET /api/gis/catalog 200"
+        },
+        {
+          "id": "device:desktop:/readiness",
+          "kind": "device_route",
+          "target": "/readiness",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/readiness at 1280x900: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:desktop:/review",
+          "kind": "device_route",
+          "target": "/review",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/review at 1280x900: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:desktop:/routes",
+          "kind": "device_route",
+          "target": "/routes",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/routes at 1280x900: 27 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/flight-corpus/v4/airport-edge-recurrence 200; GET /api/flight-corpus/v4/deep-interface 200; GET /api/flight-corpus/v4/family-provenance 200; GET /api/flight-corpus/v4/route-family-recurrence 200; GET /api/flight-corpus/v4/status 200; GET /api/geo/corridors.geojson 200; GET /api/geo/infrastructure.geojson 200; GET /api/geo/observations/heatmap.geojson 200; GET /api/gis/catalog "
+        },
+        {
+          "id": "device:desktop:/satim/dirt-paths",
+          "kind": "device_route",
+          "target": "/satim/dirt-paths",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/satim/dirt-paths at 1280x900: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:desktop:/sky-cameras",
+          "kind": "device_route",
+          "target": "/sky-cameras",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/sky-cameras at 1280x900: 20 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/sky-cameras 200; GET /api/sky-cameras/coverage 200"
+        },
+        {
+          "id": "device:desktop:/space-track",
+          "kind": "device_route",
+          "target": "/space-track",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/space-track at 1280x900: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/space-track/status 200"
+        },
+        {
+          "id": "device:desktop:/space-track/sky",
+          "kind": "device_route",
+          "target": "/space-track/sky",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/space-track/sky at 1280x900: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/space-track/sky/recommend 200"
+        },
+        {
+          "id": "device:desktop:/spatial-truth",
+          "kind": "device_route",
+          "target": "/spatial-truth",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/spatial-truth at 1280x900: 22 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/geo/corridors.geojson 200; GET /api/geo/infrastructure.geojson 200; GET /api/geo/observations/heatmap.geojson 200; GET /api/gis/catalog 200"
+        },
+        {
+          "id": "device:mobile_web:/",
+          "kind": "device_route",
+          "target": "/",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/ at 390x844: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:mobile_web:/aircraft",
+          "kind": "device_route",
+          "target": "/aircraft",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/aircraft at 390x844: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:mobile_web:/airports",
+          "kind": "device_route",
+          "target": "/airports",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/airports at 390x844: 22 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/geo/corridors.geojson 200; GET /api/geo/infrastructure.geojson 200; GET /api/geo/observations/heatmap.geojson 200; GET /api/gis/catalog 200"
+        },
+        {
+          "id": "device:mobile_web:/analysis",
+          "kind": "device_route",
+          "target": "/analysis",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/analysis at 390x844: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/analysis/registry 200; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:mobile_web:/calibration",
+          "kind": "device_route",
+          "target": "/calibration",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/calibration at 390x844: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:mobile_web:/console",
+          "kind": "device_route",
+          "target": "/console",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/console at 390x844: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/console/capabilities 200"
+        },
+        {
+          "id": "device:mobile_web:/export",
+          "kind": "device_route",
+          "target": "/export",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/export at 390x844: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:mobile_web:/flight-archive",
+          "kind": "device_route",
+          "target": "/flight-archive",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/flight-archive at 390x844: 20 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/flight-acquisition/p1/status 200; GET /api/flight-corpus/archive/snapshots 200"
+        },
+        {
+          "id": "device:mobile_web:/fr24",
+          "kind": "device_route",
+          "target": "/fr24",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/fr24 at 390x844: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:mobile_web:/infrastructure",
+          "kind": "device_route",
+          "target": "/infrastructure",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/infrastructure at 390x844: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:mobile_web:/live",
+          "kind": "device_route",
+          "target": "/live",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/live at 390x844: 20 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/console/live/aircraft 200; GET /api/console/live/status 200; live feed upstream_unavailable"
+        },
+        {
+          "id": "device:mobile_web:/observations",
+          "kind": "device_route",
+          "target": "/observations",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/observations at 390x844: 22 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/geo/corridors.geojson 200; GET /api/geo/infrastructure.geojson 200; GET /api/geo/observations/heatmap.geojson 200; GET /api/gis/catalog 200"
+        },
+        {
+          "id": "device:mobile_web:/readiness",
+          "kind": "device_route",
+          "target": "/readiness",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/readiness at 390x844: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:mobile_web:/review",
+          "kind": "device_route",
+          "target": "/review",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/review at 390x844: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:mobile_web:/routes",
+          "kind": "device_route",
+          "target": "/routes",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/routes at 390x844: 27 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/flight-corpus/v4/airport-edge-recurrence 200; GET /api/flight-corpus/v4/deep-interface 200; GET /api/flight-corpus/v4/family-provenance 200; GET /api/flight-corpus/v4/route-family-recurrence 200; GET /api/flight-corpus/v4/status 200; GET /api/geo/corridors.geojson 200; GET /api/geo/infrastructure.geojson 200; GET /api/geo/observations/heatmap.geojson 200; GET /api/gis/catalog 2"
+        },
+        {
+          "id": "device:mobile_web:/satim/dirt-paths",
+          "kind": "device_route",
+          "target": "/satim/dirt-paths",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/satim/dirt-paths at 390x844: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:mobile_web:/sky-cameras",
+          "kind": "device_route",
+          "target": "/sky-cameras",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/sky-cameras at 390x844: 20 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/sky-cameras 200; GET /api/sky-cameras/coverage 200"
+        },
+        {
+          "id": "device:mobile_web:/space-track",
+          "kind": "device_route",
+          "target": "/space-track",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/space-track at 390x844: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/space-track/status 200"
+        },
+        {
+          "id": "device:mobile_web:/space-track/sky",
+          "kind": "device_route",
+          "target": "/space-track/sky",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/space-track/sky at 390x844: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/space-track/sky/recommend 200"
+        },
+        {
+          "id": "device:mobile_web:/spatial-truth",
+          "kind": "device_route",
+          "target": "/spatial-truth",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/spatial-truth at 390x844: 22 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/geo/corridors.geojson 200; GET /api/geo/infrastructure.geojson 200; GET /api/geo/observations/heatmap.geojson 200; GET /api/gis/catalog 200"
+        }
+      ]
+    }
+  }
+}

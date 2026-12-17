@@ -48,6 +48,64 @@ unreachable behind a feature flag and include a tracking reference and expiry.
   contract is bound to the `source_commit` it was reviewed at.
 - `.github/workflows/gui-backend-parity-local.yml` — fails a pull request that
   changes the contract's discovery roots without re-binding `source_commit`.
+- `frontend/runtime-receipt.playwright.config.mjs` and
+  `frontend/tests/runtime-receipt.spec.mjs` — the runtime receipt run: every
+  active route against this repository's own backend, on desktop and mobile web,
+  with no outside network.
+- `frontend/src/map/testHandle.js` — development-only handle on the shared map
+  (`globalThis.__skywatcherMaps.shared` under the Vite dev server), which the
+  spec's geometry checks read. A production build drops it.
+- `.federation/runtime-receipt.json` — the committed receipt. The runtime
+  dimensions (data, identity, geometry, device) of
+  `.federation/gui_backend_contract.json` cite it, and thehub-pr's federation
+  auditor clears one only when this receipt shows it passed at a commit it is
+  still bound to.
+- `frontend/tests/support/runtime-receipt.mjs`, `scripts/check_runtime_receipt.py`
+  and `.github/workflows/gui-runtime-receipt.yml` — rendered from thehub-pr: the
+  recorder and reporter the spec uses, and the job that re-runs the spec on every
+  change and fails unless the fresh run matches the committed receipt check for
+  check.
+
+## Runtime receipt
+
+What the spec observes, per dimension:
+
+- **data** — each route of an active capability that declares backend endpoints
+  renders, gets at least one 2xx from the backend and no response of 400 or
+  more, and raises no page error.
+- **identity** — every `observation_id` that `GET /api/entities/AirspaceObservations`
+  returns is the one the drawer shows when its table row on `/observations` is
+  opened, with the coordinates the backend returned for it, and
+  `GET /api/entities/AirspaceObservations/{id}` returns the same observation.
+- **geometry** — on `/airports`, `/observations`, `/routes` and `/spatial-truth`,
+  the shared map's `airports`, `observations`, `zones` and `corridors` sources
+  hold exactly the features of the backend payload that feeds them (count, and
+  every coordinate matched by id), and at least one is rendered. `/live` and
+  `/console` draw no backend geometry in this run (see below), so they have no
+  geometry check.
+- **device** — every active route on desktop (1280×900) and mobile web (390×844)
+  passes the data health check and has no horizontal page overflow.
+
+The run uses no outside network, so CI and a local run observe the same thing.
+The spec aborts every browser request to a host other than the frontend and the
+backend (map tiles, video embeds). The config points the backend's one outside
+feed, adsb.lol behind `/live`, at a closed local port, so the backend answers as
+it does offline (HTTP 200, status `upstream_unavailable`) and the data check
+asserts that `/live` says so.
+
+The receipt is bound to the commit it was generated at. A later change under the
+contract's discovery roots or the receipt's `bound_paths` makes it stale, and the
+federation audit then reports `RUNTIME_RECEIPT_STALE` until it is regenerated.
+To regenerate it, commit the change first. Install the backend requirements
+(`python3 -m pip install -r server/backend/requirements.txt`; without them
+`/space-track/sky` answers 503 and its checks fail) and the frontend packages
+(`npm ci` in `frontend/`). Then, from `frontend/` on a clean tree, run
+`npx playwright test -c runtime-receipt.playwright.config.mjs`. The reporter
+writes `.federation/runtime-receipt.json` for `HEAD`, and refuses to write one if
+the tree differs from `HEAD` in a watched or bound path. `RUNTIME_RECEIPT_OUT`
+can name another output file, but only one inside the repository; the reporter
+writes nothing elsewhere on disk. Commit the receipt on its own, with the
+contract's `source_commit` re-bound to the same commit.
 
 ## Signals
 
