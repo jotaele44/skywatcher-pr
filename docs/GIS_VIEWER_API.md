@@ -94,6 +94,12 @@ coordinates, per-layer opacity, save view to URL, bookmarks, print) and
 area, What-if zone). Helpers are in `frontend/src/lib/gis/`; `airspaceApi.js` is
 the client for the skywatcher-specific routes and the rest mirror spiderweb-pr.
 
+Hovering a pin or clicking a pin, zone or corridor opens the pin information
+panel (see [GIS_ROADMAP.md](GIS_ROADMAP.md)); it shows records the view already
+holds and calls none of these routes. While an analysis tool (Identify, Polygon
+query, Time in area, What-if zone) or a spatial tool is active, map clicks belong
+to that tool and open no panel.
+
 ## Tests
 
 `tests/test_gis_query.py`, `tests/test_gis_catalog.py`, `tests/test_gis_airspace.py`

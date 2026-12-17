@@ -19,6 +19,7 @@ import {
 import { OverlayPanel, OverlayToggle } from "@/components/overlay/overlayParts";
 import { useFederationOverlayLayout as useOverlayLayout } from "@pr-federation/react";
 import { useShell } from "@/components/overlay/ShellContext";
+import { PinInfoPanel, bindPinHover, choosePanelSide, featuresAt, featuresToItems, mapSize, pinPanelSide, pinPanelWidth, usePinPanel } from "@/components/pin-info";
 
 // Evidence tools of the shared map (ADR-0004).
 //
@@ -29,6 +30,12 @@ import { useShell } from "@/components/overlay/ShellContext";
 // spatial tools, GIS tools and track scrubber as overlay panels of that view.
 // It is mounted once, so layer toggles and tool state survive moving between
 // Observations, Routes, Airports and Spatial Truth.
+//
+// Pin information panel: hovering an observation, airport or infrastructure
+// pin previews its whole record at once, on the side of the free map area with
+// fewer pins; clicking a pin, a restricted zone or a flight corridor opens the
+// full panel. Polygons get no hover preview: they cover the map and would
+// open a preview under every pointer move.
 const IDLE_DENSITY_STATE = {
   status: "idle",
   message: "",
@@ -46,6 +53,87 @@ const TOOL_PANELS = [
   { id: "gis", label: "GIS", icon: ScanSearch },
 ];
 const TOOL_IDS = TOOL_PANELS.map((panel) => panel.id);
+
+// What each clickable layer shows in the pin panel. A map feature can hold less
+// than the record it was drawn from (MapLibre drops null properties and turns
+// nested values into JSON text), so the panel shows the record itself: the row
+// the view handed over, or the polygon fetched from the backend, matched on
+// the first of `keys` the feature carries.
+const PIN_LAYERS = {
+  "observations-dot": { label: "Observation", rows: "observations", keys: ["observation_id", "id"], titleKeys: ["callsign", "tail_number", "observation_id"], options: { subtitleKey: "observed_at" } },
+  "airports-dot": { label: "Airport", rows: "airports", keys: ["airport_id", "id"], titleKeys: ["airport_name", "icao_code", "faa_code", "airport_id"], options: { subtitleKey: "municipality" } },
+  "assets-dot": { label: "Infrastructure", rows: "assets", keys: ["asset_id", "id"], titleKeys: ["asset_name", "name", "asset_id"], options: { subtitleKey: "asset_type" } },
+  "zones-fill": { label: "Restricted zone", geo: "zones", keys: ["feature_id"], titleKeys: ["name", "feature_id"], options: { subtitleKey: "type" } },
+  "corridors-fill": { label: "Flight corridor", geo: "corridors", keys: ["corridor_id"], titleKeys: ["name", "corridor_id"], options: { subtitleKey: "purpose" } },
+};
+// Hover previews and the side choice use the point layers (there are no
+// cluster layers); a click also opens zones and corridors.
+const POINT_LAYERS = ["observations-dot", "airports-dot", "assets-dot"];
+const AREA_LAYERS = CLICKABLE_LAYERS.filter((layer) => !POINT_LAYERS.includes(layer));
+const PIN_LAYER_LABELS = Object.fromEntries(Object.entries(PIN_LAYERS).map(([id, spec]) => [id, spec.label]));
+const NO_RECORD_OPTIONS = {};
+const pinRecordOptions = (item) => PIN_LAYERS[item?.layerId]?.options ?? NO_RECORD_OPTIONS;
+
+function sameItems(a, b) {
+  return a.length === b.length && a.every((item, i) => item.id === b[i].id);
+}
+
+// Rows indexed by one key, rebuilt only when the view hands over new rows.
+const rowIndexes = new WeakMap();
+function findRecord(records, key, value) {
+  if (!Array.isArray(records) || value == null) return null;
+  let byKey = rowIndexes.get(records);
+  if (!byKey) {
+    byKey = new Map();
+    rowIndexes.set(records, byKey);
+  }
+  let index = byKey.get(key);
+  if (!index) {
+    index = new Map();
+    for (const record of records) {
+      const id = record?.[key];
+      if (id != null && !index.has(String(id))) index.set(String(id), record);
+    }
+    byKey.set(key, index);
+  }
+  return index.get(String(value)) ?? null;
+}
+
+function firstText(record, keys) {
+  for (const key of keys) {
+    const value = record?.[key];
+    if (value != null && String(value).trim() !== "") return String(value);
+  }
+  return undefined;
+}
+
+// Properties of the fetched polygons, kept per collection so the index above
+// is built once per fetch.
+const geoRecords = new WeakMap();
+function polygonRecords(collection) {
+  if (!collection) return null;
+  let records = geoRecords.get(collection);
+  if (!records) {
+    records = (collection.features ?? []).map((feature) => feature?.properties);
+    geoRecords.set(collection, records);
+  }
+  return records;
+}
+
+// Panel items for map features, each carrying the whole record it was drawn from.
+function pinItemsFor(features, { evidence, geo }) {
+  const pins = (features ?? []).filter((feature) => !feature?.properties?.cluster);
+  return featuresToItems(pins, { layerLabels: PIN_LAYER_LABELS }).map((item, i) => {
+    const layerId = pins[i]?.layer?.id;
+    const spec = PIN_LAYERS[layerId];
+    if (!spec) return item;
+    const records = spec.rows ? evidence?.[spec.rows] : polygonRecords(geo?.[spec.geo]);
+    const key = spec.keys.find((candidate) => item.properties?.[candidate] != null);
+    const record = key ? findRecord(records, key, item.properties[key]) : null;
+    const properties = record ?? item.properties;
+    return { ...item, layerId, title: firstText(properties, spec.titleKeys), properties };
+  });
+}
 
 async function fetchGeojson(path) {
   try {
@@ -75,7 +163,7 @@ export default function PuertoRicoMapShell() {
 }
 
 function EvidenceTools() {
-  const { map, view, ready, styleKey, evidence, slots } = useSharedMap();
+  const { map, view, ready, styleKey, evidence, slots, insets, overlay } = useSharedMap();
   const { compact } = useShell();
   const onEvidenceView = isEvidenceView(view);
   // Stay attached while a data-first page hides the map; let go as soon as the
@@ -88,8 +176,13 @@ function EvidenceTools() {
   const geoRef = useRef({});
   const evidenceRef = useRef(evidence);
   evidenceRef.current = evidence;
+  const insetsRef = useRef(insets);
+  insetsRef.current = insets;
+  const pinPanel = usePinPanel();
+  const pinPanelRef = useRef(pinPanel);
+  pinPanelRef.current = pinPanel;
+  const closePinPanel = pinPanel.close;
 
-  const [hover, setHover] = useState(null);
   const [showZones, setShowZones] = useState(true);
   const [showCorridors, setShowCorridors] = useState(true);
   const [showHeatmap, setShowHeatmap] = useState(false);
@@ -118,18 +211,48 @@ function EvidenceTools() {
     for (const layer of CLICKABLE_LAYERS) {
       const enter = () => { map.getCanvas().style.cursor = "pointer"; };
       const leave = () => { map.getCanvas().style.cursor = ""; };
-      const click = (e) => {
-        if (spatialToolActiveRef.current) return;
-        const f = e.features[0];
-        setHover({ point: e.point, props: f.properties });
-      };
       map.on("mouseenter", layer, enter);
       map.on("mouseleave", layer, leave);
-      map.on("click", layer, click);
-      handlers.push(["mouseenter", layer, enter], ["mouseleave", layer, leave], ["click", layer, click]);
+      handlers.push(["mouseenter", layer, enter], ["mouseleave", layer, leave]);
     }
-    const dismiss = () => setHover(null);
-    map.on("movestart", dismiss);
+
+    // Pin panel. No preview and no panel while a spatial or GIS tool is
+    // drawing on the map: its clicks are the tool's.
+    const pinItems = (features) => pinItemsFor(features, { evidence: evidenceRef.current, geo: geoRef.current });
+    const sideFor = (point, mode = "preview") => pinPanelSide(map, POINT_LAYERS, { insets: insetsRef.current, pointerX: point.x, mode });
+    // A click keeps the preview's side so the panel does not jump, unless the
+    // wider full panel would cover the clicked pin there. One point on the far
+    // side makes `keep` the quieter side, so only that clearance rule moves it.
+    const fullSideFrom = (point, keep) => {
+      const insets = insetsRef.current;
+      const { width, height } = mapSize(map);
+      const far = keep === "left" ? width - (insets.right || 0) - 1 : (insets.left || 0) + 1;
+      const panelWidth = pinPanelWidth({ width, insets, mode: "full" });
+      return choosePanelSide({ points: [{ x: far }], width, height, insets, pointerX: point.x, panelWidth });
+    };
+    const unbindHover = bindPinHover(map, {
+      layers: POINT_LAYERS,
+      isLocked: () => spatialToolActiveRef.current,
+      onHover: ({ features, point }) => {
+        const items = pinItems(features);
+        if (items.length) pinPanelRef.current.preview({ items, side: sideFor(point) });
+      },
+      onLeave: () => pinPanelRef.current.release(),
+      onMove: (event) => pinPanelRef.current.track(event.point.x),
+    });
+    // One handler for the whole map, so a pin on top of a zone opens once.
+    // Pins win over the polygons under them.
+    const click = (e) => {
+      if (spatialToolActiveRef.current) return;
+      const pins = pinItems(featuresAt(map, e.point, POINT_LAYERS));
+      const items = pins.length ? pins : pinItems(featuresAt(map, e.point, AREA_LAYERS));
+      if (!items.length) return;
+      // Where pins overlap, open the one the preview was stepped to, where it was.
+      const panel = pinPanelRef.current;
+      const same = Boolean(panel.mode) && sameItems(panel.items, items);
+      panel.open({ items, index: same ? panel.index : 0, side: same ? fullSideFrom(e.point, panel.side) : sideFor(e.point, "full") });
+    };
+    map.on("click", click);
     setMapReady(true);
 
     // The buffered polygons and the heatmap come from the backend; the flat
@@ -151,15 +274,22 @@ function EvidenceTools() {
     return () => {
       disposed = true;
       setMapReady(false);
-      setHover(null);
+      pinPanelRef.current.close();
+      unbindHover();
       for (const [eventName, layer, handler] of handlers) map.off(eventName, layer, handler);
-      map.off("movestart", dismiss);
+      map.off("click", click);
       try { map.removeControl(navigation); } catch { /* already detached */ }
       try { map.removeControl(attribution); } catch { /* already detached */ }
       try { map.getCanvas().style.cursor = ""; } catch { /* map gone */ }
       removeEvidenceLayers(map);
     };
   }, [attached, map]);
+
+  // The panel belongs to the view it was opened on: moving to another view, or
+  // to a page that hides the map, closes it.
+  useEffect(() => {
+    closePinPanel();
+  }, [view, closePinPanel]);
 
   // Rows the current view hands over (already filtered by that view).
   useEffect(() => {
@@ -358,26 +488,31 @@ function EvidenceTools() {
     slots.panels,
   );
 
+  // Rendered into the map host's overlay layer: it covers the whole map box,
+  // so the insets place the panel in the area the view's chrome leaves free.
+  const pinPanelNode = overlay && createPortal(
+    <PinInfoPanel
+      mode={pinPanel.mode}
+      items={pinPanel.items}
+      index={pinPanel.index}
+      side={pinPanel.side}
+      insets={insets}
+      label="Map record"
+      recordOptions={pinRecordOptions}
+      onIndexChange={pinPanel.setIndex}
+      onClose={pinPanel.close}
+      onExpand={pinPanel.expand}
+      onPointerEnter={pinPanel.hold}
+      onPointerLeave={pinPanel.release}
+    />,
+    overlay,
+  );
+
   return (
     <>
       {toggles}
       {panelNodes}
-      {hover && (
-        <div
-          className="map-hover-tip rounded-md border border-border bg-popover px-2.5 py-1.5 text-[10px] shadow-lg"
-          style={{ left: hover.point.x, top: hover.point.y }}
-        >
-          <p className="font-semibold text-foreground">
-            {hover.props.callsign || hover.props.airport_name || hover.props.asset_name || hover.props.name || "Record"}
-          </p>
-          {hover.props.latitude != null && (
-            <p className="font-mono text-muted-foreground">
-              {Number(hover.props.latitude).toFixed(3)}, {Number(hover.props.longitude).toFixed(3)}
-            </p>
-          )}
-          {hover.props.type && <p className="text-muted-foreground">{hover.props.type}</p>}
-        </div>
-      )}
+      {pinPanelNode}
     </>
   );
 }

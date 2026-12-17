@@ -28,6 +28,20 @@ projection. It renders:
   for ADS-B tracks, a what-if zone scenario (always `HYPOTHESIS`) and aircraft
   relations (nearest airport, containing corridor). The map's **GIS** toggle exposes
   them. See [GIS_VIEWER_API.md](GIS_VIEWER_API.md).
+- A pin information panel (`frontend/src/components/pin-info/`). Hovering an
+  observation, airport or infrastructure pin previews its whole record at once,
+  on the side of the free map area with fewer pins, unless the panel there would
+  cover the hovered pin (then on the other side; a preview keeps to half of a
+  narrow map); clicking a pin, a restricted zone or a flight corridor opens the
+  full panel, on the preview's side unless the wider full panel would cover the
+  clicked pin there. On a phone it is a bottom sheet clear of the chrome. The
+  panel lists every field
+  with its data type, the content previews and the sources, scrolls, and steps
+  through pins that overlap (arrows, a dropdown, or the arrow keys). It shows the
+  row the view handed over or the polygon the backend sent, not the map
+  feature, which loses null and nested values. Polygons have no hover preview;
+  nothing previews or opens while a spatial or GIS tool is drawing; changing
+  view closes it.
 
 ## Deferred: SATIM raster layer
 

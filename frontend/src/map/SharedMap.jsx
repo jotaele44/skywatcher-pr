@@ -72,11 +72,14 @@ export function inertProps(inert) {
 }
 
 // The fixed, full-window element the map renders into. It sits under all
-// chrome; nothing in the application ever changes its size.
+// chrome; nothing in the application ever changes its size. Its overlay layer
+// covers the same box above the canvas and MapLibre's controls, outside
+// MapLibre's own container, for panels that float on the map (pin panel).
 export function SharedMapHost({ visible }) {
   const store = useSharedMapStore();
   const { insets } = useSharedMap();
   const setContainer = useCallback((node) => store.setContainer(node), [store]);
+  const setOverlay = useCallback((node) => store.setOverlay(node), [store]);
   return (
     <div
       className="shared-map-host"
@@ -95,6 +98,7 @@ export function SharedMapHost({ visible }) {
         role="region"
         aria-label="Puerto Rico airspace map"
       />
+      <div ref={setOverlay} className="shared-map-overlay" data-slot="map-overlay" />
     </div>
   );
 }
