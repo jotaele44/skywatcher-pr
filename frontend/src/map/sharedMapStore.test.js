@@ -110,6 +110,19 @@ describe("SharedMapStore", () => {
     expect(store.map.easeTo).toHaveBeenCalledWith(expect.objectContaining({ center: [-66, 18], zoom: 11, offset: [-160, -120] }));
   });
 
+  it("publishes the host's overlay layer once, for panels that float on the map", () => {
+    const store = makeStore();
+    const listener = vi.fn();
+    store.subscribe(listener);
+    const layer = {};
+    store.setOverlay(layer);
+    store.setOverlay(layer);
+    expect(store.getSnapshot().overlay).toBe(layer);
+    expect(listener).toHaveBeenCalledTimes(1);
+    store.setOverlay(null);
+    expect(store.getSnapshot().overlay).toBeNull();
+  });
+
   it("keeps the evidence identity when the same rows are handed over again", () => {
     const store = makeStore();
     const rows = [{ id: 1 }];
