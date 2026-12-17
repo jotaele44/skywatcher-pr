@@ -13,10 +13,12 @@ export {
 export {
   PANEL_SECTIONS,
   PIN_INFO_LABELS,
+  PIN_PANEL_WIDTHS,
   buildPinRecord,
   choosePanelSide,
   describeValue,
   humanizeKey,
   isSafeUrl,
   parseMaybeJson,
+  pinPanelWidth,
 } from './pinInfoModel'

@@ -228,6 +228,11 @@ export function PinInfoPanel({
     [side]: edge + gap,
     maxHeight: `calc(100% - ${(insets.top || 0) + (insets.bottom || 0) + gap * 2}px)`,
     '--pin-info-room': `${(insets.left || 0) + (insets.right || 0) + gap * 2}px`,
+    // The phone layout (a bottom sheet) keeps clear of the chrome with these.
+    '--pin-info-inset-top': `${insets.top || 0}px`,
+    '--pin-info-inset-right': `${insets.right || 0}px`,
+    '--pin-info-inset-bottom': `${insets.bottom || 0}px`,
+    '--pin-info-inset-left': `${insets.left || 0}px`,
   }
   const titleOf = (entry) => entry.title
     ?? buildPinRecord(entry.properties, typeof recordOptions === 'function' ? recordOptions(entry) : recordOptions).title

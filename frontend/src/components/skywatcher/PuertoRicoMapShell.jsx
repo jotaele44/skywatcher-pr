@@ -19,7 +19,7 @@ import {
 import { OverlayPanel, OverlayToggle } from "@/components/overlay/overlayParts";
 import { useFederationOverlayLayout as useOverlayLayout } from "@pr-federation/react";
 import { useShell } from "@/components/overlay/ShellContext";
-import { PinInfoPanel, bindPinHover, featuresAt, featuresToItems, pinPanelSide, usePinPanel } from "@/components/pin-info";
+import { PinInfoPanel, bindPinHover, choosePanelSide, featuresAt, featuresToItems, mapSize, pinPanelSide, pinPanelWidth, usePinPanel } from "@/components/pin-info";
 
 // Evidence tools of the shared map (ADR-0004).
 //
@@ -219,7 +219,17 @@ function EvidenceTools() {
     // Pin panel. No preview and no panel while a spatial or GIS tool is
     // drawing on the map: its clicks are the tool's.
     const pinItems = (features) => pinItemsFor(features, { evidence: evidenceRef.current, geo: geoRef.current });
-    const sideFor = (point) => pinPanelSide(map, POINT_LAYERS, { insets: insetsRef.current, pointerX: point.x });
+    const sideFor = (point, mode = "preview") => pinPanelSide(map, POINT_LAYERS, { insets: insetsRef.current, pointerX: point.x, mode });
+    // A click keeps the preview's side so the panel does not jump, unless the
+    // wider full panel would cover the clicked pin there. One point on the far
+    // side makes `keep` the quieter side, so only that clearance rule moves it.
+    const fullSideFrom = (point, keep) => {
+      const insets = insetsRef.current;
+      const { width, height } = mapSize(map);
+      const far = keep === "left" ? width - (insets.right || 0) - 1 : (insets.left || 0) + 1;
+      const panelWidth = pinPanelWidth({ width, insets, mode: "full" });
+      return choosePanelSide({ points: [{ x: far }], width, height, insets, pointerX: point.x, panelWidth });
+    };
     const unbindHover = bindPinHover(map, {
       layers: POINT_LAYERS,
       isLocked: () => spatialToolActiveRef.current,
@@ -240,7 +250,7 @@ function EvidenceTools() {
       // Where pins overlap, open the one the preview was stepped to, where it was.
       const panel = pinPanelRef.current;
       const same = Boolean(panel.mode) && sameItems(panel.items, items);
-      panel.open({ items, index: same ? panel.index : 0, side: same ? panel.side : sideFor(e.point) });
+      panel.open({ items, index: same ? panel.index : 0, side: same ? fullSideFrom(e.point, panel.side) : sideFor(e.point, "full") });
     };
     map.on("click", click);
     setMapReady(true);

@@ -1,6 +1,6 @@
 // MapLibre side of the pin information panel: which pins are under the
 // pointer, where every rendered pin sits on screen, and the hover wiring.
-import { choosePanelSide } from './pinInfoModel'
+import { choosePanelSide, pinPanelWidth } from './pinInfoModel'
 
 function featureKey(feature) {
   const coordinates = feature?.geometry?.type === 'Point' ? feature.geometry.coordinates : null
@@ -125,11 +125,16 @@ export function featuresToItems(features, { layerLabels = {} } = {}) {
 }
 
 /**
- * The side of the map with fewer rendered pins, for a panel about `layers`.
+ * The side of the map with fewer rendered pins for a panel about `layers`,
+ * clear of the pin under `pointerX` where the panel (`mode` "preview" or
+ * "full", `gap` from the frame's edge, as PinInfoPanel is given) allows.
+ *
  * @param {any} map
  * @param {string[]} layers
- * @param {{ insets?: { top?: number, right?: number, bottom?: number, left?: number }, pointerX?: number | null }} [options]
+ * @param {{ insets?: { top?: number, right?: number, bottom?: number, left?: number }, pointerX?: number | null, mode?: 'preview' | 'full', gap?: number }} [options]
  */
-export function pinPanelSide(map, layers, { insets, pointerX = null } = {}) {
-  return choosePanelSide({ points: renderedPinPoints(map, layers), ...mapSize(map), insets, pointerX })
+export function pinPanelSide(map, layers, { insets = {}, pointerX = null, mode = 'preview', gap = 12 } = {}) {
+  const size = mapSize(map)
+  const panelWidth = pinPanelWidth({ width: size.width, insets, gap, mode })
+  return choosePanelSide({ points: renderedPinPoints(map, layers), ...size, insets, pointerX, panelWidth, gap })
 }

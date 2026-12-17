@@ -162,9 +162,42 @@ export function buildPinRecord(properties, options = {}) {
 }
 
 /**
+ * Panel widths in CSS pixels. pinInfo.css lays the panel out with the same
+ * numbers (`--pin-info-w`, `--pin-info-min-w`); change both together.
+ */
+export const PIN_PANEL_WIDTHS = Object.freeze({ preview: 340, full: 420, min: 220 })
+
+// How far past a pin's centre its marker reaches; a panel edge closer than this
+// to the pointer still covers the pin.
+const PIN_CLEARANCE = 8
+
+/**
+ * The width the panel takes in a map `width` pixels wide, exactly as
+ * pinInfo.css lays it out: at most its nominal width, never wider than the
+ * uncovered frame, and a preview no wider than half that frame (but at least
+ * `PIN_PANEL_WIDTHS.min`), so the half away from the pointer stays clear.
+ *
+ * @param {{
+ *   width: number,
+ *   insets?: { top?: number, right?: number, bottom?: number, left?: number },
+ *   gap?: number,
+ *   mode?: 'preview' | 'full',
+ * }} frame
+ * @returns {number}
+ */
+export function pinPanelWidth({ width, insets = {}, gap = 12, mode = 'preview' }) {
+  const room = Math.max(0, (width || 0) - (insets.left || 0) - (insets.right || 0) - gap * 2)
+  if (mode === 'full') return Math.min(PIN_PANEL_WIDTHS.full, room)
+  return Math.min(PIN_PANEL_WIDTHS.preview, Math.max(PIN_PANEL_WIDTHS.min, room / 2), room)
+}
+
+/**
  * The side of the uncovered map frame with fewer pins on it. `points` are
  * screen positions ({ x, y, weight }); a cluster weighs its point count. Ties
- * go opposite the pointer so the panel never lands under it.
+ * go opposite the pointer. Given the panel's width (`panelWidth`, as
+ * pinPanelWidth reports it, and the `gap` it keeps from the frame's edge), a
+ * side whose panel would cover the pointer, and so the pin under it, gives way
+ * to the other side when that one leaves the pointer clear.
  *
  * @param {{
  *   points?: Array<{ x: number, y?: number, weight?: number }>,
@@ -172,9 +205,12 @@ export function buildPinRecord(properties, options = {}) {
  *   height?: number | null,
  *   insets?: { top?: number, right?: number, bottom?: number, left?: number },
  *   pointerX?: number | null,
+ *   panelWidth?: number | null,
+ *   gap?: number,
  * }} frame
+ * @returns {'left' | 'right'}
  */
-export function choosePanelSide({ points = [], width, height = null, insets = {}, pointerX = null }) {
+export function choosePanelSide({ points = [], width, height = null, insets = {}, pointerX = null, panelWidth = null, gap = 12 }) {
   const left = insets.left || 0
   const right = (width || 0) - (insets.right || 0)
   const top = insets.top || 0
@@ -190,8 +226,15 @@ export function choosePanelSide({ points = [], width, height = null, insets = {}
     if (point.x < mid) leftWeight += weight
     else rightWeight += weight
   }
-  if (leftWeight < rightWeight) return 'left'
-  if (rightWeight < leftWeight) return 'right'
-  if (Number.isFinite(pointerX)) return pointerX < mid ? 'right' : 'left'
-  return 'right'
+  let side = /** @type {'left' | 'right'} */ ('right')
+  if (leftWeight < rightWeight) side = 'left'
+  else if (rightWeight < leftWeight) side = 'right'
+  else if (Number.isFinite(pointerX)) side = pointerX < mid ? 'right' : 'left'
+  if (!Number.isFinite(pointerX) || !(panelWidth > 0)) return side
+  const covers = (candidate) => {
+    const start = candidate === 'left' ? left + gap : right - gap - panelWidth
+    return pointerX >= start - PIN_CLEARANCE && pointerX <= start + panelWidth + PIN_CLEARANCE
+  }
+  const other = side === 'left' ? 'right' : 'left'
+  return covers(side) && !covers(other) ? other : side
 }

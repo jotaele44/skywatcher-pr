@@ -177,6 +177,27 @@ describe("evidence map pin panel", () => {
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
 
+  it("keeps the preview's side on click unless the full panel would cover the pin there", async () => {
+    await renderShell({ insets: { top: 0, right: 0, bottom: 0, left: 0 } });
+    // Frame x 0..1000: one pin on the left, two on the right, so the left is quieter.
+    state.rendered = [pin({ observation_id: "OBS-8", latitude: 20, longitude: 90 }, 8), pin({ observation_id: "OBS-9", latitude: 20, longitude: 95 }, 9)];
+
+    // x 450: clear of the 340px preview (12..352) and of the 420px panel (12..432).
+    state.under = [pin({ ...ROWS[0], longitude: 45 }, 0)];
+    fire("mousemove", "observations-dot", { point: { x: 450, y: 100 } });
+    expect(screen.getByRole("complementary", { name: "N101PR" })).toHaveAttribute("data-side", "left");
+    fire("click", null, { point: { x: 450, y: 100 } });
+    expect(screen.getByRole("dialog", { name: "N101PR" })).toHaveAttribute("data-side", "left");
+    fireEvent.click(screen.getByLabelText("Close location panel"));
+
+    // x 380: clear of the preview, but the full panel on the left would cover it.
+    state.under = [pin({ ...ROWS[1], longitude: 38 }, 1)];
+    fire("mousemove", "observations-dot", { point: { x: 380, y: 100 } });
+    expect(screen.getByRole("complementary", { name: "N202PR" })).toHaveAttribute("data-side", "left");
+    fire("click", null, { point: { x: 380, y: 100 } });
+    expect(screen.getByRole("dialog", { name: "N202PR" })).toHaveAttribute("data-side", "right");
+  });
+
   it("opens the full panel for a restricted zone with the record the backend sent", async () => {
     await renderShell();
     state.under = [zone];

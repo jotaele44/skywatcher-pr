@@ -2,8 +2,12 @@
    side with fewer pins. Federation tokens with plain fallbacks, so it reads the
    same in every federation app. */
 
+/* Widths mirror PIN_PANEL_WIDTHS and pinPanelWidth() in pinInfoModel.js, which
+   pick the side clear of the hovered pin: change both together. */
 .pin-info {
   --pin-info-w: 340px;
+  --pin-info-min-w: 220px;
+  box-sizing: border-box;
   position: absolute;
   z-index: calc(var(--fd-layer-map-control, 10) + 1);
   display: flex;
@@ -23,6 +27,15 @@
   animation: pin-info-in var(--fd-motion-fast, 120ms) ease-out;
 }
 .pin-info[data-mode="full"] { --pin-info-w: 420px; }
+/* A preview keeps to its half of a narrow frame, so the other half (where the
+   pointer is, when the panel had to move aside) stays clear. */
+.pin-info[data-mode="preview"] {
+  width: min(
+    var(--pin-info-w),
+    max(var(--pin-info-min-w), calc((100% - var(--pin-info-room, 24px)) / 2)),
+    calc(100% - var(--pin-info-room, 24px))
+  );
+}
 .pin-info:focus { outline: none; }
 .pin-info:focus-visible { outline: var(--fd-focus-width, 2px) solid var(--fd-focus-ring, #38bdf8); outline-offset: 2px; }
 
@@ -194,15 +207,16 @@
   cursor: pointer;
 }
 
-/* Phone: no hover, and no room beside the pins — the panel is a bottom sheet. */
+/* Phone: no hover, and no room beside the pins — the panel is a bottom sheet,
+   clear of the chrome on every edge (the insets PinInfoPanel sets inline) and
+   never taller than 60% of the map. */
 @media (max-width: 640px) {
-  .pin-info,
-  .pin-info[data-mode="full"] {
+  .pin-info[data-mode] {
     top: auto !important;
-    left: 8px !important;
-    right: 8px !important;
-    bottom: calc(var(--map-inset-bottom, 0px) + 8px);
+    left: calc(var(--pin-info-inset-left, 0px) + 8px) !important;
+    right: calc(var(--pin-info-inset-right, 0px) + 8px) !important;
+    bottom: calc(var(--pin-info-inset-bottom, 0px) + 8px);
     width: auto;
-    max-height: 60% !important;
+    max-height: min(60%, calc(100% - var(--pin-info-inset-top, 0px) - var(--pin-info-inset-bottom, 0px) - 16px)) !important;
   }
 }

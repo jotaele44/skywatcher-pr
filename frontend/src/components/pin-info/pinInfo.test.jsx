@@ -9,6 +9,8 @@ import {
   featuresToItems,
   humanizeKey,
   isSafeUrl,
+  pinPanelSide,
+  pinPanelWidth,
   renderedPinPoints,
   usePinPanel,
 } from './index'
@@ -97,6 +99,36 @@ describe('choosePanelSide', () => {
     expect(choosePanelSide({ ...frame, points: [], pointerX: 900 })).toBe('left')
     expect(choosePanelSide({ ...frame, points: [], pointerX: 100 })).toBe('right')
   })
+
+  it('moves aside rather than cover the pin under the pointer', () => {
+    // The left half is quieter, but the hovered pin (x 100) is in it.
+    const points = [{ x: 100 }, { x: 800 }, { x: 900 }]
+    expect(choosePanelSide({ ...frame, points, pointerX: 100 })).toBe('left')
+    expect(choosePanelSide({ ...frame, points, pointerX: 100, panelWidth: 340 })).toBe('right')
+    // A pin past the panel's far edge (12 + 340 + clearance) is not covered.
+    expect(choosePanelSide({ ...frame, points, pointerX: 420, panelWidth: 340 })).toBe('left')
+    // The right-hand panel would cover a pin at its edge just as well.
+    expect(choosePanelSide({ ...frame, points: [{ x: 100 }, { x: 150 }, { x: 700 }], pointerX: 700, panelWidth: 340 })).toBe('left')
+  })
+
+  it('keeps the quieter side when neither side leaves the pointer clear', () => {
+    const narrow = { width: 400, height: 800 }
+    expect(choosePanelSide({ ...narrow, points: [{ x: 50 }, { x: 300 }, { x: 350 }], pointerX: 200, panelWidth: 220 })).toBe('left')
+  })
+})
+
+describe('pinPanelWidth', () => {
+  it('mirrors the stylesheet: nominal width, capped by the frame', () => {
+    expect(pinPanelWidth({ width: 1000 })).toBe(340)
+    expect(pinPanelWidth({ width: 1000, mode: 'full' })).toBe(420)
+    // Frame 600 - 100 - 2 x 12 = 476: a preview keeps to half of it.
+    expect(pinPanelWidth({ width: 600, insets: { right: 100 } })).toBe(238)
+    expect(pinPanelWidth({ width: 600, insets: { right: 100 }, mode: 'full' })).toBe(420)
+    // Never narrower than the minimum, never wider than the frame.
+    expect(pinPanelWidth({ width: 300 })).toBe(220)
+    expect(pinPanelWidth({ width: 200 })).toBe(176)
+    expect(pinPanelWidth({ width: 300, mode: 'full' })).toBe(276)
+  })
 })
 
 function fakeMap(features) {
@@ -145,6 +177,14 @@ describe('map pin helpers', () => {
     expect(onHover).toHaveBeenCalledTimes(2)
     unbind()
     expect(map.off).toHaveBeenCalledTimes(3)
+  })
+
+  it('picks the side clear of the hovered pin from what is rendered', () => {
+    // One pin left (x 100), two right: the left is quieter but holds the pointer.
+    const map = fakeMap([pin(1, 10), pin(2, 80), pin(3, 90)])
+    expect(pinPanelSide(map, ['pins'])).toBe('left')
+    expect(pinPanelSide(map, ['pins'], { pointerX: 100 })).toBe('right')
+    expect(pinPanelSide(map, ['pins'], { pointerX: 100, mode: 'full' })).toBe('right')
   })
 
   it('stays quiet while locked', () => {
@@ -229,6 +269,9 @@ describe('PinInfoPanel', () => {
     expect(panel).toHaveAttribute('data-side', 'left')
     expect(panel.style.left).toBe('312px')
     expect(panel.style.top).toBe('62px')
+    expect(panel.style.getPropertyValue('--pin-info-inset-top')).toBe('50px')
+    expect(panel.style.getPropertyValue('--pin-info-inset-left')).toBe('300px')
+    expect(panel.style.getPropertyValue('--pin-info-inset-bottom')).toBe('0px')
     // Once as a preview, once in the field table.
     expect(within(panel).getAllByText(/Three amber lights/)).toHaveLength(2)
     expect(within(panel).getByRole('img', { name: 'Photo url preview' })).toHaveAttribute('src', RECORD.photo_url)
