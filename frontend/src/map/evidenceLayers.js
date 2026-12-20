@@ -40,16 +40,22 @@ export const EVIDENCE_LAYERS = Object.freeze([
 ]);
 export const CLICKABLE_LAYERS = Object.freeze(["observations-dot", "airports-dot", "assets-dot", "zones-fill", "corridors-fill"]);
 
+// Each feature's id is its row's index, so pins drawn at the same position stay
+// apart when the map is asked what lies under the pointer (the pin panel lists
+// every one of them).
 export function toPointCollection(rows, latKey = "latitude", lonKey = "longitude") {
   return /** @type {import("geojson").FeatureCollection<import("geojson").Point>} */ ({
     type: "FeatureCollection",
-    features: rows
-      .filter((r) => r[latKey] != null && r[lonKey] != null)
-      .map((r) => ({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [Number(r[lonKey]), Number(r[latKey])] },
-        properties: r,
-      })),
+    features: rows.flatMap((r, i) => (
+      r[latKey] != null && r[lonKey] != null
+        ? [{
+          type: "Feature",
+          id: i,
+          geometry: { type: "Point", coordinates: [Number(r[lonKey]), Number(r[latKey])] },
+          properties: r,
+        }]
+        : []
+    )),
   });
 }
 
@@ -118,7 +124,8 @@ export function installEvidenceLayers(map, { rows, geo = {}, show }) {
     paint: { "line-color": "hsl(190 100% 60%)", "line-width": 1.6, "line-dasharray": [3, 2], "line-opacity": 0.7 },
   });
 
-  source("zones", { type: "geojson", data: geo.zones || EMPTY });
+  // Backend ids become feature ids, so overlapping polygons stay apart under the pointer.
+  source("zones", { type: "geojson", data: geo.zones || EMPTY, promoteId: "feature_id" });
   layer({
     id: "zones-fill", type: "fill", source: "zones",
     paint: { "fill-color": "hsl(0 84% 60%)", "fill-opacity": 0.08 },
@@ -130,7 +137,7 @@ export function installEvidenceLayers(map, { rows, geo = {}, show }) {
     layout: { visibility: visibility(show.zones) },
   });
 
-  source("corridors", { type: "geojson", data: geo.corridors || EMPTY });
+  source("corridors", { type: "geojson", data: geo.corridors || EMPTY, promoteId: "corridor_id" });
   layer({
     id: "corridors-fill", type: "fill", source: "corridors",
     paint: { "fill-color": "hsl(38 100% 56%)", "fill-opacity": 0.1 },

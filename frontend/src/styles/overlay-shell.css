@@ -50,6 +50,15 @@
 .shared-map-host .maplibregl-ctrl-top-right,
 .shared-map-host .maplibregl-ctrl-bottom-left,
 .shared-map-host .maplibregl-ctrl-bottom-right { z-index: var(--fd-layer-map-control); }
+/* Panels that float on the map itself (the pin information panel) are placed
+   in this layer: the whole map box, above the canvas and the map controls. The
+   layer lets the map through; the panels in it take the pointer. */
+.shared-map-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--fd-layer-map-control) + 1);
+  pointer-events: none;
+}
 
 /* ── application frame ──────────────────────────────────────────────────── */
 .shell-chrome {
@@ -211,14 +220,6 @@
 .map-frame .fd-overlay-panel__body { padding: 0.75rem; }
 .map-frame-side .fd-overlay-panel__body { max-height: 60vh; }
 .map-frame .fd-overlay-panel__body.map-frame-flush { padding: 0; }
-
-.map-hover-tip {
-  position: fixed;
-  z-index: var(--fd-layer-overlay);
-  max-width: 220px;
-  transform: translate(-50%, -120%);
-  pointer-events: none;
-}
 
 /* ── phones: panels become bottom sheets, one group at a time ───────────── */
 @media (max-width: 767px) {
