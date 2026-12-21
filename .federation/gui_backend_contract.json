@@ -575,6 +575,67 @@
         "frontend/src/App.jsx:84",
         "docs/GUI_AUDIT.md:50"
       ]
+    },
+    {
+      "pattern": "^frontend/src/components/pin-info/PinInfoPanel\\.jsx:12:unlabeled\\-control$",
+      "classification": "EXTERNAL_NAVIGATION",
+      "rationale": "FieldValue links a pin property's own URL in a new tab with rel=noopener noreferrer; the link text is the URL. describeValue types a value as url or image only when isSafeUrl accepts it as an absolute http(s) URL, so no other value reaches the href.",
+      "evidence": [
+        "frontend/src/components/pin-info/PinInfoPanel.jsx:12",
+        "frontend/src/components/pin-info/pinInfoModel.js:62",
+        "frontend/src/components/pin-info/pinInfoModel.js:111"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/components/pin-info/PinInfoPanel\\.jsx:65:\\)\\)\\}$",
+      "classification": "CLIENT_STATE",
+      "rationale": "The section select (aria-label L.jump) scrolls the panel to the chosen section with scrollIntoView; no request.",
+      "evidence": [
+        "frontend/src/components/pin-info/PinInfoPanel.jsx:59",
+        "frontend/src/components/pin-info/PinInfoPanel.jsx:65"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/components/pin-info/PinInfoPanel\\.jsx:[0-9]+:\\u00d7$",
+      "classification": "CLIENT_STATE",
+      "rationale": "The close button (aria-label L.close) calls onClose, which PuertoRicoMapShell wires to usePinPanel close: it resets the panel state to closed. No request.",
+      "evidence": [
+        "frontend/src/components/pin-info/PinInfoPanel.jsx:262",
+        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:503",
+        "frontend/src/components/pin-info/usePinPanel.js:78"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/components/pin-info/PinInfoPanel\\.jsx:[0-9]+:(?:\\u2039|\\u203a)$",
+      "classification": "CLIENT_STATE",
+      "rationale": "The previous and next arrows (aria-label L.previous, L.next) call step(-1) and step(1), which pass the new index to onIndexChange, wired to usePinPanel setIndex: they move between the overlapping pins already in the panel. No request.",
+      "evidence": [
+        "frontend/src/components/pin-info/PinInfoPanel.jsx:212",
+        "frontend/src/components/pin-info/PinInfoPanel.jsx:267",
+        "frontend/src/components/pin-info/PinInfoPanel.jsx:278",
+        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:502",
+        "frontend/src/components/pin-info/usePinPanel.js:83"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/components/pin-info/PinInfoPanel\\.jsx:268:\\.\\ \\)\\)\\}$",
+      "classification": "CLIENT_STATE",
+      "rationale": "The overlapping-pin select (aria-label L.choose) passes the chosen index to onIndexChange, wired to usePinPanel setIndex; no request.",
+      "evidence": [
+        "frontend/src/components/pin-info/PinInfoPanel.jsx:268",
+        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:502",
+        "frontend/src/components/pin-info/usePinPanel.js:83"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/components/pin-info/PinInfoPanel\\.jsx:289:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "The open-full button (text L.openFull) calls onExpand, wired to usePinPanel expand: it turns the hover preview into the pinned full panel. No request.",
+      "evidence": [
+        "frontend/src/components/pin-info/PinInfoPanel.jsx:289",
+        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:504",
+        "frontend/src/components/pin-info/usePinPanel.js:73"
+      ]
     }
   ],
   "state_claims": [
