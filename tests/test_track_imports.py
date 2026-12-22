@@ -226,6 +226,8 @@ def test_callsign_needs_overlapping_utc_time(tmp_path):
     assert [(c["corpus_uid"], c["basis"], c["binding_status"]) for c in candidates] == [
         ("mfl:overlap", "callsign_time_overlap", "candidate")
     ]
+    # With the file-name and SHA test above, every basis in CANDIDATE_BASES is produced.
+    assert set(ti.CANDIDATE_BASES) == {"callsign_time_overlap", "source_filename", "source_sha256"}
     evidence = candidates[0]["evidence"]
     assert evidence["track_interval_utc"] == ["2025-12-26T15:09:42.000Z", "2025-12-26T15:10:42.000Z"]
     assert evidence["record_interval_utc"] == ["2025-12-26T15:00:00.000Z", "2025-12-26T15:10:00.000Z"]

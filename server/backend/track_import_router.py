@@ -13,9 +13,9 @@ parse is not READY is refused with 422 and nothing is stored. Links to the
 flight corpus are candidates only; nothing here binds identity.
 
 Reads never create the database. The two POST routes sit behind the app's
-write guard: main.py binds :func:`require_track_import_access` to it, and
-:func:`track_import_db_path` to its database, through
-``app.dependency_overrides``, so this module never imports main.
+write guard: main.py binds :func:`require_track_import_access` to it through
+``app.dependency_overrides``, and the database with
+:func:`bind_track_import_db`, so this module never imports main.
 """
 
 from __future__ import annotations
@@ -23,8 +23,9 @@ from __future__ import annotations
 import base64
 import binascii
 import os
+from collections.abc import Callable
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Any
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -63,27 +64,40 @@ def require_track_import_access() -> None:
     raise HTTPException(status_code=503, detail="Track import access is not configured")
 
 
+# The database, bound by server/backend/main.py. Unbound, every route answers 503.
+_database: Callable[[], Path] | None = None
+
+
+def bind_track_import_db(provider: Callable[[], Path]) -> None:
+    """Point the routes at a database; main.py passes ``lambda: ADSB_DB``."""
+    global _database
+    _database = provider
+
+
 def track_import_db_path() -> Path:
-    """Placeholder database path; fails closed until server/backend/main.py overrides it."""
-    raise HTTPException(status_code=503, detail="Track import storage is not configured")
+    """The bound database path; fails closed until server/backend/main.py binds one.
+
+    Each handler calls this rather than taking the path as an injected
+    parameter: the path is server configuration, and static analysis reads
+    every handler parameter as request input.
+    """
+    if _database is None:
+        raise HTTPException(status_code=503, detail="Track import storage is not configured")
+    return _database()
 
 
 _WRITE = [Depends(require_track_import_access)]
-DbPath = Annotated[Path, Depends(track_import_db_path)]
 
 
 @router.get("")
-def imported_track_list(db_path: DbPath) -> list[dict[str, Any]]:
-    return list_track_imports(db_path)
+def imported_track_list() -> list[dict[str, Any]]:
+    return list_track_imports(track_import_db_path())
 
 
 @router.post("", dependencies=_WRITE)
-def imported_track_create(
-    payload: dict[str, Any],
-    response: Response,
-    db_path: DbPath,
-) -> dict[str, Any]:
+def imported_track_create(payload: dict[str, Any], response: Response) -> dict[str, Any]:
     """Parse and store one track file. 201 when new, 200 when the bytes were already stored."""
+    db_path = track_import_db_path()
     filename = payload.get("source_filename")
     if not isinstance(filename, str) or not filename.strip():
         raise HTTPException(status_code=400, detail="source_filename is required")
@@ -133,16 +147,17 @@ def imported_track_create(
 
 
 @router.post("/bindings/refresh", dependencies=_WRITE)
-def imported_track_refresh_candidates(db_path: DbPath) -> dict[str, int]:
+def imported_track_refresh_candidates() -> dict[str, int]:
     """Recompute corpus candidates for every import (e.g. after a new corpus snapshot)."""
     try:
-        return refresh_corpus_candidates(db_path)
+        return refresh_corpus_candidates(track_import_db_path())
     except TrackImportError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.get("/{import_id}.geojson")
-def imported_track_geojson(import_id: int, db_path: DbPath) -> JSONResponse:
+def imported_track_geojson(import_id: int) -> JSONResponse:
+    db_path = track_import_db_path()
     if read_track_import(db_path, import_id) is None:
         raise HTTPException(status_code=404, detail=f"no imported track file {import_id}")
     collection = import_feature_collection(db_path, import_id)
@@ -150,8 +165,8 @@ def imported_track_geojson(import_id: int, db_path: DbPath) -> JSONResponse:
 
 
 @router.get("/{import_id}/source")
-def imported_track_source(import_id: int, db_path: DbPath) -> Response:
-    source = read_source_bytes(db_path, import_id)
+def imported_track_source(import_id: int) -> Response:
+    source = read_source_bytes(track_import_db_path(), import_id)
     if source is None:
         raise HTTPException(status_code=404, detail=f"no imported track file {import_id}")
     return Response(
@@ -165,8 +180,8 @@ def imported_track_source(import_id: int, db_path: DbPath) -> Response:
 
 
 @router.get("/{import_id}")
-def imported_track_detail(import_id: int, db_path: DbPath) -> dict[str, Any]:
-    detail = read_track_import(db_path, import_id)
+def imported_track_detail(import_id: int) -> dict[str, Any]:
+    detail = read_track_import(track_import_db_path(), import_id)
     if detail is None:
         raise HTTPException(status_code=404, detail=f"no imported track file {import_id}")
     return detail

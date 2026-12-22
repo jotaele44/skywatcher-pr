@@ -1544,7 +1544,7 @@
       "classification": "analysis",
       "status": "active",
       "requires_terminal": false,
-      "rationale": "Flight Archive → Track files: upload CSV, KML, KMZ or GPX flight tracks. The server parses them (FPIM, stdlib only, DOCTYPE/entity and zip-bomb guarded), refuses a file with no track of two or more points, and stores the original bytes by SHA-256 with every point, its raw identity fields, the CRS basis (format specification, or decimal degrees assumed for CSV) and the parser diagnostics. Each import lists its tracks, time basis and candidate links to Flight Archive corpus records (same bytes, same file name, or same callsign with overlapping UTC time); candidates are never identity bindings and conflicting ones are flagged. The original file and a GeoJSON export download from the page, and Open on map draws the track on the shared evidence map (/routes), where the Imported tracks layer can also be toggled; untimed paths are dashed. Uploads and candidate refreshes sit behind the app write guard.",
+      "rationale": "Flight Archive → Track files: upload CSV, KML, KMZ or GPX flight tracks. The server parses them (FPIM; XML parsed with DTDs forbidden, KMZ zip-bomb guarded), refuses a file with no track of two or more points, and stores the original bytes by SHA-256 with every point, its raw identity fields, the CRS basis (format specification, or decimal degrees assumed for CSV) and the parser diagnostics. Each import lists its tracks, time basis and candidate links to Flight Archive corpus records (same bytes, same file name, or same callsign with overlapping UTC time); candidates are never identity bindings and conflicting ones are flagged. The original file and a GeoJSON export download from the page, and Open on map draws the track on the shared evidence map (/routes), where the Imported tracks layer can also be toggled; untimed paths are dashed. Uploads and candidate refreshes sit behind the app write guard.",
       "backend": {
         "files": [
           "server/backend/track_import_router.py"
@@ -1558,6 +1558,7 @@
           "GET /{import_id}"
         ],
         "symbols": [
+          "server/backend/track_import_router.py:bind_track_import_db",
           "server/backend/track_import_router.py:imported_track_create",
           "server/backend/track_import_router.py:imported_track_detail",
           "server/backend/track_import_router.py:imported_track_geojson",

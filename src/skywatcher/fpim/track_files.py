@@ -2,7 +2,7 @@
 
 Turns the bytes of one uploaded track file into canonical track segments
 (ordered WGS84 lat/lon points with their raw altitude, time, speed and
-heading). It is the server-side, stdlib-only counterpart of
+heading). It is the server-side counterpart of
 ``frontend/src/lib/flightIngestion.js`` and of the standalone
 ``tools/satim_engine/src/satim_engine/tracks.py`` CLI parsers, and keeps their
 column aliases and status vocabulary so the three agree on the same input.
@@ -19,11 +19,12 @@ What it guarantees:
 * Nothing implicit is promoted to fact. A timestamp without an explicit zone
   keeps only its raw text (``timestamp_utc`` stays None), and an altitude whose
   unit the source does not state is ``unknown``.
-* Hostile input is bounded. XML with a DOCTYPE or ENTITY declaration is
-  rejected before parsing; KMZ archives are read in memory under entry-count,
-  size and compression-ratio limits, with unsafe member paths refused.
+* Hostile input is bounded. XML is parsed with defusedxml with DTDs
+  forbidden, so the parser itself refuses a DOCTYPE or ENTITY declaration in
+  any encoding; KMZ archives are read in memory under entry-count, size and
+  compression-ratio limits, with unsafe member paths refused.
 
-Core-only imports (stdlib). Must not import satim/corrim.
+Imports the stdlib and defusedxml only. Must not import satim/corrim.
 """
 
 from __future__ import annotations
@@ -38,6 +39,9 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
 from typing import Any
+
+from defusedxml import DefusedXmlException
+from defusedxml import ElementTree as SafeET
 
 PARSER_VERSION = "fpim-track-files/1"
 
@@ -115,7 +119,6 @@ _NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)"
 _POSITION_RE = re.compile(rf"^\s*({_NUMBER})\s*,\s*({_NUMBER})\s*$")
 _EPOCH_RE = re.compile(r"^[+-]?\d+(?:\.\d+)?$")
 _FRACTION_RE = re.compile(r"(\d{2}:\d{2}:\d{2})\.(\d+)")
-_XML_DECLARATION_RE = re.compile(rb"<!\s*(DOCTYPE|ENTITY)", re.IGNORECASE)
 _FR24_REG_RE = re.compile(r"flightradar24\.com/reg/([a-z0-9-]+)", re.IGNORECASE)
 _AIRCRAFT_TYPE_RE = re.compile(r"Aircraft\s*\(([a-z0-9-]+)\)", re.IGNORECASE)
 # Epoch seconds are accepted between 1973-03-03 (the first 9-digit value) and
@@ -626,19 +629,20 @@ def _descendants(element: ET.Element, name: str) -> list[ET.Element]:
 
 
 def _load_xml(data: bytes, fmt: str) -> tuple[ET.Element | None, ParsedTrackFile | None]:
-    # Defence in depth on top of expat's own limits: any DTD is refused, which
-    # covers entity expansion ("billion laughs") and external entities. Null
-    # bytes are dropped for the check so a UTF-16/32 document cannot hide one.
-    if _XML_DECLARATION_RE.search(data.replace(b"\x00", b"")):
-        return None, ParsedTrackFile(
-            status=MALFORMED_XML, format=fmt, diagnostics={"reason": "dtd_or_entity_declaration_refused"}
-        )
+    # The parser refuses any DTD, whatever the document's encoding, which covers
+    # entity expansion ("billion laughs") and external entities. expat reads
+    # only UTF-8, UTF-16 and single-byte encodings, so a file that declares a
+    # multi-byte legacy one (Shift_JIS, Big5, GB2312...) is reported, not raised.
+    diagnostics: dict[str, Any]
     try:
-        return ET.fromstring(data), None
+        return SafeET.fromstring(data, forbid_dtd=True), None
+    except DefusedXmlException:  # before ValueError: it is a subclass
+        diagnostics = {"reason": "dtd_or_entity_declaration_refused"}
     except ET.ParseError as exc:
-        return None, ParsedTrackFile(
-            status=MALFORMED_XML, format=fmt, diagnostics={"reason": "parse_error", "error": str(exc)}
-        )
+        diagnostics = {"reason": "parse_error", "error": str(exc)}
+    except ValueError as exc:  # pyexpat: "multi-byte encodings are not supported"
+        diagnostics = {"reason": "unsupported_encoding", "error": str(exc)}
+    return None, ParsedTrackFile(status=MALFORMED_XML, format=fmt, diagnostics=diagnostics)
 
 
 def _kml_identity(root: ET.Element) -> tuple[str | None, dict[str, set[str]]]:

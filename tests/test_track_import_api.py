@@ -159,6 +159,10 @@ def test_unparseable_file_is_422_with_its_status_and_stores_nothing(api):
     empty = client.post("/api/tracks/imported", headers=AUTH, json=_payload(b"lat,lon\n", "e.csv"))
     assert empty.status_code == 422
     assert empty.json()["detail"]["status"] == "EMPTY_TRACK"
+    legacy = '<?xml version="1.0" encoding="shift_jis"?><kml/>'.encode("shift_jis")
+    unsupported = client.post("/api/tracks/imported", headers=AUTH, json=_payload(legacy))
+    assert unsupported.status_code == 422
+    assert unsupported.json()["detail"]["diagnostics"]["reason"] == "unsupported_encoding"
     assert not dbp.exists()
 
 
@@ -196,10 +200,30 @@ def test_refresh_recomputes_candidates(api):
     assert row["candidate_count"] == 1 and row["conflicting_count"] == 0
 
 
-def test_router_fails_closed_without_main_overrides():
+def test_router_fails_closed_without_main_bindings(monkeypatch):
+    from fastapi import FastAPI
+
     with pytest.raises(Exception) as excinfo:
         track_router.require_track_import_access()
     assert getattr(excinfo.value, "status_code", None) == 503
+    monkeypatch.setattr(track_router, "_database", None)
     with pytest.raises(Exception) as excinfo:
         track_router.track_import_db_path()
     assert getattr(excinfo.value, "status_code", None) == 503
+    bare = FastAPI()
+    bare.include_router(track_router.router)
+    with TestClient(bare) as client:
+        assert client.get("/api/tracks/imported").status_code == 503
+        assert client.post("/api/tracks/imported", json=_payload(KML)).status_code == 503
+
+
+def test_no_route_takes_the_database_path_as_a_parameter():
+    """The path is configuration, read inside each handler, never a handler parameter."""
+    import inspect
+
+    from fastapi.routing import APIRoute
+
+    routes = [route for route in track_router.router.routes if isinstance(route, APIRoute)]
+    assert len(routes) == 6
+    for route in routes:
+        assert set(inspect.signature(route.endpoint).parameters) <= {"payload", "response", "import_id"}, route.path

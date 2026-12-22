@@ -36,6 +36,7 @@ from . import database as db
 from . import database_migrations as migrations
 
 __all__ = [
+    "CANDIDATE_BASES",
     "MAX_FEATURE_POINTS",
     "TrackImportError",
     "TrackImportResult",

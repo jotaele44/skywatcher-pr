@@ -308,8 +308,10 @@ def test_metadata_only_kml_is_empty_track():
 @pytest.mark.parametrize(
     "payload",
     [
-        b'<?xml version="1.0"?><!DOCTYPE lolz [<!ENTITY lol "lol"><!ENTITY lol2 "&lol;&lol;">]>'
-        b"<kml>&lol2;</kml>",
+        (
+            b'<?xml version="1.0"?><!DOCTYPE lolz [<!ENTITY lol "lol"><!ENTITY lol2 "&lol;&lol;">]>'
+            + b"<kml>&lol2;</kml>"
+        ),
         b'<?xml version="1.0"?><!DOCTYPE kml SYSTEM "file:///etc/passwd"><kml/>',
         '<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE x [<!ENTITY a "b">]><kml/>'.encode("utf-16"),
     ],
@@ -318,6 +320,30 @@ def test_dtd_and_entities_are_refused(payload):
     result = tf.parse_track_file(payload, "hostile.kml")
     assert result.status == tf.MALFORMED_XML
     assert result.diagnostics["reason"] == "dtd_or_entity_declaration_refused"
+
+
+def test_gpx_with_a_dtd_is_refused():
+    gpx = b'<?xml version="1.0"?><!DOCTYPE gpx [<!ENTITY a "b">]><gpx><wpt lat="18.4" lon="-66.1"/></gpx>'
+    result = tf.parse_track_file(gpx, "hostile.gpx")
+    assert result.status == tf.MALFORMED_XML
+    assert result.diagnostics["reason"] == "dtd_or_entity_declaration_refused"
+
+
+def test_utf32_is_unreadable_and_fails_closed():
+    # expat reads no UTF-32, so such a file, with or without a DTD, is malformed.
+    for body in ('<!DOCTYPE x [<!ENTITY a "b">]><kml/>', "<kml><name>x</name></kml>"):
+        data = f'<?xml version="1.0" encoding="UTF-32"?>{body}'.encode("utf-32")
+        result = tf.parse_track_file(data, "wide.kml")
+        assert result.status == tf.MALFORMED_XML
+        assert result.segments == ()
+
+
+@pytest.mark.parametrize("encoding", ["shift_jis", "big5", "gb2312", "euc_jp"])
+def test_multibyte_encoding_is_reported_not_raised(encoding):
+    kml = f'<?xml version="1.0" encoding="{encoding}"?><kml><name>x</name></kml>'.encode(encoding)
+    result = tf.parse_track_file(kml, "legacy.kml")
+    assert result.status == tf.MALFORMED_XML
+    assert result.diagnostics["reason"] == "unsupported_encoding"
 
 
 def test_broken_xml_is_malformed():
@@ -420,7 +446,7 @@ def test_gpx_with_dtd_is_refused():
 # --------------------------------------------------------- module bounds ---
 
 
-def test_module_imports_stdlib_only():
+def test_module_imports_stdlib_and_defusedxml_only():
     import ast
     from pathlib import Path
 
@@ -431,4 +457,17 @@ def test_module_imports_stdlib_only():
         if isinstance(node, ast.Import)
         for alias in node.names
     } | {node.module.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module}
-    assert imported <= {"__future__", "csv", "io", "math", "re", "xml", "zipfile", "dataclasses", "datetime", "pathlib", "typing"}
+    assert imported <= {
+        "__future__", "csv", "io", "math", "re", "xml", "zipfile", "dataclasses", "datetime", "pathlib", "typing",
+        "defusedxml",
+    }
+    # Every XML parse goes through defusedxml: the stdlib parser is used for types only.
+    stdlib_parses = [
+        node.attr
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "ET"
+        and node.attr in {"fromstring", "XML", "parse", "iterparse", "XMLParser", "XMLPullParser"}
+    ]
+    assert stdlib_parses == []
