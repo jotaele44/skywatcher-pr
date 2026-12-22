@@ -150,6 +150,16 @@ describe("imported tracks on the evidence map", () => {
     expect(state.data["imported-tracks"]).toEqual(EMPTY);
   });
 
+  it("says how many tracks the map draws simplified and where the full geometry is", async () => {
+    const thinned = { ...TRACK, id: "12", properties: { ...TRACK.properties, track_id: 12, simplified: true } };
+    importedResponses = [{ ok: true, body: { ...LAYER, features: [TRACK, thinned] } }];
+    await renderShell();
+    fireEvent.click(await openLayers());
+    const status = await screen.findByText(/2 imported track\(s\) drawn/);
+    expect(status).toHaveTextContent("1 drawn simplified (points evenly thinned for the map)");
+    expect(status).toHaveTextContent("Download GeoJSON has every point");
+  });
+
   it("says so when a linked track is not on the layer", async () => {
     importedResponses = [{ ok: true, body: { ...LAYER, features: [] } }];
     await renderShell("/routes?imported_track=99");

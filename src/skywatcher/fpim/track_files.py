@@ -645,23 +645,37 @@ def _load_xml(data: bytes, fmt: str) -> tuple[ET.Element | None, ParsedTrackFile
     return None, ParsedTrackFile(status=MALFORMED_XML, format=fmt, diagnostics=diagnostics)
 
 
-def _kml_identity(root: ET.Element) -> tuple[str | None, dict[str, set[str]]]:
-    """FR24 KML identity, read as frontend/src/lib/flightIngestion.js reads it."""
+def _kml_document_identity(root: ET.Element) -> tuple[str | None, dict[str, set[str]]]:
+    """The document name and the callsign FR24 writes after its "/".
+
+    Read as frontend/src/lib/flightIngestion.js reads them. Registration and
+    aircraft type are scoped per placemark by :func:`_add_description_identity`.
+    """
     names = _descendants(root, "name")
     document_name = _clean_text(names[0].text) if names else None
-    descriptions = "\n".join(str(node.text or "") for node in _descendants(root, "description"))
     identity = _empty_identity()
     if document_name and "/" in document_name:
         candidate = _clean_text(document_name.rsplit("/", 1)[-1])
         if candidate and candidate != "-":
             identity["callsign"].add(candidate)
-    registration = _FR24_REG_RE.search(descriptions)
-    if registration:
-        identity["registration"].add(registration.group(1).upper())
-    aircraft_type = _AIRCRAFT_TYPE_RE.search(descriptions)
-    if aircraft_type:
-        identity["aircraft_type"].add(aircraft_type.group(1).upper())
     return document_name, identity
+
+
+def _add_description_identity(descriptions: list[ET.Element], identity: dict[str, set[str]]) -> None:
+    """Every FR24 registration link and ``Aircraft (TYPE)`` the descriptions state.
+
+    All values are kept, so two aircraft in one scope become a conflict rather
+    than the first one winning.
+    """
+    for node in descriptions:
+        text = str(node.text or "")
+        identity["registration"].update(match.upper() for match in _FR24_REG_RE.findall(text))
+        identity["aircraft_type"].update(match.upper() for match in _AIRCRAFT_TYPE_RE.findall(text))
+
+
+def _merge_identity(into: dict[str, set[str]], other: dict[str, set[str]]) -> None:
+    for name, values in other.items():
+        into[name] |= values
 
 
 def _kml_coordinate_tokens(text: str | None) -> list[str]:
@@ -690,22 +704,40 @@ def _parse_kml(data: bytes, *, fmt: str, archive_diag: dict[str, Any] | None = N
     if failure is not None:
         return failure
     assert root is not None
-    document_name, document_identity = _kml_identity(root)
+    document_name, document_identity = _kml_document_identity(root)
+    parents = {child: parent for parent in root.iter() for child in parent}
     budget = _PointBudget()
     invalid = 0
 
-    def copy_identity() -> dict[str, set[str]]:
-        return {name: set(values) for name, values in document_identity.items()}
+    def copy_identity(source: dict[str, set[str]] = document_identity) -> dict[str, set[str]]:
+        return {name: set(values) for name, values in source.items()}
+
+    def placemark_identity(placemark: ET.Element) -> dict[str, set[str]]:
+        """The document callsign, plus what the placemark and its containers' own descriptions state.
+
+        A description in one placemark never names the aircraft of another.
+        """
+        identity = copy_identity()
+        _add_description_identity(_descendants(placemark, "description"), identity)
+        container = parents.get(placemark)
+        while container is not None:
+            _add_description_identity(_children(container, "description"), identity)
+            container = parents.get(container)
+        return identity
 
     gx_tracks: list[tuple[str | None, dict[str, set[str]], list[TrackPoint]]] = []
     linestrings: list[tuple[str | None, dict[str, set[str]], list[TrackPoint]]] = []
     timed_points: list[TrackPoint] = []
     untimed_points: list[TrackPoint] = []
+    # Point tracks join many placemarks, so they carry what all of them state.
+    timed_identity = copy_identity()
+    untimed_identity = copy_identity()
     count_mismatches = 0
 
     placemarks = _descendants(root, "placemark")
     for placemark in placemarks:
         label = _clean_text(next((c.text for c in _children(placemark, "name")), None))
+        scoped = placemark_identity(placemark)
         for track in _descendants(placemark, "track"):
             whens = [node.text for node in _children(track, "when")]
             coords = [node.text for node in _children(track, "coord")]
@@ -724,7 +756,7 @@ def _parse_kml(data: bytes, *, fmt: str, archive_diag: dict[str, Any] | None = N
                     continue
                 budget.take()
                 points.append(point)
-            gx_tracks.append((label, copy_identity(), points))
+            gx_tracks.append((label, copy_identity(scoped), points))
         for line in _descendants(placemark, "linestring"):
             points = []
             for coordinates in _children(line, "coordinates"):
@@ -737,7 +769,7 @@ def _parse_kml(data: bytes, *, fmt: str, archive_diag: dict[str, Any] | None = N
                         continue
                     budget.take()
                     points.append(point)
-            linestrings.append((label, copy_identity(), points))
+            linestrings.append((label, copy_identity(scoped), points))
         when_nodes = [w for stamp in _children(placemark, "timestamp") for w in _children(stamp, "when")]
         when = when_nodes[0].text if when_nodes else None
         for point_node in _descendants(placemark, "point"):
@@ -753,6 +785,7 @@ def _parse_kml(data: bytes, *, fmt: str, archive_diag: dict[str, Any] | None = N
                     continue
                 budget.take()
                 (timed_points if point.timestamp_utc else untimed_points).append(point)
+                _merge_identity(timed_identity if point.timestamp_utc else untimed_identity, scoped)
 
     diag: dict[str, Any] = {
         **(archive_diag or {}),
@@ -771,11 +804,11 @@ def _parse_kml(data: bytes, *, fmt: str, archive_diag: dict[str, Any] | None = N
     if any(points for _, _, points in gx_tracks):
         mode, candidates = "KML_GX_TRACK", gx_tracks
     elif len(timed_points) >= MIN_SEGMENT_POINTS:
-        mode, candidates = "KML_TIMESTAMPED_POINTS", [(document_name, copy_identity(), timed_points)]
+        mode, candidates = "KML_TIMESTAMPED_POINTS", [(document_name, timed_identity, timed_points)]
     elif any(points for _, _, points in linestrings):
         mode, candidates = "KML_LINESTRING", linestrings
     elif untimed_points:
-        mode, candidates = "KML_POINTS", [(document_name, copy_identity(), untimed_points)]
+        mode, candidates = "KML_POINTS", [(document_name, untimed_identity, untimed_points)]
     else:
         mode, candidates = "KML_METADATA_ONLY", []
     diag["extraction_mode"] = mode

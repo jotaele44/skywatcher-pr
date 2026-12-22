@@ -38,6 +38,7 @@ from . import database_migrations as migrations
 __all__ = [
     "CANDIDATE_BASES",
     "MAX_FEATURE_POINTS",
+    "MAX_TRACK_FEATURE_POINTS",
     "TrackImportError",
     "TrackImportResult",
     "import_feature_collection",
@@ -48,7 +49,10 @@ __all__ = [
     "refresh_corpus_candidates",
 ]
 
+# The shared map layer draws at most MAX_FEATURE_POINTS points over all imports,
+# and at most MAX_TRACK_FEATURE_POINTS for one track; bigger tracks are thinned.
 MAX_FEATURE_POINTS = 200_000
+MAX_TRACK_FEATURE_POINTS = 20_000
 CANDIDATE_BASES = ("source_sha256", "source_filename", "callsign_time_overlap")
 
 
@@ -522,19 +526,54 @@ def read_source_bytes(db_path: str | Path, import_id: int) -> dict[str, Any] | N
         conn.close()
 
 
+def _track_point_share(counts: list[int], budget: int, cap: int) -> int:
+    """The largest share ``s`` in [2, cap] with ``sum(min(n, s)) <= budget``; 0 if even 2 does not fit."""
+
+    def drawn(share: int) -> int:
+        return sum(min(count, share) for count in counts)
+
+    if drawn(cap) <= budget:
+        return cap
+    if drawn(2) > budget:
+        return 0
+    low, high = 2, cap
+    while low < high:
+        middle = (low + high + 1) // 2
+        if drawn(middle) <= budget:
+            low = middle
+        else:
+            high = middle - 1
+    return low
+
+
+def _thin(rows: list[Any], keep: int) -> list[Any]:
+    """``keep`` (at least 2) evenly spaced rows, the first and last included."""
+    if keep >= len(rows):
+        return rows
+    last = len(rows) - 1
+    return [rows[round(index * last / (keep - 1))] for index in range(keep)]
+
+
 def import_feature_collection(
     db_path: str | Path,
     import_id: int | None = None,
     *,
-    max_points: int = MAX_FEATURE_POINTS,
+    max_points: int | None = MAX_FEATURE_POINTS,
+    max_track_points: int | None = MAX_TRACK_FEATURE_POINTS,
 ) -> dict[str, Any]:
     """Stored tracks as GeoJSON LineStrings ([lon, lat]), newest import first.
 
-    Whole tracks are added until ``max_points`` would be exceeded; the
-    collection then says ``truncated``. Altitude stays in the point rows,
-    because its unit can be unknown.
+    With the default limits (the shared map layer) every track is drawn. A
+    track with more points than its share (``max_points`` spread evenly over
+    the tracks, at most ``max_track_points``) is thinned to evenly spaced
+    points, first and last kept, and its properties say ``simplified`` and
+    ``rendered_point_count``. Only when two points per track would exceed
+    ``max_points`` are the oldest tracks left out; the collection then says
+    ``truncated`` and ``omitted_track_count``. Pass ``None`` for both limits to
+    get every stored point (the per-import GeoJSON export). Altitude stays in
+    the point rows, because its unit can be unknown.
     """
-    empty: dict[str, Any] = {"type": "FeatureCollection", "features": [], "truncated": False}
+    empty: dict[str, Any] = {"type": "FeatureCollection", "features": [], "truncated": False, "omitted_track_count": 0}
     conn = _open_readonly(db_path)
     if conn is None:
         return empty
@@ -553,25 +592,24 @@ def import_feature_collection(
             """,
             params,
         ).fetchall()
-        chosen = []
-        budget = 0
-        truncated = False
-        for track in tracks:
-            if budget + int(track["point_count"]) > max_points:
-                truncated = True
-                break
-            budget += int(track["point_count"])
-            chosen.append(track)
+        chosen = list(tracks)
+        share = max_track_points
+        if max_points is not None:
+            cap = max_points if max_track_points is None else min(max_track_points, max_points)
+            share = _track_point_share([int(t["point_count"]) for t in chosen], max_points, cap)
+            if share == 0:  # more tracks than the budget can draw at two points each
+                chosen, share = chosen[: max_points // 2], 2
+        omitted = len(tracks) - len(chosen)
         candidates = _candidate_rows(conn, [int(t["track_id"]) for t in chosen])
         features = []
         for track in chosen:
-            coordinates = [
-                [row["longitude"], row["latitude"]]
-                for row in conn.execute(
-                    "SELECT longitude, latitude FROM imported_track_points WHERE track_id = ? ORDER BY seq",
-                    (track["track_id"],),
-                )
-            ]
+            rows = conn.execute(
+                "SELECT longitude, latitude FROM imported_track_points WHERE track_id = ? ORDER BY seq",
+                (track["track_id"],),
+            ).fetchall()
+            if share is not None:
+                rows = _thin(rows, share)
+            coordinates = [[row["longitude"], row["latitude"]] for row in rows]
             track_candidates = candidates[int(track["track_id"])]
             features.append(
                 {
@@ -596,6 +634,8 @@ def import_feature_collection(
                         "identity_status": track["identity_status"],
                         "time_basis": track["time_basis"],
                         "point_count": int(track["point_count"]),
+                        "rendered_point_count": len(coordinates),
+                        "simplified": len(coordinates) < int(track["point_count"]),
                         "first_time_utc": track["first_time_utc"],
                         "last_time_utc": track["last_time_utc"],
                         "candidate_status": _candidate_status(track_candidates),
@@ -603,6 +643,11 @@ def import_feature_collection(
                     },
                 }
             )
-        return {"type": "FeatureCollection", "features": features, "truncated": truncated}
+        return {
+            "type": "FeatureCollection",
+            "features": features,
+            "truncated": omitted > 0,
+            "omitted_track_count": omitted,
+        }
     finally:
         conn.close()

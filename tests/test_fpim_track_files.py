@@ -269,6 +269,72 @@ def test_kml_linestring_is_untimed_path():
     assert result.segments[0].time_basis == "none"
 
 
+def _reg(registration: str) -> str:
+    return f"<description>https://www.flightradar24.com/reg/{registration} Aircraft (C208)</description>"
+
+
+def _line(name: str, description: str, lon: float) -> str:
+    return (
+        f"<Placemark><name>{name}</name>{description}"
+        f"<LineString><coordinates>{lon},18.1 {lon + 0.1},18.2</coordinates></LineString></Placemark>"
+    )
+
+
+def test_each_placemark_keeps_its_own_aircraft():
+    kml = (
+        '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>two aircraft</name>'
+        + _line("a", _reg("n111aa"), -66.1)
+        + _line("b", _reg("n222bb"), -66.5)
+        + "</Document></kml>"
+    ).encode()
+    result = tf.parse_track_file(kml, "two.kml")
+    assert result.ready
+    assert [(s.label, s.registration, s.identity_status) for s in result.segments] == [
+        ("a", "N111AA", "SOURCE_IDENTITY_PRESENT"),
+        ("b", "N222BB", "SOURCE_IDENTITY_PRESENT"),
+    ]
+
+
+def test_document_and_placemark_aircraft_that_disagree_are_a_conflict():
+    kml = (
+        '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>N1/XYZ1</name>' + _reg("n111aa")
+        + _line("a", "", -66.1) + _line("b", _reg("n222bb"), -66.5) + "</Document></kml>"
+    ).encode()
+    a, b = tf.parse_track_file(kml, "mixed.kml").segments
+    assert (a.registration, a.callsign, a.identity_status) == ("N111AA", "XYZ1", "SOURCE_IDENTITY_PRESENT")
+    assert b.identity_status == "UNRESOLVED_CONFLICT"
+    assert b.identity_values["registration"] == ("N111AA", "N222BB")
+    assert b.registration is None
+
+
+def test_a_folder_description_applies_only_inside_its_folder():
+    kml = (
+        '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>folders</name>'
+        "<Folder>" + _reg("n111aa") + _line("a", "", -66.1) + "</Folder>"
+        "<Folder>" + _line("b", "", -66.5) + "</Folder>"
+        "</Document></kml>"
+    ).encode()
+    a, b = tf.parse_track_file(kml, "folders.kml").segments
+    assert a.registration == "N111AA"
+    assert b.registration is None and b.identity_status == "UNRESOLVED"
+
+
+def test_a_point_track_from_two_aircraft_is_a_conflict():
+    def point(second: int, registration: str) -> str:
+        return (
+            f"<Placemark>{_reg(registration)}<TimeStamp><when>2026-01-01T00:00:{second:02d}Z</when></TimeStamp>"
+            f"<Point><coordinates>-66.{second},18.{second},10</coordinates></Point></Placemark>"
+        )
+
+    kml = (
+        '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>trail</name>'
+        + point(10, "n111aa") + point(20, "n222bb") + "</Document></kml>"
+    ).encode()
+    (segment,) = tf.parse_track_file(kml, "trail.kml").segments
+    assert segment.identity_status == "UNRESOLVED_CONFLICT"
+    assert segment.identity_values["registration"] == ("N111AA", "N222BB")
+
+
 def test_timestamped_points_win_over_a_route_line_for_the_same_flight():
     kml = (
         b'<kml xmlns="http://www.opengis.net/kml/2.2"><Document>'

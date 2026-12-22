@@ -98,7 +98,12 @@ the client for the skywatcher-specific routes and the rest mirror spiderweb-pr.
 
 The **Layers** panel's **Imported tracks** toggle fetches the `imported_tracks`
 layer and draws it on the evidence map: solid where every point carries a source
-time, dashed for untimed or partly timed paths. A link to
+time, dashed for untimed or partly timed paths. The layer draws at most 200,000
+points over all tracks and 20,000 for one track: a bigger track is evenly thinned
+(first and last points kept), says `simplified` with its `rendered_point_count`,
+and the map's status line counts those tracks. Every track is drawn unless even two
+points each would exceed the budget. The per-import GeoJSON export is never
+thinned. A link to
 `/routes?imported_track=<track_id>` (the **Open on map** action of Flight Archive →
 Track files) turns the layer on and fits the map to that track. The layer's own API
 (upload, provenance, original bytes, GeoJSON export, corpus candidates) is

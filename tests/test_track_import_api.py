@@ -120,6 +120,31 @@ def test_geojson_export_and_gis_layer_agree(api):
     assert hits and hits[0]["layer_id"] == "imported_tracks"
 
 
+def test_a_track_over_the_map_share_is_thinned_on_the_map_and_exported_whole(api):
+    from skywatcher.fr24.track_imports import MAX_TRACK_FEATURE_POINTS
+
+    client, _ = api
+    points = MAX_TRACK_FEATURE_POINTS + 50
+    rows = ["UTC,Latitude,Longitude"] + [
+        f"2026-01-01T{i // 3600:02d}:{i // 60 % 60:02d}:{i % 60:02d}Z,{18 + i * 1e-6:.6f},{-66 + i * 1e-6:.6f}"
+        for i in range(points)
+    ]
+    data = ("\n".join(rows) + "\n").encode()
+    stored = client.post("/api/tracks/imported", headers=AUTH, json=_payload(data, "long.csv"))
+    assert stored.status_code == 201 and stored.json()["point_count"] == points
+
+    (exported,) = client.get(f"/api/tracks/imported/{stored.json()['import_id']}.geojson").json()["features"]
+    assert len(exported["geometry"]["coordinates"]) == points
+    assert exported["properties"]["simplified"] is False
+
+    (drawn,) = client.get("/api/gis/layers/imported_tracks.geojson").json()["features"]
+    assert drawn["properties"]["simplified"] is True
+    assert drawn["properties"]["rendered_point_count"] == MAX_TRACK_FEATURE_POINTS
+    assert len(drawn["geometry"]["coordinates"]) == MAX_TRACK_FEATURE_POINTS
+    assert drawn["geometry"]["coordinates"][0] == exported["geometry"]["coordinates"][0]
+    assert drawn["geometry"]["coordinates"][-1] == exported["geometry"]["coordinates"][-1]
+
+
 def test_gis_layer_is_empty_and_unavailable_without_imports(api):
     client, dbp = api
     layer = client.get("/api/gis/layers/imported_tracks.geojson").json()

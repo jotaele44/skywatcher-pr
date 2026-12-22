@@ -27,7 +27,8 @@ projection. It renders:
   as GeoJSON LineStrings from the `imported_tracks` GIS layer, behind the Layers
   panel's **Imported tracks** toggle: solid where every point is timed, dashed
   otherwise. `/routes?imported_track=<track_id>` turns the layer on and fits the
-  map to that track.
+  map to that track. Tracks over the layer's point budget are drawn evenly thinned and
+  say so; the per-import GeoJSON export has every point.
 - A GIS viewer API and analysis tools over those layers (`/api/gis/*`): a layer
   catalog, identify, search, polygon query with a time range, export, time-in-area
   for ADS-B tracks, a what-if zone scenario (always `HYPOTHESIS`) and aircraft

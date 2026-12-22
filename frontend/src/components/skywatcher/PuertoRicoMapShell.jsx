@@ -50,7 +50,7 @@ const IDLE_DENSITY_STATE = {
   totalObservations: 0,
   scopeState: "UNRESOLVED",
 };
-const IDLE_IMPORTED_STATE = { status: "idle", message: "", count: 0 };
+const IDLE_IMPORTED_STATE = { status: "idle", message: "", count: 0, simplified: 0 };
 
 const TOOL_PANELS = [
   { id: "layers", label: "Layers", icon: Layers3 },
@@ -419,13 +419,13 @@ function EvidenceTools() {
         if (cancelled) return;
         geoRef.current = { ...geoRef.current, importedTracks: collection };
         map.getSource("imported-tracks")?.setData(collection);
-        setImportedState({ status: "ready", message: "", count: collection.features.length });
+        setImportedState({ status: "ready", message: "", count: collection.features.length, simplified: collection.features.filter((feature) => feature.properties?.simplified === true).length });
       })
       .catch((error) => {
         if (!cancelled) setImportedState({
           status: "error",
           message: error instanceof Error ? error.message : String(error),
-          count: 0,
+          count: 0, simplified: 0,
         });
       });
     return () => {
@@ -560,7 +560,7 @@ function EvidenceTools() {
         {showImported && importedState.status === "ready" && (
           <div className="mt-2 text-[10px] text-muted-foreground" role="status">
             {importedState.count
-              ? `${importedState.count} imported track(s) drawn. Solid: every point timed; dashed: untimed or partly timed.`
+              ? `${importedState.count} imported track(s) drawn. Solid: every point timed; dashed: untimed or partly timed.${importedState.simplified ? ` ${importedState.simplified} drawn simplified (points evenly thinned for the map); Flight Archive → Track files → Download GeoJSON has every point.` : ""}`
               : "No imported tracks yet. Import CSV, KML, KMZ or GPX files in Flight Archive → Track files."}
             {focusNote && <span className="block">{focusNote}</span>}
           </div>

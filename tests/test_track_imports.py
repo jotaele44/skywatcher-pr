@@ -159,13 +159,52 @@ def test_feature_collection_is_lon_lat_linestrings(tmp_path):
     assert feature["properties"]["candidate_status"] == "none"
 
 
-def test_feature_collection_truncates_whole_tracks(tmp_path):
+def _long_csv(points: int) -> bytes:
+    rows = ["UTC,Latitude,Longitude"]
+    rows += [
+        f"2026-01-01T{i // 3600:02d}:{i // 60 % 60:02d}:{i % 60:02d}Z,{18 + i * 1e-5:.5f},{-66 + i * 1e-5:.5f}"
+        for i in range(points)
+    ]
+    return ("\n".join(rows) + "\n").encode()
+
+
+def test_track_point_share_is_the_largest_even_share_that_fits():
+    assert ti._track_point_share([5, 5], budget=50, cap=40) == 40
+    # min(5, s) + 2 * min(100, s) <= 50  ->  s = 22
+    assert ti._track_point_share([5, 100, 100], budget=50, cap=40) == 22
+    assert ti._track_point_share([3] * 30, budget=50, cap=40) == 0
+
+
+def test_map_layer_thins_a_big_track_and_still_draws_every_track(tmp_path):
+    dbp = tmp_path / "s.db"
+    _store(dbp, UNTIMED_KML, "small.kml")
+    _store(dbp, _long_csv(50), "big.csv")
+    collection = ti.import_feature_collection(dbp, max_points=20, max_track_points=10)
+    assert collection["truncated"] is False and collection["omitted_track_count"] == 0
+    big, small = collection["features"]  # newest import first
+    assert big["properties"]["point_count"] == 50
+    assert big["properties"]["simplified"] is True
+    assert big["properties"]["rendered_point_count"] == len(big["geometry"]["coordinates"]) == 10
+    full = ti.import_feature_collection(dbp, max_points=None, max_track_points=None)["features"][0]
+    assert len(full["geometry"]["coordinates"]) == 50
+    # Thinning keeps the first and last points and keeps their order.
+    assert big["geometry"]["coordinates"][0] == full["geometry"]["coordinates"][0]
+    assert big["geometry"]["coordinates"][-1] == full["geometry"]["coordinates"][-1]
+    assert big["geometry"]["coordinates"] == [c for c in full["geometry"]["coordinates"]
+                                               if c in big["geometry"]["coordinates"]]
+    assert small["properties"]["simplified"] is False
+    assert small["properties"]["rendered_point_count"] == 2
+
+
+def test_only_a_budget_too_small_for_two_points_per_track_omits_tracks(tmp_path):
     dbp = tmp_path / "s.db"
     _store(dbp, TIMED_CSV, "a.csv")
     _store(dbp, UNTIMED_KML, "b.kml")
     collection = ti.import_feature_collection(dbp, max_points=3)
     assert collection["truncated"] is True
-    assert len(collection["features"]) == 1
+    assert collection["omitted_track_count"] == 1
+    (feature,) = collection["features"]
+    assert feature["properties"]["source_filename"] == "b.kml"  # the newest import is kept
 
 
 def test_not_ready_parse_is_refused(tmp_path):

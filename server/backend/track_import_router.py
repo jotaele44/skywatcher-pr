@@ -160,7 +160,8 @@ def imported_track_geojson(import_id: int) -> JSONResponse:
     db_path = track_import_db_path()
     if read_track_import(db_path, import_id) is None:
         raise HTTPException(status_code=404, detail=f"no imported track file {import_id}")
-    collection = import_feature_collection(db_path, import_id)
+    # The export is the accepted geometry in full: no map budget, no thinning.
+    collection = import_feature_collection(db_path, import_id, max_points=None, max_track_points=None)
     return JSONResponse({**collection, "import_id": import_id}, media_type="application/geo+json")
 
 
