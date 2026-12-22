@@ -23,6 +23,11 @@ projection. It renders:
   (`_line_string()`) as the Spiderweb bridge export. This degrades to an empty
   FeatureCollection when no ADS-B poller has run yet (the normal diagnostic
   state) rather than erroring.
+- Imported track files (CSV/KML/KMZ/GPX uploaded in Flight Archive → Track files)
+  as GeoJSON LineStrings from the `imported_tracks` GIS layer, behind the Layers
+  panel's **Imported tracks** toggle: solid where every point is timed, dashed
+  otherwise. `/routes?imported_track=<track_id>` turns the layer on and fits the
+  map to that track.
 - A GIS viewer API and analysis tools over those layers (`/api/gis/*`): a layer
   catalog, identify, search, polygon query with a time range, export, time-in-area
   for ADS-B tracks, a what-if zone scenario (always `HYPOTHESIS`) and aircraft
@@ -32,14 +37,14 @@ projection. It renders:
   observation, airport or infrastructure pin previews its whole record at once,
   on the side of the free map area with fewer pins, unless the panel there would
   cover the hovered pin (then on the other side; a preview keeps to half of a
-  narrow map); clicking a pin, a restricted zone or a flight corridor opens the
-  full panel, on the preview's side unless the wider full panel would cover the
+  narrow map); clicking a pin, a restricted zone, a flight corridor or an
+  imported track opens the full panel, on the preview's side unless the wider full panel would cover the
   clicked pin there. On a phone it is a bottom sheet clear of the chrome. The
   panel lists every field
   with its data type, the content previews and the sources, scrolls, and steps
   through pins that overlap (arrows, a dropdown, or the arrow keys). It shows the
-  row the view handed over or the polygon the backend sent, not the map
-  feature, which loses null and nested values. Polygons have no hover preview;
+  row the view handed over or the polygon or track the backend sent, not the map
+  feature, which loses null and nested values. Polygons and lines have no hover preview;
   nothing previews or opens while a spatial or GIS tool is drawing; changing
   view closes it.
 

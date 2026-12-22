@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useInRouterContext, useLocation } from "react-router-dom";
 import * as maplibregl from "maplibre-gl";
 import { Layers3, MapPin, Ruler, ScanSearch, Timer } from "lucide-react";
 import { appParams } from "@/lib/app-params";
@@ -13,8 +14,8 @@ import { createAirspaceClient } from "@/lib/gis/airspaceApi";
 import { useSharedMap } from "@/map/SharedMap";
 import { isEvidenceView, OSM_STYLE_ID, PR_CENTER, PR_ZOOM } from "@/map/views";
 import {
-  CLICKABLE_LAYERS, EMPTY, MARKER_STYLES, gisSourceIdFor, installEvidenceLayers, removeEvidenceLayers,
-  setLayersVisible, toLineCollection, toPointCollection,
+  CLICKABLE_LAYERS, EMPTY, IMPORTED_TRACK_LAYERS, MARKER_STYLES, gisSourceIdFor, importedTrackParam,
+  installEvidenceLayers, lineBounds, removeEvidenceLayers, setLayersVisible, toLineCollection, toPointCollection,
 } from "@/map/evidenceLayers";
 import { OverlayPanel, OverlayToggle } from "@/components/overlay/overlayParts";
 import { useFederationOverlayLayout as useOverlayLayout } from "@pr-federation/react";
@@ -33,9 +34,13 @@ import { PinInfoPanel, bindPinHover, choosePanelSide, featuresAt, featuresToItem
 //
 // Pin information panel: hovering an observation, airport or infrastructure
 // pin previews its whole record at once, on the side of the free map area with
-// fewer pins; clicking a pin, a restricted zone or a flight corridor opens the
-// full panel. Polygons get no hover preview: they cover the map and would
-// open a preview under every pointer move.
+// fewer pins; clicking a pin, a restricted zone, a flight corridor or an
+// imported track opens the full panel. Polygons and lines get no hover preview:
+// they cover the map and would open a preview under every pointer move.
+//
+// Imported tracks (Flight Archive → Track files) are fetched from the GIS layer
+// only while their toggle is on. A link to `?imported_track=<track_id>` turns
+// them on and fits the map to that track.
 const IDLE_DENSITY_STATE = {
   status: "idle",
   message: "",
@@ -45,6 +50,7 @@ const IDLE_DENSITY_STATE = {
   totalObservations: 0,
   scopeState: "UNRESOLVED",
 };
+const IDLE_IMPORTED_STATE = { status: "idle", message: "", count: 0 };
 
 const TOOL_PANELS = [
   { id: "layers", label: "Layers", icon: Layers3 },
@@ -65,9 +71,11 @@ const PIN_LAYERS = {
   "assets-dot": { label: "Infrastructure", rows: "assets", keys: ["asset_id", "id"], titleKeys: ["asset_name", "name", "asset_id"], options: { subtitleKey: "asset_type" } },
   "zones-fill": { label: "Restricted zone", geo: "zones", keys: ["feature_id"], titleKeys: ["name", "feature_id"], options: { subtitleKey: "type" } },
   "corridors-fill": { label: "Flight corridor", geo: "corridors", keys: ["corridor_id"], titleKeys: ["name", "corridor_id"], options: { subtitleKey: "purpose" } },
+  "imported-tracks-line": { label: "Imported track", geo: "importedTracks", keys: ["track_id"], titleKeys: ["callsign_raw", "registration_raw", "label_raw", "source_filename"], options: { subtitleKey: "first_time_utc" } },
+  "imported-tracks-untimed": { label: "Imported path (not fully timed)", geo: "importedTracks", keys: ["track_id"], titleKeys: ["callsign_raw", "registration_raw", "label_raw", "source_filename"], options: { subtitleKey: "source_filename" } },
 };
 // Hover previews and the side choice use the point layers (there are no
-// cluster layers); a click also opens zones and corridors.
+// cluster layers); a click also opens zones, corridors and imported tracks.
 const POINT_LAYERS = ["observations-dot", "airports-dot", "assets-dot"];
 const AREA_LAYERS = CLICKABLE_LAYERS.filter((layer) => !POINT_LAYERS.includes(layer));
 const PIN_LAYER_LABELS = Object.fromEntries(Object.entries(PIN_LAYERS).map(([id, spec]) => [id, spec.label]));
@@ -145,6 +153,13 @@ async function fetchGeojson(path) {
   }
 }
 
+async function fetchImportedTracks() {
+  const res = await fetch(`${appParams.apiBaseUrl}/gis/layers/imported_tracks.geojson`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const body = await res.json();
+  return { type: "FeatureCollection", features: Array.isArray(body?.features) ? body.features : [] };
+}
+
 async function fetchObservationDensity() {
   const res = await fetch(`${appParams.apiBaseUrl}/geo/municipios/observation_density.geojson`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -191,8 +206,15 @@ function EvidenceTools() {
   const [mapReady, setMapReady] = useState(false);
   const [densityState, setDensityState] = useState(IDLE_DENSITY_STATE);
   const [densityRequest, setDensityRequest] = useState(0);
-  const showRef = useRef({ zones: showZones, corridors: showCorridors, heatmap: showHeatmap, municipios: showMunicipios });
-  showRef.current = { zones: showZones, corridors: showCorridors, heatmap: showHeatmap, municipios: showMunicipios };
+  const [showImported, setShowImported] = useState(false);
+  const [importedState, setImportedState] = useState(IDLE_IMPORTED_STATE);
+  const [importedRequest, setImportedRequest] = useState(0);
+  const [routeFocus, setRouteFocus] = useState(null);
+  const [focusTrack, setFocusTrack] = useState(null);
+  const [focusNote, setFocusNote] = useState("");
+  const inRouter = useInRouterContext();
+  const showRef = useRef({ zones: showZones, corridors: showCorridors, heatmap: showHeatmap, municipios: showMunicipios, importedTracks: showImported });
+  showRef.current = { zones: showZones, corridors: showCorridors, heatmap: showHeatmap, municipios: showMunicipios, importedTracks: showImported };
 
   const panels = useOverlayLayout("skywatcher.overlay.evidence-tools", TOOL_IDS, { exclusive: compact });
 
@@ -263,7 +285,7 @@ function EvidenceTools() {
         fetchGeojson("/geo/corridors.geojson"),
         fetchGeojson("/geo/observations/heatmap.geojson"),
       ]).then(([zones, corridors, heatmap]) => {
-        geoRef.current = { zones, corridors, heatmap };
+        geoRef.current = { ...geoRef.current, zones, corridors, heatmap };
         if (disposed) return;
         map.getSource("zones")?.setData(zones);
         map.getSource("corridors")?.setData(corridors);
@@ -365,6 +387,73 @@ function EvidenceTools() {
     setDensityRequest((request) => request + 1);
   };
 
+  // Imported tracks: fetched (again) each time they are turned on, retried or
+  // asked for by a link, so a file imported a moment ago is on the map.
+  const loadImported = useCallback(() => {
+    setImportedState({ ...IDLE_IMPORTED_STATE, status: "loading" });
+    setShowImported(true);
+    setImportedRequest((request) => request + 1);
+  }, []);
+
+  const toggleImported = () => {
+    if (showImported) {
+      setShowImported(false);
+      setImportedState(IDLE_IMPORTED_STATE);
+      setFocusNote("");
+      return;
+    }
+    loadImported();
+  };
+
+  useEffect(() => {
+    if (!mapReady) return undefined;
+    setLayersVisible(map, IMPORTED_TRACK_LAYERS, showImported);
+    if (!showImported) {
+      map.getSource("imported-tracks")?.setData(EMPTY);
+      geoRef.current = { ...geoRef.current, importedTracks: EMPTY };
+      return undefined;
+    }
+    let cancelled = false;
+    fetchImportedTracks()
+      .then((collection) => {
+        if (cancelled) return;
+        geoRef.current = { ...geoRef.current, importedTracks: collection };
+        map.getSource("imported-tracks")?.setData(collection);
+        setImportedState({ status: "ready", message: "", count: collection.features.length });
+      })
+      .catch((error) => {
+        if (!cancelled) setImportedState({
+          status: "error",
+          message: error instanceof Error ? error.message : String(error),
+          count: 0,
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showImported, mapReady, importedRequest, map]);
+
+  // "Open on map" from Flight Archive → Track files.
+  useEffect(() => {
+    const trackId = importedTrackParam(routeFocus?.search);
+    if (trackId == null) return;
+    setFocusNote("");
+    setFocusTrack(trackId);
+    loadImported();
+  }, [routeFocus, loadImported]);
+
+  useEffect(() => {
+    if (focusTrack == null || !mapReady || importedState.status === "loading") return;
+    if (importedState.status === "ready") {
+      const feature = (geoRef.current.importedTracks?.features ?? [])
+        .find((candidate) => Number(candidate?.properties?.track_id) === focusTrack);
+      const bounds = lineBounds(feature);
+      if (bounds) map.fitBounds(bounds, { padding: 60, maxZoom: 13 });
+      else setFocusNote(`Imported track #${focusTrack} is not on the map layer.`);
+    }
+    setFocusTrack(null);
+  }, [focusTrack, importedState.status, mapReady, map]);
+
   const { observations, airports, assets } = evidence;
   const spatialToolTargets = useMemo(
     () => ({
@@ -379,14 +468,18 @@ function EvidenceTools() {
   const gisClient = useMemo(() => createGisClient(appParams.apiBaseUrl), []);
   const airspaceClient = useMemo(() => createAirspaceClient(appParams.apiBaseUrl), []);
   const gisActiveLayers = useMemo(
-    () => ["observations", "airports", ...(showZones ? ["restricted_zones"] : []), ...(showCorridors ? ["corridors"] : []), ...(showMunicipios ? ["municipios"] : [])],
-    [showZones, showCorridors, showMunicipios],
+    () => [
+      "observations", "airports", ...(showZones ? ["restricted_zones"] : []), ...(showCorridors ? ["corridors"] : []),
+      ...(showMunicipios ? ["municipios"] : []), ...(showImported ? ["imported_tracks"] : []),
+    ],
+    [showZones, showCorridors, showMunicipios, showImported],
   );
   const applyGisLayerVisibility = useCallback((visible) => {
     if (visible.restricted_zones !== undefined) setShowZones(true);
     if (visible.corridors !== undefined) setShowCorridors(true);
     if (visible.municipios !== undefined) setShowMunicipios(true);
-  }, []);
+    if (visible.imported_tracks !== undefined) loadImported();
+  }, [loadImported]);
   const homeView = useMemo(() => ({ center: PR_CENTER, zoom: PR_ZOOM }), []);
   const gisViewer = useGisViewer({
     mapRef,
@@ -433,6 +526,7 @@ function EvidenceTools() {
           <ToggleChip label="Heatmap" active={showHeatmap} onClick={() => setShowHeatmap((v) => !v)} />
           <ToggleChip label="Terrain" active={showTerrain} onClick={() => setShowTerrain((v) => !v)} />
           <ToggleChip label="Municipios" active={showMunicipios} onClick={toggleMunicipios} />
+          <ToggleChip label="Imported tracks" active={showImported} onClick={toggleImported} />
         </div>
 
         {showMunicipios && densityState.status === "loading" && (
@@ -452,6 +546,26 @@ function EvidenceTools() {
           </div>
         )}
 
+        {showImported && importedState.status === "loading" && (
+          <div className="mt-2 text-[10px] text-muted-foreground" role="status">
+            Loading imported tracks…
+          </div>
+        )}
+        {showImported && importedState.status === "error" && (
+          <div className="mt-2 flex flex-col gap-1 rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1.5 text-[10px] text-destructive" role="alert">
+            <span>Imported tracks unavailable. {importedState.message}</span>
+            <button type="button" className="self-start font-semibold underline" onClick={loadImported}>Retry imported tracks</button>
+          </div>
+        )}
+        {showImported && importedState.status === "ready" && (
+          <div className="mt-2 text-[10px] text-muted-foreground" role="status">
+            {importedState.count
+              ? `${importedState.count} imported track(s) drawn. Solid: every point timed; dashed: untimed or partly timed.`
+              : "No imported tracks yet. Import CSV, KML, KMZ or GPX files in Flight Archive → Track files."}
+            {focusNote && <span className="block">{focusNote}</span>}
+          </div>
+        )}
+
         <div className="mt-3 flex flex-col gap-1.5 border-t border-border pt-2 text-[10px] text-muted-foreground">
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: MARKER_STYLES.observation }} /> Observation</span>
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: MARKER_STYLES.airport }} /> Airport</span>
@@ -467,6 +581,12 @@ function EvidenceTools() {
               />
               Obs. density (low→high)
             </span>
+          )}
+          {showImported && (
+            <>
+              <span className="flex items-center gap-1.5"><span className="inline-block h-0 w-3 border-t-2" style={{ borderColor: MARKER_STYLES.importedTrack }} /> Imported track (timed)</span>
+              <span className="flex items-center gap-1.5"><span className="inline-block h-0 w-3 border-t-2 border-dashed" style={{ borderColor: MARKER_STYLES.importedTrack }} /> Imported path (untimed or partly timed)</span>
+            </>
           )}
           <span className="flex items-center gap-1 font-mono"><MapPin className="h-3 w-3" /> MapLibre / OSM</span>
         </div>
@@ -510,11 +630,23 @@ function EvidenceTools() {
 
   return (
     <>
+      {inRouter && <RouteFocus onSearch={setRouteFocus} />}
       {toggles}
       {panelNodes}
       {pinPanelNode}
     </>
   );
+}
+
+// Hands the evidence tools each route's query string (a fresh object every
+// time, so returning to the same link focuses its track again). Rendered only
+// inside a router.
+function RouteFocus({ onSearch }) {
+  const { search } = useLocation();
+  useEffect(() => {
+    onSearch({ search });
+  }, [search, onSearch]);
+  return null;
 }
 
 function ToggleChip({ label, active, onClick }) {
