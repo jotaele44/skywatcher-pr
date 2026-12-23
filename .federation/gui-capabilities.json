@@ -1538,6 +1538,99 @@
           "frontend/tests/gui-parity.spec.mjs"
         ]
       }
+    },
+    {
+      "id": "flight-track-file-import",
+      "classification": "analysis",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Flight Archive → Track files: upload CSV, KML, KMZ or GPX flight tracks. The server parses them (FPIM; XML parsed with DTDs forbidden, KMZ zip-bomb guarded), refuses a file with no track of two or more points, and stores the original bytes by SHA-256 with every point, its raw identity fields, the CRS basis (format specification, or decimal degrees assumed for CSV) and the parser diagnostics. Each import lists its tracks, time basis and candidate links to Flight Archive corpus records (same bytes, same file name, or same callsign with overlapping UTC time); candidates are never identity bindings and conflicting ones are flagged. The original file and a GeoJSON export download from the page, and Open on map draws the track on the shared evidence map (/routes), where the Imported tracks layer can also be toggled; untimed paths are dashed. Uploads and candidate refreshes sit behind the app write guard.",
+      "backend": {
+        "files": [
+          "server/backend/track_import_router.py"
+        ],
+        "endpoints": [
+          "GET /",
+          "POST /",
+          "POST /bindings/refresh",
+          "GET /{import_id}.geojson",
+          "GET /{import_id}/source",
+          "GET /{import_id}"
+        ],
+        "symbols": [
+          "server/backend/track_import_router.py:bind_track_import_db",
+          "server/backend/track_import_router.py:imported_track_create",
+          "server/backend/track_import_router.py:imported_track_detail",
+          "server/backend/track_import_router.py:imported_track_geojson",
+          "server/backend/track_import_router.py:imported_track_list",
+          "server/backend/track_import_router.py:imported_track_refresh_candidates",
+          "server/backend/track_import_router.py:imported_track_source",
+          "server/backend/track_import_router.py:require_track_import_access",
+          "server/backend/track_import_router.py:track_import_db_path"
+        ]
+      },
+      "analysis": {
+        "files": [
+          "src/skywatcher/fpim/track_files.py",
+          "src/skywatcher/fr24/track_imports.py"
+        ],
+        "symbols": [
+          "src/skywatcher/fpim/track_files.py:ParsedTrackFile",
+          "src/skywatcher/fpim/track_files.py:TrackPoint",
+          "src/skywatcher/fpim/track_files.py:TrackSegment",
+          "src/skywatcher/fpim/track_files.py:normalize_timestamp",
+          "src/skywatcher/fpim/track_files.py:parse_track_file",
+          "src/skywatcher/fpim/track_files.py:track_file_format",
+          "src/skywatcher/fr24/track_imports.py:TrackImportError",
+          "src/skywatcher/fr24/track_imports.py:TrackImportResult",
+          "src/skywatcher/fr24/track_imports.py:import_feature_collection",
+          "src/skywatcher/fr24/track_imports.py:list_track_imports",
+          "src/skywatcher/fr24/track_imports.py:persist_track_import",
+          "src/skywatcher/fr24/track_imports.py:read_source_bytes",
+          "src/skywatcher/fr24/track_imports.py:read_track_import",
+          "src/skywatcher/fr24/track_imports.py:refresh_corpus_candidates"
+        ]
+      },
+      "frontend": {
+        "routes": [
+          "/flight-archive",
+          "/routes"
+        ],
+        "e2e_routes": [
+          "/flight-archive",
+          "/routes"
+        ],
+        "components": [
+          "frontend/src/components/skywatcher/ImportedTracksPanel.jsx",
+          "frontend/src/lib/importedTracks.js",
+          "frontend/src/pages/FlightArchive.jsx",
+          "frontend/src/api/federationClient.js",
+          "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx",
+          "frontend/src/map/evidenceLayers.js"
+        ],
+        "discoverability": [
+          "frontend/src/components/skywatcher/Sidebar.jsx"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_track_import_api.py",
+          "tests/test_gis_api.py"
+        ],
+        "contract": [
+          "tests/test_fpim_track_files.py",
+          "tests/test_track_imports.py",
+          "tests/test_gui_parity.py"
+        ],
+        "unit": [
+          "frontend/src/lib/importedTracks.test.js",
+          "frontend/src/components/skywatcher/ImportedTracksPanel.test.jsx",
+          "frontend/src/components/skywatcher/PuertoRicoMapShell.importedTracks.test.jsx"
+        ],
+        "e2e": [
+          "frontend/tests/gui-parity.spec.mjs"
+        ]
+      }
     }
   ],
   "exceptions": []

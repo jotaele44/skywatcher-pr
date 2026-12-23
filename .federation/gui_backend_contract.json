@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "source_commit": "686c7a9b7d1c85c26fbece7c808c902e51dc005c",
+  "source_commit": "13c1acfaa083584f56ecbd40073509c58542c48f",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -65,7 +65,7 @@
         "route": "POST /api/entities/{entity_name}/filter",
         "rationale": "This endpoint filters and sorts entity rows in memory; it does not mutate persisted or session state.",
         "evidence": [
-          "server/backend/main.py:960-975"
+          "server/backend/main.py:967-982"
         ]
       },
       {
@@ -83,7 +83,7 @@
         "evidence": [
           "server/backend/gis_api.py:108-148",
           "server/backend/gis_api.py:256-260",
-          "server/backend/main.py:122"
+          "server/backend/main.py:124"
         ]
       },
       {
@@ -91,23 +91,23 @@
         "rationale": "Serialises the matching features of PUBLIC layers as GeoJSON or CSV in the response body; no file or database is written. Served at POST /api/gis/export through the same /api mount as /gis/query.",
         "evidence": [
           "server/backend/gis_api.py:262-327",
-          "server/backend/main.py:122"
+          "server/backend/main.py:124"
         ]
       },
       {
         "route": "POST /api/gis/tracks/aoi",
         "rationale": "Computes which ADS-B tracks cross an area in a time window (evidence_state COMPUTED). The samples come from _adsb_rows, which opens the ADS-B SQLite database read-only (mode=ro); nothing is written.",
         "evidence": [
-          "server/backend/gis_wiring.py:332-354",
-          "server/backend/gis_wiring.py:89-115",
-          "server/backend/main.py:1355-1368"
+          "server/backend/gis_wiring.py:342-364",
+          "server/backend/gis_wiring.py:90-116",
+          "server/backend/main.py:1362-1375"
         ]
       },
       {
         "route": "POST /api/gis/scenario",
         "rationale": "What-if computation for a hypothetical zone, always labelled HYPOTHESIS: it loads point layers and ADS-B samples read-only and returns what_if_zone's result; nothing is stored.",
         "evidence": [
-          "server/backend/gis_wiring.py:357-384",
+          "server/backend/gis_wiring.py:367-394",
           "src/skywatcher/gis_airspace.py:136-213"
         ]
       }
@@ -222,7 +222,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:882"
+        "server/backend/main.py:889"
       ]
     },
     {
@@ -230,7 +230,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:922"
+        "server/backend/main.py:929"
       ]
     },
     {
@@ -238,7 +238,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:975"
+        "server/backend/main.py:982"
       ]
     }
   ],
@@ -601,7 +601,7 @@
       "rationale": "The close button (aria-label L.close) calls onClose, which PuertoRicoMapShell wires to usePinPanel close: it resets the panel state to closed. No request.",
       "evidence": [
         "frontend/src/components/pin-info/PinInfoPanel.jsx:262",
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:503",
+        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:623",
         "frontend/src/components/pin-info/usePinPanel.js:78"
       ]
     },
@@ -613,7 +613,7 @@
         "frontend/src/components/pin-info/PinInfoPanel.jsx:212",
         "frontend/src/components/pin-info/PinInfoPanel.jsx:267",
         "frontend/src/components/pin-info/PinInfoPanel.jsx:278",
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:502",
+        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:622",
         "frontend/src/components/pin-info/usePinPanel.js:83"
       ]
     },
@@ -623,7 +623,7 @@
       "rationale": "The overlapping-pin select (aria-label L.choose) passes the chosen index to onIndexChange, wired to usePinPanel setIndex; no request.",
       "evidence": [
         "frontend/src/components/pin-info/PinInfoPanel.jsx:268",
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:502",
+        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:622",
         "frontend/src/components/pin-info/usePinPanel.js:83"
       ]
     },
@@ -633,7 +633,7 @@
       "rationale": "The open-full button (text L.openFull) calls onExpand, wired to usePinPanel expand: it turns the hover preview into the pinned full panel. No request.",
       "evidence": [
         "frontend/src/components/pin-info/PinInfoPanel.jsx:289",
-        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:504",
+        "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:624",
         "frontend/src/components/pin-info/usePinPanel.js:73"
       ]
     }
@@ -848,9 +848,9 @@
       "frontend_pattern": "^No acquisition items under the current coverage rules\\.$",
       "backend_predicate": "Shown when acquisition_queue from GET /api/flight-corpus/archive/snapshots/{snapshot_id}/coverage is empty; the rules are the coverage ledger's.",
       "evidence": [
-        "frontend/src/pages/FlightArchive.jsx:431",
+        "frontend/src/pages/FlightArchive.jsx:430",
         "src/skywatcher/fr24/flight_coverage.py:485",
-        "server/backend/main.py:452"
+        "server/backend/main.py:459"
       ]
     }
   ],
