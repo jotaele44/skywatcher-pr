@@ -610,6 +610,78 @@ test("dirt-path tracer traces an uploaded image through the real backend", async
   expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
 });
 
+test("Flight Archive track files import a KML through the real backend and draw it on the shared map", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+  page.on("response", (response) => {
+    if (response.status() >= 500) runtimeFailures.push(`${response.status()} ${response.url()}`);
+  });
+  // A gx:Track over San Juan. The bytes are fixed, so a rerun gets the stored
+  // import back (200, "Already stored") instead of adding another.
+  const kml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">',
+    "<Document><name>N9E2E/E2ETRK1</name><Placemark><name>e2e trail</name><gx:Track>",
+    "<when>2026-03-01T12:00:00Z</when><gx:coord>-66.10 18.40 300</gx:coord>",
+    "<when>2026-03-01T12:01:00Z</when><gx:coord>-66.05 18.44 450</gx:coord>",
+    "<when>2026-03-01T12:02:00Z</when><gx:coord>-66.00 18.46 600</gx:coord>",
+    "</gx:Track></Placemark></Document></kml>",
+  ].join("");
+
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("link", { name: "Flight Archive", exact: true }).click();
+  await expect(page).toHaveURL(/\/flight-archive\/?$/);
+  await page.getByRole("tab", { name: "Track files" }).click();
+
+  const upload = page.waitForResponse(
+    (r) => new URL(r.url()).pathname.endsWith("/api/tracks/imported") && r.request().method() === "POST",
+  );
+  await page.getByLabel("Import track files (CSV, KML, KMZ or GPX)").setInputFiles({
+    name: "e2e-gx-track.kml",
+    mimeType: "application/vnd.google-earth.kml+xml",
+    buffer: Buffer.from(kml),
+  });
+  const response = await upload;
+  expect([200, 201]).toContain(response.status());
+  const stored = await response.json();
+  expect(stored).toMatchObject({ status: "READY", track_count: 1, point_count: 3, manifestation: "KML_GX_TRACK" });
+
+  await expect(page.getByRole("list", { name: "Import receipts" })).toContainText(
+    `as import #${stored.import_id}: 1 track(s), 3 point(s)`,
+  );
+  await expect(page.getByLabel("Import provenance")).toContainText(stored.source_sha256);
+  const tracks = page.getByRole("table", { name: `Tracks in import #${stored.import_id}` });
+  await expect(tracks).toContainText("E2ETRK1");
+  await expect(tracks).toContainText("Timestamped track");
+
+  // The original file downloads byte for byte.
+  const sourceHref = await page.getByRole("link", { name: /Download original/ }).getAttribute("href");
+  const original = await page.request.get(new URL(sourceHref, page.url()).href);
+  expect(original.status()).toBe(200);
+  expect(await original.text()).toBe(kml);
+
+  // Open on map: the shared map holds exactly the stored geometry for that track.
+  const openOnMap = tracks.getByRole("link", { name: /Open on map/ });
+  const trackId = Number(new URL(await openOnMap.getAttribute("href"), page.url()).searchParams.get("imported_track"));
+  expect(trackId).toBeGreaterThan(0);
+  await openOnMap.click();
+  await expect(page).toHaveURL(new RegExp(`/routes\\?imported_track=${trackId}$`));
+  await expect
+    .poll(
+      () => page.evaluate(async (id) => {
+        const map = globalThis.__skywatcherMaps?.shared;
+        const source = map?.getSource("imported-tracks");
+        if (!source || map.getLayoutProperty("imported-tracks-line", "visibility") !== "visible") return null;
+        const data = await source.getData();
+        const feature = (data?.features ?? []).find((f) => Number(f.properties?.track_id) === id);
+        return feature ? feature.geometry.coordinates : null;
+      }, trackId),
+      { message: "the shared map never drew the imported track", timeout: 15_000 },
+    )
+    .toEqual([[-66.1, 18.4], [-66.05, 18.44], [-66.0, 18.46]]);
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
 // ADR-0004: the map is the backdrop. These are the properties the standard
 // names; a layout change that breaks one of them fails here.
 const MAP_VIEWS = ["/observations", "/routes", "/airports", "/spatial-truth", "/console", "/live"];

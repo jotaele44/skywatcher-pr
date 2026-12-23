@@ -87,6 +87,19 @@
       "temporal_field": "first_seen_utc"
     },
     {
+      "layer_id": "imported_tracks",
+      "title": "Imported track files (CSV/KML/KMZ/GPX)",
+      "category": "Tracks",
+      "group": "tracks",
+      "access_default": "RESTRICTED",
+      "source": {"kind": "geojson", "url": "/api/gis/layers/imported_tracks.geojson"},
+      "geometry_types": ["LineString"],
+      "default_visible": false,
+      "identify_fields": ["track_id", "source_filename", "callsign_raw", "registration_raw", "time_basis", "point_count", "first_time_utc", "last_time_utc", "candidate_status"],
+      "search_fields": ["callsign_raw", "registration_raw", "source_filename"],
+      "temporal_field": "first_time_utc"
+    },
+    {
       "layer_id": "aircraft_relations",
       "title": "Aircraft relations (nearest airport, containing corridor)",
       "category": "Tracks",
