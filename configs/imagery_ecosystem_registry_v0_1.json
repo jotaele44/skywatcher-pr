@@ -675,6 +675,31 @@
       }
     },
     {
+      "id": "ECO-ING-12",
+      "grouping": "FR24_INGEST",
+      "name": "Imported track files and corpus candidates",
+      "summary": "SHA-256-idempotent storage of uploaded track files with their original bytes and points, candidate links to flight-corpus records (never bindings), the track import API, the imported_tracks GIS layer and the Flight Archive Track files tab.",
+      "kind": "SERVICE",
+      "stages": [
+        "CUSTODY",
+        "FLIGHT_CONTEXT",
+        "REVIEW_EXPORT"
+      ],
+      "paths": [
+        "src/skywatcher/fr24/track_imports.py",
+        "server/backend/track_import_router.py",
+        "frontend/src/components/skywatcher/ImportedTracksPanel.jsx"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": "Consumes FPIM track_files output only; it stores and links, and never re-derives geometry or identity."
+      }
+    },
+    {
       "id": "ECO-RLSM-01",
       "grouping": "RLSM",
       "name": "UI segmentation, zones and frame state",
@@ -1467,6 +1492,27 @@
       }
     },
     {
+      "id": "ECO-FPIM-04",
+      "grouping": "FPIM",
+      "name": "Track file parsers (CSV/KML/KMZ/GPX)",
+      "summary": "Stdlib-only, hardened parsing of exported flight-track files (CSV layouts, KML gx:Track/points/LineString, KMZ, GPX) into WGS84 segments with raw identity, time basis, CRS basis and diagnostics; refuses segments under two points and never synthesizes identity.",
+      "kind": "MODULE",
+      "stages": [
+        "FLIGHT_CONTEXT"
+      ],
+      "paths": [
+        "src/skywatcher/fpim/track_files.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
       "id": "ECO-RLSM-14",
       "grouping": "RLSM",
       "name": "Behaviour analytics scripts under the RLSM prefix",
@@ -1960,6 +2006,42 @@
       ],
       "gui_capabilities": [],
       "docs": []
+    },
+    {
+      "id": "WF-11",
+      "name": "Imported flight track files",
+      "summary": "An operator uploads CSV, KML, KMZ or GPX track files; FPIM parses them, the ingest tier stores the bytes and points by SHA-256 and lists candidate links to flight-corpus records, and the tracks are drawn on the shared evidence map and exported as GeoJSON.",
+      "steps": [
+        {
+          "stage": "CUSTODY",
+          "components": [
+            "ECO-ING-12"
+          ]
+        },
+        {
+          "stage": "FLIGHT_CONTEXT",
+          "components": [
+            "ECO-FPIM-04",
+            "ECO-ING-12"
+          ]
+        },
+        {
+          "stage": "REVIEW_EXPORT",
+          "components": [
+            "ECO-ING-12"
+          ]
+        }
+      ],
+      "entrypoints": [
+        "POST /api/tracks/imported (Flight Archive → Track files)"
+      ],
+      "gui_capabilities": [
+        "flight-track-file-import"
+      ],
+      "docs": [
+        "docs/MODULE_SPEC_FPIM.md",
+        "docs/GIS_VIEWER_API.md"
+      ]
     }
   ]
 }

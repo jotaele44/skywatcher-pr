@@ -72,6 +72,12 @@ def _migration_0003_flight_corpus(conn: sqlite3.Connection) -> None:
     conn.executescript(path.read_text(encoding="utf-8"))
 
 
+def _migration_0004_imported_tracks(conn: sqlite3.Connection) -> None:
+    """Add imported track files (CSV/KML/KMZ/GPX) and their corpus candidates."""
+    path = db.REPO_ROOT / "schemas" / "imported_tracks.sql"
+    conn.executescript(path.read_text(encoding="utf-8"))
+
+
 # Ordered migration ledger. Append new migrations with the next integer version;
 # never edit or reorder an already-released migration.
 MIGRATIONS: list[Migration] = [
@@ -81,6 +87,9 @@ MIGRATIONS: list[Migration] = [
     ),
     Migration(
         3, "canonical flight corpus and source manifestations", _migration_0003_flight_corpus
+    ),
+    Migration(
+        4, "imported track files and flight-corpus candidates", _migration_0004_imported_tracks
     ),
 ]
 

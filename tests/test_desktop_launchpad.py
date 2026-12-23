@@ -63,6 +63,8 @@ WRITES = [
     ("POST", "/api/screenshot-runs/certification/audit"),
     ("POST", "/api/screenshot-runs/{job_id}/control"),
     ("POST", "/api/screenshot-runs/{job_id}/review"),
+    ("POST", "/api/tracks/imported"),
+    ("POST", "/api/tracks/imported/bindings/refresh"),
 ]
 
 

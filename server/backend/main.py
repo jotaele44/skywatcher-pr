@@ -58,6 +58,8 @@ from server.backend.satim_paths_router import require_trace_access
 from server.backend.satim_paths_router import router as satim_paths_router
 from server.backend.screenshot_router import router as screenshot_router  # noqa: E402
 from server.backend.spacetrack_router import router as spacetrack_router
+from server.backend.track_import_router import bind_track_import_db, require_track_import_access
+from server.backend.track_import_router import router as track_import_router
 from skywatcher.fr24 import database as skywatcher_db
 from skywatcher.fr24.acquisition_receipts import (
     AcquisitionReceiptError,
@@ -122,6 +124,7 @@ app.include_router(grid_v2_router)
 app.include_router(gis_core_router, prefix="/api")
 app.include_router(gis_domain_router, prefix="/api")
 app.include_router(satim_paths_router)
+app.include_router(track_import_router)
 
 def _flight_corpus_v4_contract() -> dict[str, Any]:
     path = ROOT / "config" / "flight_corpus_v4.json"
@@ -381,6 +384,10 @@ _WRITE_GUARD = [Depends(require_write_access)]
 app.dependency_overrides[require_reviewer] = require_write_access
 # The dirt-path tracer is CPU-bound, so it is held to the same guard.
 app.dependency_overrides[require_trace_access] = require_write_access
+# Imported track files: uploads and candidate refreshes are writes; all routes read
+# ADSB_DB when called, so a test that swaps ADSB_DB is honoured.
+app.dependency_overrides[require_track_import_access] = require_write_access
+bind_track_import_db(lambda: ADSB_DB)
 
 if not _WRITE_TOKEN:
     log.warning(

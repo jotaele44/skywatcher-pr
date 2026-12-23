@@ -2,13 +2,30 @@
 // pointer, where every rendered pin sits on screen, and the hover wiring.
 import { choosePanelSide, pinPanelWidth } from './pinInfoModel'
 
+// The properties MapLibre returns for a feature, keys sorted so the copies one
+// feature leaves in neighbouring tiles read the same.
+function propertiesKey(properties) {
+  if (!properties || typeof properties !== 'object') return ''
+  try {
+    return JSON.stringify(properties, Object.keys(properties).sort())
+  } catch {
+    return ''
+  }
+}
+
+// One key per source feature. Without a feature id, features that share a
+// point (many cases can sit on one place) are told apart by their properties,
+// so they stay separate pins while a feature's own tile copies still collapse.
 function featureKey(feature) {
   const coordinates = feature?.geometry?.type === 'Point' ? feature.geometry.coordinates : null
+  const id = feature?.id
+  const clusterId = feature?.properties?.cluster_id
   return [
     feature?.layer?.id ?? '',
-    feature?.id ?? '',
+    id ?? '',
     coordinates ? coordinates.join(',') : '',
-    feature?.properties?.cluster_id ?? '',
+    clusterId ?? '',
+    id == null && clusterId == null ? propertiesKey(feature?.properties) : '',
   ].join('|')
 }
 
