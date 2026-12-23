@@ -6,6 +6,7 @@ import {
   buildPinRecord,
   choosePanelSide,
   describeValue,
+  featuresAt,
   featuresToItems,
   humanizeKey,
   isSafeUrl,
@@ -152,6 +153,19 @@ describe('map pin helpers', () => {
     expect(renderedPinPoints(map, ['pins', 'clusters', 'missing'])).toEqual([
       { x: 100, y: 100, weight: 1 },
       { x: 800, y: 100, weight: 12 },
+    ])
+  })
+
+  it('keeps features without ids that share a point apart, and collapses tile copies', () => {
+    // GeoJSON sources without feature ids: several cases can sit on one place.
+    const a = pin(undefined, 10, { case_id: 'A', tier: 'T1' })
+    const b = pin(undefined, 10, { case_id: 'B', tier: 'T1' })
+    const aCopy = pin(undefined, 10, { tier: 'T1', case_id: 'A' }) // the same feature from another tile
+    const map = fakeMap([a, b, aCopy])
+    expect(featuresAt(map, { x: 1, y: 1 }, ['pins']).map((f) => f.properties.case_id)).toEqual(['A', 'B'])
+    expect(renderedPinPoints(map, ['pins'])).toEqual([
+      { x: 100, y: 100, weight: 1 },
+      { x: 100, y: 100, weight: 1 },
     ])
   })
 
