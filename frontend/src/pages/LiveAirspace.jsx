@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import maplibregl from "maplibre-gl";
+import { maplibregl } from "@/map/maplibre";
 import { liveClient } from "@/api/liveClient";
 import { LiveMapEngine, liveBasemap } from "@/live/liveMapEngine";
 import { useMapView } from "@/map/SharedMap";

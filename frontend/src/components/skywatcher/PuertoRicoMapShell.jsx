@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useInRouterContext, useLocation } from "react-router-dom";
-import * as maplibregl from "maplibre-gl";
+import { maplibregl } from "@/map/maplibre";
 import { Layers3, MapPin, Ruler, ScanSearch, Timer } from "lucide-react";
 import { appParams } from "@/lib/app-params";
 import { parseObservationDensityGeojson } from "@/lib/observation-density";
