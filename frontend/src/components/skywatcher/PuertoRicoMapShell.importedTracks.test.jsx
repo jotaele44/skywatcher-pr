@@ -32,7 +32,7 @@ class FakeMap {
   queryRenderedFeatures() { return []; }
 }
 
-vi.mock("maplibre-gl", () => ({ NavigationControl: class {}, AttributionControl: class {} }));
+vi.mock("maplibre-gl", () => ({ NavigationControl: class {}, AttributionControl: class {}, setWorkerUrl: () => {} }));
 vi.mock("./SpatialToolsPanel", () => ({ useSpatialTools: () => ({ setMode: () => {} }), SpatialToolsPanel: () => null }));
 vi.mock("./TrackTimeScrubber", () => ({ default: () => null }));
 vi.mock("./GisViewerControls", () => ({ useGisViewer: () => ({ catalog: null }), GisViewerControls: () => null }));

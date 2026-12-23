@@ -36,7 +36,7 @@ class FakeMap {
   }
 }
 
-vi.mock("maplibre-gl", () => ({ NavigationControl: class {}, AttributionControl: class {} }));
+vi.mock("maplibre-gl", () => ({ NavigationControl: class {}, AttributionControl: class {}, setWorkerUrl: () => {} }));
 // The tools inside the panels are tested on their own; here they only hold the
 // lock a drawing tool puts on map clicks.
 vi.mock("./SpatialToolsPanel", () => ({
