@@ -1,11 +1,11 @@
 {
   "schema_version": "federation.gui-runtime-receipt/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "subject_commit": "114e4379d7839f52c4a9de0031fa3553645a9d8a",
-  "generated_at": "2026-12-23T19:14:58.651Z",
+  "subject_commit": "a522f61fdfc7c1da93c42c1898cbc38b9a4bbc26",
+  "generated_at": "2026-12-23T19:32:06.352Z",
   "generator": {
     "tool": "playwright",
-    "version": "1.66.0",
+    "version": "1.66.1",
     "spec": "frontend/tests/runtime-receipt.spec.mjs",
     "projects": [
       "desktop-chromium",
