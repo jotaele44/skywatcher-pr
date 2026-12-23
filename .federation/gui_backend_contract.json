@@ -637,6 +637,15 @@
         "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:624",
         "frontend/src/components/pin-info/usePinPanel.js:73"
       ]
+    },
+    {
+      "pattern": "^frontend/src/pages/SceneSweep\\.jsx:[0-9]+:Stop\\ after\\ this\\ image$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Sets an in-memory flag that the sweep loop reads before it sends the next image, so no further request starts. The request in flight finishes and its result is kept. No backend call.",
+      "evidence": [
+        "frontend/src/pages/SceneSweep.jsx:283",
+        "frontend/src/pages/SceneSweep.jsx:173"
+      ]
     }
   ],
   "state_claims": [

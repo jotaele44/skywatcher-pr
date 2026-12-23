@@ -17,7 +17,7 @@ const CUES = {
   SINGLE_VISIBLE_ACCESS: "Only one visible way in",
   UTILITY_LINE_CROSSES_CLEARING: "Utility line crosses it",
   ROOFTOP_SOLAR: "Rooftop solar",
-  PIXEL_CHECK_SUPPORTS: "Shape confirmed in pixels",
+  PIXEL_CHECK_SUPPORTS: "Pixel check agrees",
   FLIGHT_TRACK_NEAR: "Flight track crosses or is near",
 };
 export const cueLabel = (cue) => CUES[cue] ?? cue.replace(/_/g, " ").toLowerCase();
