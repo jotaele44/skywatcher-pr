@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import * as maplibregl from "maplibre-gl";
+import { maplibregl } from "@/map/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Eye, Maximize2, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import Sidebar from "./Sidebar";

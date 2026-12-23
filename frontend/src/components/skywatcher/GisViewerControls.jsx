@@ -2,7 +2,7 @@
 // transpiled to JSX. Behaviour is identical to the source; only the helper import paths differ
 // (../lib/gis here, ../spatial/gis there). Change the TypeScript original first, then re-mirror.
 import { useEffect, useMemo, useRef, useState } from "react";
-import * as maplibregl from "maplibre-gl";
+import { maplibregl } from "@/map/maplibre";
 import { ExtentHistory } from "../../lib/gis/extentHistory";
 import { decodeMapState, deleteBookmark, encodeMapState, readBookmarks, saveBookmark, } from "../../lib/gis/mapState";
 import { setSourceOpacity } from "../../lib/gis/opacity";
