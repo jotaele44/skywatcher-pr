@@ -55,6 +55,7 @@
       "dependencies\\s*=",
       "_REVIEWER_GUARD",
       "require_trace_access",
+      "require_sweep_access",
       "require_screenshot_access"
     ],
     "explicit_public_mutations": [
@@ -65,7 +66,7 @@
         "route": "POST /api/entities/{entity_name}/filter",
         "rationale": "This endpoint filters and sorts entity rows in memory; it does not mutate persisted or session state.",
         "evidence": [
-          "server/backend/main.py:967-982"
+          "server/backend/main.py:972-987"
         ]
       },
       {
@@ -83,7 +84,7 @@
         "evidence": [
           "server/backend/gis_api.py:108-148",
           "server/backend/gis_api.py:256-260",
-          "server/backend/main.py:124"
+          "server/backend/main.py:126"
         ]
       },
       {
@@ -91,7 +92,7 @@
         "rationale": "Serialises the matching features of PUBLIC layers as GeoJSON or CSV in the response body; no file or database is written. Served at POST /api/gis/export through the same /api mount as /gis/query.",
         "evidence": [
           "server/backend/gis_api.py:262-327",
-          "server/backend/main.py:124"
+          "server/backend/main.py:126"
         ]
       },
       {
@@ -100,7 +101,7 @@
         "evidence": [
           "server/backend/gis_wiring.py:342-364",
           "server/backend/gis_wiring.py:90-116",
-          "server/backend/main.py:1362-1375"
+          "server/backend/main.py:1367-1380"
         ]
       },
       {
@@ -222,7 +223,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:889"
+        "server/backend/main.py:894"
       ]
     },
     {
@@ -230,7 +231,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:929"
+        "server/backend/main.py:934"
       ]
     },
     {
@@ -238,7 +239,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:982"
+        "server/backend/main.py:987"
       ]
     }
   ],
@@ -252,7 +253,7 @@
         "frontend/src/components/programActivityEvent.js:5",
         "frontend/src/components/programActivityEvent.js:28",
         "frontend/src/pages/Dashboard.jsx:28",
-        "frontend/src/App.jsx:64"
+        "frontend/src/App.jsx:65"
       ]
     },
     {
@@ -271,10 +272,10 @@
       "evidence": [
         "frontend/src/pages/Dashboard.jsx:147",
         "frontend/src/pages/Dashboard.jsx:152",
-        "frontend/src/App.jsx:63",
-        "frontend/src/App.jsx:66",
+        "frontend/src/App.jsx:64",
         "frontend/src/App.jsx:67",
-        "frontend/src/App.jsx:68"
+        "frontend/src/App.jsx:68",
+        "frontend/src/App.jsx:69"
       ]
     },
     {
@@ -555,7 +556,7 @@
       "evidence": [
         "frontend/src/pages/Login.jsx:32",
         "frontend/src/api/federationClient.js:127",
-        "frontend/src/App.jsx:84",
+        "frontend/src/App.jsx:86",
         "docs/GUI_AUDIT.md:50"
       ]
     },
@@ -564,7 +565,7 @@
       "classification": "INTERNAL_NAVIGATION",
       "rationale": "App.jsx route for the AnalysisLenses page, which reads lens data from loaded entities.",
       "evidence": [
-        "frontend/src/App.jsx:74"
+        "frontend/src/App.jsx:76"
       ]
     },
     {
@@ -572,7 +573,7 @@
       "classification": "INTERNAL_NAVIGATION",
       "rationale": "Auth page routes. They mount only when the backend reports requires_auth=true and otherwise redirect to /.",
       "evidence": [
-        "frontend/src/App.jsx:84",
+        "frontend/src/App.jsx:86",
         "docs/GUI_AUDIT.md:50"
       ]
     },
@@ -850,7 +851,7 @@
       "evidence": [
         "frontend/src/pages/FlightArchive.jsx:430",
         "src/skywatcher/fr24/flight_coverage.py:485",
-        "server/backend/main.py:459"
+        "server/backend/main.py:464"
       ]
     }
   ],
