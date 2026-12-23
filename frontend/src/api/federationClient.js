@@ -255,6 +255,9 @@ const skyCameras = {
 const satim = {
   // formData: the image in 'file' and an optional 'roi' ("x0,y0,x1,y1").
   traceDirtPaths: (formData) => request('/satim/dirt-paths', { method: 'POST', body: formData }),
+  sceneSweepStatus: () => request('/satim/scene-sweep/status'),
+  // formData: one image in 'file', and optional 'result' (saved JSON) and 'registration'.
+  sweepScene: (formData) => request('/satim/scene-sweep', { method: 'POST', body: formData }),
 };
 
 const system = {

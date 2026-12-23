@@ -21,7 +21,9 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+from skywatcher.core.resource_root import resource_root
+
+REPO_ROOT = resource_root()
 CATALOG_PATH = REPO_ROOT / "configs" / "visual_reasoning" / "satim_vae_capability_catalog_v0_1.json"
 SCHEMA_PATH = REPO_ROOT / "schemas" / "satim_vae_capability_catalog_v0_1.schema.json"
 MARKDOWN_PATH = REPO_ROOT / "docs" / "SATIM_VAE_CAPABILITY_CATALOG.md"

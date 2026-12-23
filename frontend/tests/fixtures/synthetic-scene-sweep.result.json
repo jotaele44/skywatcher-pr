@@ -1,0 +1,111 @@
+{
+ "schema_version": "satim.scene_sweep.result.v0.1",
+ "frames": [
+  {
+   "source_sha256": "2d3fd411b23d789aa593a045aa8774c3046881e63b7481fe74666253b21d19ed",
+   "prompt_version": "satim.scene_sweep.prompt.v0.1",
+   "tiling_version": "satim.scene_sweep.tiling.v0.1",
+   "runner": {
+    "model": "synthetic-fixture"
+   },
+   "panel_text": "N12345 B505 BAROMETRIC ALT. 1,550 ft GROUND SPEED 120 mph REG. N12345 Wed, Jan 7, 2026 | 10:03 AM UTC -04:00",
+   "answer": {
+    "features": [
+     {
+      "view_id": "whole_map",
+      "box": [
+       269.7435897435897,
+       516.3163097199341,
+       395.62393162393164,
+       642.2471169686986
+      ],
+      "path": [],
+      "element_id": "VAE-INF-009",
+      "label": "Round pale structure, left of a pair",
+      "shape": "CIRCULAR",
+      "visible_evidence": [
+       "Circular outline"
+      ],
+      "ordinary_explanations": [
+       "Municipal water tank"
+      ],
+      "ruled_out": [],
+      "partly_hidden": false,
+      "setting": "NON_RESIDENTIAL",
+      "confidence": "HIGH"
+     },
+     {
+      "view_id": "whole_map",
+      "box": [
+       413.60683760683764,
+       570.2866556836904,
+       539.4871794871794,
+       696.2174629324547
+      ],
+      "path": [],
+      "element_id": "VAE-INF-009",
+      "label": "Round pale structure, right of a pair",
+      "shape": "CIRCULAR",
+      "visible_evidence": [
+       "Circular outline"
+      ],
+      "ordinary_explanations": [
+       "Municipal water tank"
+      ],
+      "ruled_out": [],
+      "partly_hidden": false,
+      "setting": "NON_RESIDENTIAL",
+      "confidence": "HIGH"
+     },
+     {
+      "view_id": "whole_map",
+      "box": [
+       719.3162393162394,
+       786.168039538715,
+       809.2307692307693,
+       876.1186161449754
+      ],
+      "path": [],
+      "element_id": "VAE-BLD-008",
+      "label": "Round blue-green feature",
+      "shape": "CIRCULAR",
+      "visible_evidence": [
+       "Circular outline"
+      ],
+      "ordinary_explanations": [
+       "Swimming pool",
+       "Covered spa"
+      ],
+      "ruled_out": [],
+      "partly_hidden": false,
+      "setting": "RESIDENTIAL",
+      "confidence": "HIGH"
+     },
+     {
+      "view_id": "whole_map",
+      "box": [
+       854.1880341880342,
+       246.46457990115323,
+       899.1452991452992,
+       291.43986820428336
+      ],
+      "path": [],
+      "element_id": "UNCATALOGUED",
+      "label": "Orange disc",
+      "shape": "CIRCULAR",
+      "visible_evidence": [
+       "Circular outline"
+      ],
+      "ordinary_explanations": [
+       "Map pin"
+      ],
+      "ruled_out": [],
+      "partly_hidden": false,
+      "setting": "UNCLEAR",
+      "confidence": "HIGH"
+     }
+    ]
+   }
+  }
+ ]
+}

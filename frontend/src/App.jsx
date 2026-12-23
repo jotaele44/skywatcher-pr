@@ -28,6 +28,7 @@ import SpaceTrackControl from '@/pages/SpaceTrackControl';
 import SkyTargetFinder from '@/pages/SkyTargetFinder';
 import SkyCameras from '@/pages/SkyCameras';
 import DirtPathTracer from '@/pages/DirtPathTracer';
+import SceneSweep from '@/pages/SceneSweep';
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
@@ -71,6 +72,7 @@ const AuthenticatedApp = () => {
             <Route path="/readiness" element={<Readiness />} />
             <Route path="/calibration" element={<Calibration />} />
             <Route path="/satim/dirt-paths" element={<DirtPathTracer />} />
+            <Route path="/satim/scene-sweep" element={<SceneSweep />} />
             <Route path="/analysis" element={<AnalysisLenses />} />
             <Route path="/spatial-truth" element={<SpatialTruth />} />
             <Route path="/flight-archive" element={<FlightArchive />} />

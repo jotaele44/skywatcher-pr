@@ -1,8 +1,8 @@
 {
   "schema_version": "federation.gui-runtime-receipt/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "subject_commit": "b4c176061bf0ad3dfb4fe2ceaa3039aa58d4e85c",
-  "generated_at": "2026-12-23T19:13:54.848Z",
+  "subject_commit": "cc295ca9592d1dee8edc0866f351c89cc0d1c49d",
+  "generated_at": "2026-12-23T19:36:14.376Z",
   "generator": {
     "tool": "playwright",
     "version": "1.66.1",
@@ -137,6 +137,13 @@
           "target": "/satim/dirt-paths",
           "outcome": "pass",
           "detail": "/satim/dirt-paths: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "data:/satim/scene-sweep",
+          "kind": "route_backend_data",
+          "target": "/satim/scene-sweep",
+          "outcome": "pass",
+          "detail": "/satim/scene-sweep: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/satim/scene-sweep/status 200"
         },
         {
           "id": "data:/sky-cameras",
@@ -345,6 +352,14 @@
           "detail": "/satim/dirt-paths at 1280x900: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
         },
         {
+          "id": "device:desktop:/satim/scene-sweep",
+          "kind": "device_route",
+          "target": "/satim/scene-sweep",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/satim/scene-sweep at 1280x900: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/satim/scene-sweep/status 200"
+        },
+        {
           "id": "device:desktop:/sky-cameras",
           "kind": "device_route",
           "target": "/sky-cameras",
@@ -503,6 +518,14 @@
           "device": "mobile_web",
           "outcome": "pass",
           "detail": "/satim/dirt-paths at 390x844: 18 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200"
+        },
+        {
+          "id": "device:mobile_web:/satim/scene-sweep",
+          "kind": "device_route",
+          "target": "/satim/scene-sweep",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/satim/scene-sweep at 390x844: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/satim/scene-sweep/status 200"
         },
         {
           "id": "device:mobile_web:/sky-cameras",
