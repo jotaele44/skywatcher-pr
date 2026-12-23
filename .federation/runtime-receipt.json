@@ -1,8 +1,8 @@
 {
   "schema_version": "federation.gui-runtime-receipt/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "subject_commit": "a522f61fdfc7c1da93c42c1898cbc38b9a4bbc26",
-  "generated_at": "2026-12-23T19:32:06.352Z",
+  "subject_commit": "cc295ca9592d1dee8edc0866f351c89cc0d1c49d",
+  "generated_at": "2026-12-23T19:36:14.376Z",
   "generator": {
     "tool": "playwright",
     "version": "1.66.1",
