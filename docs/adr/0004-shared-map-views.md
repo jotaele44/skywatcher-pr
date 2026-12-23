@@ -46,6 +46,11 @@ fills the window, and navigation, filters, tables and tools are laid over it.
    the area they leave free; camera moves are offset into that area. The sidebar
    collapses to a rail. "Map only" hides all chrome; a visible button, `Esc` and
    `Alt+M` restore it. Stacking uses the federation `--fd-layer-*` values.
+   Panels that float on the map itself rather than in a view's frame (the pin
+   information panel) go in the host's overlay layer (`.shared-map-overlay`,
+   published as the store's `overlay`): it covers the whole map box above the
+   canvas and the map controls, outside MapLibre's own container, takes no
+   pointer events itself, and its panels are placed by the same insets.
 6. **A page's filters filter the map.** An evidence page hands the shared map its
    filtered rows. Tables with unmapped columns stay tables, inside a panel.
 7. **The Command Dashboard has no map.** It links to the map views.

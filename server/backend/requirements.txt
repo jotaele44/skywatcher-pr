@@ -9,3 +9,5 @@ python-multipart>=0.0.9
 # SATIM Dirt-Path Tracer (POST /api/satim/dirt-paths): image decoding, incl. HEIC screenshots.
 Pillow>=10.0
 pillow-heif>=1.8.1; platform_system != 'Windows'
+# Imported track files (POST /api/tracks/imported): KML/GPX parsed with DTDs forbidden.
+defusedxml>=0.7.1

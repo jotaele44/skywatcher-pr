@@ -1,6 +1,7 @@
 // Evidence layers of the shared map: observations, airports, infrastructure
 // assets, route segments, restricted zones, flight corridors, the observation
-// heatmap, terrain and the municipio density choropleth.
+// heatmap, terrain, the municipio density choropleth and imported track files
+// (CSV/KML/KMZ/GPX uploaded in Flight Archive → Track files).
 //
 // These used to be created by each page's own map. They are now installed on
 // the one shared map while an evidence view is showing and removed again when
@@ -14,7 +15,13 @@ export const MARKER_STYLES = Object.freeze({
   observation: "hsl(190 100% 55%)",
   airport: "hsl(38 100% 56%)",
   asset: "hsl(262 52% 66%)",
+  importedTrack: "hsl(152 76% 52%)",
 });
+
+// Imported tracks are drawn solid only when every point carries a source time;
+// a partly timed or untimed path is dashed, so a path with no time evidence
+// never looks like a timed track.
+export const IMPORTED_TRACK_LAYERS = Object.freeze(["imported-tracks-line", "imported-tracks-untimed"]);
 
 export const EMPTY = /** @type {import("geojson").FeatureCollection} */ (Object.freeze({
   type: "FeatureCollection",
@@ -28,28 +35,39 @@ const GIS_LAYER_SOURCES = {
   restricted_zones: "zones",
   corridors: "corridors",
   municipios: "municipios",
+  imported_tracks: "imported-tracks",
 };
 export const gisSourceIdFor = (layerId) => GIS_LAYER_SOURCES[layerId];
 
 export const EVIDENCE_SOURCES = Object.freeze([
   "routes", "zones", "corridors", "obs-heatmap", "assets", "airports", "observations", "terrain-dem", "municipios",
+  "imported-tracks",
 ]);
 export const EVIDENCE_LAYERS = Object.freeze([
   "hillshade", "municipios-fill", "municipios-line", "routes-line", "zones-fill", "zones-line",
-  "corridors-fill", "corridors-line", "obs-heatmap-layer", "assets-dot", "airports-dot", "observations-dot",
+  "corridors-fill", "corridors-line", "obs-heatmap-layer", ...IMPORTED_TRACK_LAYERS,
+  "assets-dot", "airports-dot", "observations-dot",
 ]);
-export const CLICKABLE_LAYERS = Object.freeze(["observations-dot", "airports-dot", "assets-dot", "zones-fill", "corridors-fill"]);
+export const CLICKABLE_LAYERS = Object.freeze([
+  "observations-dot", "airports-dot", "assets-dot", "zones-fill", "corridors-fill", ...IMPORTED_TRACK_LAYERS,
+]);
 
+// Each feature's id is its row's index, so pins drawn at the same position stay
+// apart when the map is asked what lies under the pointer (the pin panel lists
+// every one of them).
 export function toPointCollection(rows, latKey = "latitude", lonKey = "longitude") {
   return /** @type {import("geojson").FeatureCollection<import("geojson").Point>} */ ({
     type: "FeatureCollection",
-    features: rows
-      .filter((r) => r[latKey] != null && r[lonKey] != null)
-      .map((r) => ({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [Number(r[lonKey]), Number(r[latKey])] },
-        properties: r,
-      })),
+    features: rows.flatMap((r, i) => (
+      r[latKey] != null && r[lonKey] != null
+        ? [{
+          type: "Feature",
+          id: i,
+          geometry: { type: "Point", coordinates: [Number(r[lonKey]), Number(r[latKey])] },
+          properties: r,
+        }]
+        : []
+    )),
   });
 }
 
@@ -80,7 +98,7 @@ const visibility = (on) => (on ? "visible" : "none");
  * @param {object} state
  * @param {{observations: any[], airports: any[], assets: any[], routes: any[]}} state.rows
  * @param {{zones?: any, corridors?: any, heatmap?: any}} [state.geo] - fetched polygons, when already known.
- * @param {{zones: boolean, corridors: boolean, heatmap: boolean, municipios: boolean}} state.show
+ * @param {{zones: boolean, corridors: boolean, heatmap: boolean, municipios: boolean, importedTracks?: boolean}} state.show
  */
 export function installEvidenceLayers(map, { rows, geo = {}, show }) {
   const source = (id, spec) => { if (!map.getSource(id)) map.addSource(id, spec); };
@@ -118,7 +136,8 @@ export function installEvidenceLayers(map, { rows, geo = {}, show }) {
     paint: { "line-color": "hsl(190 100% 60%)", "line-width": 1.6, "line-dasharray": [3, 2], "line-opacity": 0.7 },
   });
 
-  source("zones", { type: "geojson", data: geo.zones || EMPTY });
+  // Backend ids become feature ids, so overlapping polygons stay apart under the pointer.
+  source("zones", { type: "geojson", data: geo.zones || EMPTY, promoteId: "feature_id" });
   layer({
     id: "zones-fill", type: "fill", source: "zones",
     paint: { "fill-color": "hsl(0 84% 60%)", "fill-opacity": 0.08 },
@@ -130,7 +149,7 @@ export function installEvidenceLayers(map, { rows, geo = {}, show }) {
     layout: { visibility: visibility(show.zones) },
   });
 
-  source("corridors", { type: "geojson", data: geo.corridors || EMPTY });
+  source("corridors", { type: "geojson", data: geo.corridors || EMPTY, promoteId: "corridor_id" });
   layer({
     id: "corridors-fill", type: "fill", source: "corridors",
     paint: { "fill-color": "hsl(38 100% 56%)", "fill-opacity": 0.1 },
@@ -152,6 +171,21 @@ export function installEvidenceLayers(map, { rows, geo = {}, show }) {
       "heatmap-opacity": 0.75,
     },
     layout: { visibility: visibility(show.heatmap) },
+  });
+
+  // Fetched from the GIS layer only while shown; track ids become feature ids.
+  source("imported-tracks", { type: "geojson", data: geo.importedTracks || EMPTY, promoteId: "track_id" });
+  layer({
+    id: "imported-tracks-line", type: "line", source: "imported-tracks",
+    filter: ["==", ["get", "time_basis"], "timestamped"],
+    paint: { "line-color": MARKER_STYLES.importedTrack, "line-width": 2.2, "line-opacity": 0.9 },
+    layout: { visibility: visibility(show.importedTracks), "line-join": "round", "line-cap": "round" },
+  });
+  layer({
+    id: "imported-tracks-untimed", type: "line", source: "imported-tracks",
+    filter: ["!=", ["get", "time_basis"], "timestamped"],
+    paint: { "line-color": MARKER_STYLES.importedTrack, "line-width": 2, "line-opacity": 0.8, "line-dasharray": [2, 2] },
+    layout: { visibility: visibility(show.importedTracks), "line-join": "round" },
   });
 
   source("assets", { type: "geojson", data: toPointCollection(rows.assets) });
@@ -187,4 +221,24 @@ export function removeEvidenceLayers(map) {
 
 export function setLayersVisible(map, ids, on) {
   for (const id of ids) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visibility(on));
+}
+
+// [[west, south], [east, north]] of a LineString feature, or null when it has
+// no usable coordinates.
+export function lineBounds(feature) {
+  const coordinates = feature?.geometry?.type === "LineString" ? feature.geometry.coordinates : [];
+  let west = Infinity; let south = Infinity; let east = -Infinity; let north = -Infinity;
+  for (const point of coordinates) {
+    const [lon, lat] = point || [];
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+    west = Math.min(west, lon); east = Math.max(east, lon);
+    south = Math.min(south, lat); north = Math.max(north, lat);
+  }
+  return Number.isFinite(west) ? [[west, south], [east, north]] : null;
+}
+
+// The `?imported_track=<track_id>` a "Open on map" link carries, or null.
+export function importedTrackParam(search) {
+  const raw = new URLSearchParams(search || "").get("imported_track");
+  return raw && /^[1-9][0-9]{0,17}$/.test(raw) ? Number(raw) : null;
 }

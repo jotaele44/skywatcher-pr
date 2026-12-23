@@ -8,6 +8,7 @@
 // not. The map itself is created once and never destroyed on navigation.
 import { assertOfflineStyle } from "../console/basemapRegistry.js";
 import { FEDERATION_NO_INSETS, federationInsetOffset } from "@pr-federation/react";
+import { exposeMap } from "./testHandle.js";
 
 /** @type {Readonly<{top: number, right: number, bottom: number, left: number}>} */
 export const NO_INSETS = FEDERATION_NO_INSETS;
@@ -51,6 +52,7 @@ export class SharedMapStore {
     this.insets = NO_INSETS;
     this.evidence = EMPTY_EVIDENCE;
     this.slots = { toggles: null, panels: null };
+    this.overlay = null;
     this.pending = null;
     this.styleToken = 0;
     this.listeners = new Set();
@@ -76,6 +78,7 @@ export class SharedMapStore {
       insets: this.insets,
       evidence: this.evidence,
       slots: this.slots,
+      overlay: this.overlay,
     };
   }
 
@@ -138,6 +141,7 @@ export class SharedMapStore {
         return;
       }
       this.error = null;
+      exposeMap("shared", this.map);
       this.styleKey = styleKey;
       this.awaitStyle();
     } else if (styleKey !== this.styleKey) {
@@ -220,6 +224,15 @@ export class SharedMapStore {
   setSlots(slots) {
     if (slots.toggles === this.slots.toggles && slots.panels === this.slots.panels) return;
     this.slots = slots;
+    this.emit();
+  }
+
+  // Element laid over the whole map box (see SharedMapHost), for panels that
+  // float on the map itself rather than in a view's frame: the pin information
+  // panel. Their offsets are the insets, measured against the same box.
+  setOverlay(node) {
+    if (node === this.overlay) return;
+    this.overlay = node;
     this.emit();
   }
 
