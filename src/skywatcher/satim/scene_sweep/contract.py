@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import json
 from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
 import jsonschema
 
+from skywatcher.core.resource_root import resource_root
 from skywatcher.satim.capabilities import elements_by_id, load_catalog
 
-SCHEMA_PATH = Path(__file__).resolve().parents[4] / "schemas" / "satim_scene_sweep_v0_1.schema.json"
+SCHEMA_PATH = resource_root() / "schemas" / "satim_scene_sweep_v0_1.schema.json"
 RESULT_SCHEMA_VERSION = "satim.scene_sweep.result.v0.1"
 UNCATALOGUED = "UNCATALOGUED"
 MAX_FEATURES = 40

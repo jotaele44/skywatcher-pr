@@ -155,6 +155,21 @@ def test_the_route_fails_closed_without_the_app_guard(png):
     assert TestClient(app).post(URL, files={"file": ("a.png", png)}).status_code == 503
 
 
+def test_the_desktop_bundle_ships_what_a_sweep_reads(monkeypatch, tmp_path):
+    from skywatcher.core.resource_root import resource_root
+    from skywatcher.corrim.scene_context import HISTORY_CSV
+    from skywatcher.satim.capabilities import CATALOG_PATH
+    from skywatcher.satim.scene_sweep.contract import SCHEMA_PATH
+
+    root = resource_root()
+    spec = (root / "desktop" / "pyinstaller.spec").read_text(encoding="utf-8")
+    for path in (CATALOG_PATH, SCHEMA_PATH):
+        assert path.is_file() and path.relative_to(root).as_posix() in spec
+    assert HISTORY_CSV.relative_to(root).parts[0] == "reports"  # bundled whole
+    monkeypatch.setattr("sys._MEIPASS", str(tmp_path), raising=False)
+    assert resource_root() == tmp_path
+
+
 def test_main_app_binds_the_write_guard():
     from server.backend.main import app, require_write_access
 

@@ -1321,9 +1321,10 @@
       },
       "analysis": {
         "files": [
-          "src/skywatcher/satim/scene_sweep/__init__.py",
           "fr24/rlsm_playhead.py",
+          "src/skywatcher/core/resource_root.py",
           "src/skywatcher/corrim/scene_context.py",
+          "src/skywatcher/satim/scene_sweep/__init__.py",
           "src/skywatcher/satim/scene_sweep/checks.py",
           "src/skywatcher/satim/scene_sweep/contract.py",
           "src/skywatcher/satim/scene_sweep/relations.py",
@@ -1336,6 +1337,7 @@
           "fr24/rlsm_playhead.py:bind_panel",
           "fr24/rlsm_playhead.py:parse_panel_text",
           "fr24/rlsm_playhead.py:read_screen_state",
+          "src/skywatcher/core/resource_root.py:resource_root",
           "src/skywatcher/corrim/scene_context.py:aircraft_history",
           "src/skywatcher/corrim/scene_context.py:infrastructure_lookup",
           "src/skywatcher/corrim/scene_context.py:rank_sites",

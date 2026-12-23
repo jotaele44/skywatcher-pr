@@ -19,6 +19,7 @@ from any of them (one narrow, explicit exception below).
 | `src/skywatcher/core/known_operators.py` | `KNOWN_OPERATORS` — operator-provided ground truth per tail number (not inferred). Shared by SATIM and FPIM. |
 | `src/skywatcher/core/route_visual_constants.py` | Shared FR24 pixel-color threshold table, used by both SATIM calibration and FPIM route extraction. |
 | `src/skywatcher/core/geo_utils.py` | `haversine_m` — generic great-circle distance helper. |
+| `src/skywatcher/core/resource_root.py` | `resource_root`: the folder holding committed data files, in a checkout and in the frozen desktop bundle (which drops `src/`). |
 | `src/skywatcher/registry/airspace_footprints.py` | `AirspaceFootprint` — static POI/footprint gazetteer loader (CSV). Shared reference data, same role as `known_operators.py`. |
 | `src/skywatcher/core/module_boundaries.py` | The boundary manifest itself (this spec's source of truth). |
 

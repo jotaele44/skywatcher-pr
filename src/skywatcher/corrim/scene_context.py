@@ -24,12 +24,13 @@ from PIL import Image, ImageOps
 
 from fr24.rlsm_georeference import distance_m
 from fr24.rlsm_playhead import ScreenState, bind_panel, read_screen_state
+from skywatcher.core.resource_root import resource_root
 from skywatcher.satim.scene_sweep import METHOD_VERSION as SWEEP_VERSION
 from skywatcher.satim.scene_sweep import PROMPT_VERSION, TILING_VERSION, analyse, make_views
 from skywatcher.satim.scene_sweep.relations import CLEARINGS, gap
 from skywatcher.satim.scene_sweep.sweep import LIMITATIONS
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = resource_root()
 HISTORY_CSV = REPO_ROOT / "reports" / "source_drops" / "fr24_capture_review_worklist.csv"
 REPORT_VERSION = "corrim.scene_context.v0.1"
 
