@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import maplibregl from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
 import { createMapRuntime } from "@/console/mapRuntimeAdapter";
 import { viewportFromMap } from "@/console/viewportState";
 
