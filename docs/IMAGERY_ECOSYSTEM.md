@@ -13,10 +13,10 @@ Schema: `schemas/imagery_ecosystem_registry_v0_1.schema.json`. What each SATIM v
 | **Core** (`CORE`) | Shared primitives, reference registries and boundary governance. Importable by everyone. | `core` | [`docs/MODULE_SPEC_CORE.md`](MODULE_SPEC_CORE.md) | 4 |
 | **Imagery acquisition** (`IMAGERY_ACQUISITION`) | Fetching satellite tiles from external providers. | — | [`imagery/README.md`](../imagery/README.md) | 2 |
 | **Terrain reference** (`TERRAIN_REFERENCE`) | Bathymetry and terrain derivatives used as reference, not evidence. | — | — | 1 |
-| **FR24 ingest** (`FR24_INGEST`) | Screenshot custody, corpus operations, review and export: the integration tier around RLSM and FPIM. | `fr24_ingest` | [`docs/ADR_SKYWATCHER_MODULE_BOUNDARIES.md`](ADR_SKYWATCHER_MODULE_BOUNDARIES.md) | 11 |
+| **FR24 ingest** (`FR24_INGEST`) | Screenshot custody, corpus operations, review and export: the integration tier around RLSM and FPIM. | `fr24_ingest` | [`docs/ADR_SKYWATCHER_MODULE_BOUNDARIES.md`](ADR_SKYWATCHER_MODULE_BOUNDARIES.md) | 12 |
 | **RLSM (Restricted/Lossless Screenshot Mining)** (`RLSM`) | Reads screen state from map-app screenshots: UI, zones, OCR, labels, icons, aircraft markers and georeference. | `rlsm` | [`docs/MODULE_SPEC_RLSM.md`](MODULE_SPEC_RLSM.md) | 14 |
 | **SATIM** (`SATIM`) | Satellite/screenshot imagery visual analysis: ground features and imagery artifacts. | `satim` | [`docs/MODULE_SPEC_SATIM.md`](MODULE_SPEC_SATIM.md) | 15 |
-| **FPIM** (`FPIM`) | Flight path and behaviour context: tracks, fusion and POI tracing. | `fpim` | [`docs/MODULE_SPEC_FPIM.md`](MODULE_SPEC_FPIM.md) | 3 |
+| **FPIM** (`FPIM`) | Flight path and behaviour context: tracks, fusion and POI tracing. | `fpim` | [`docs/MODULE_SPEC_FPIM.md`](MODULE_SPEC_FPIM.md) | 4 |
 | **CORRIM** (`CORRIM`) | The only grouping that combines SATIM and FPIM outputs. | `corrim` | [`docs/MODULE_SPEC_CORRIM.md`](MODULE_SPEC_CORRIM.md) | 1 |
 | **AI imagery (ADR 0006)** (`AI_IMAGERY`) | Provider-neutral model-vision lanes run beside deterministic extraction. | — | — | 2 |
 | **Attribution** (`ATTRIBUTION`) | POI identity and operator attribution: the external identity-binding boundary. | — | — | 1 |
@@ -144,6 +144,18 @@ Fetch GEBCO bathymetry and derive terrain layers for georeference and terrain la
 
 - Entry points: `python scripts/fetch_gebco_pr.py`
 
+### WF-11 Imported flight track files
+
+An operator uploads CSV, KML, KMZ or GPX track files; FPIM parses them, the ingest tier stores the bytes and points by SHA-256 and lists candidate links to flight-corpus records, and the tracks are drawn on the shared evidence map and exported as GeoJSON.
+
+1. **Custody**: ECO-ING-12 Imported track files and corpus candidates
+1. **Flight context**: ECO-FPIM-04 Track file parsers (CSV/KML/KMZ/GPX), ECO-ING-12 Imported track files and corpus candidates
+1. **Review and export**: ECO-ING-12 Imported track files and corpus candidates
+
+- Entry points: `POST /api/tracks/imported (Flight Archive → Track files)`
+- GUI capabilities: `flight-track-file-import`
+- Docs: `docs/MODULE_SPEC_FPIM.md`, `docs/GIS_VIEWER_API.md`
+
 ## Components
 
 ### Core
@@ -183,6 +195,7 @@ Fetch GEBCO bathymetry and derive terrain layers for georeference and terrain la
 | ECO-ING-09 | **Screenshot harvest and intake CLIs** — Quota-aware harvest, checkpoints, packet intake, control-plane and source-drop loaders, media-identity reconciliation, review batches and the icon reference library import. | SCRIPT | Acquire, Custody, Review and export | `scripts/fr24_harvest.py`<br>`scripts/fr24_checkpoint.py`<br>`scripts/fr24_vision_ingest.py`<br>`scripts/ingest_fr24_screenshot_packet.py`<br>`scripts/load_fr24_control_plane.py`<br>`scripts/load_fr24_source_drop.py`<br>`scripts/reconcile_fr24_media_identity.py`<br>`scripts/build_fr24_bbox_icon_review_batch.py`<br>`scripts/build_fr24_capture_review_worklist.py`<br>`scripts/import_fr24_icon_reference_library.py`<br>`scripts/rlsm_normalize_takeout.py` | `KEEP`<br>rlsm_normalize_takeout.py normalizes a photo export into the corpus convention: custody work despite its rlsm_ prefix. |
 | ECO-ING-10 | **FR24 image-analysis skill** — Hybrid orchestration package and agent skill that run screen parsing, SATIM visual analysis and review export on FR24 images in triage, standard or forensic mode. | SKILL | Screen parse, Visual analysis, Review and export | `fr24_image_skill/*.py`<br>`skills/skywatcher-fr24-image-analysis/SKILL.md` | `KEEP` |
 | ECO-ING-11 | **Screenshot-to-MFL skill** — Agent skill that stages screenshot/PDF/ZIP evidence with provenance and derives reviewable aircraft-field observations without fabricating flight history. | SKILL | Custody, Screen parse, Review and export | `skills/screenshot-to-mfl/SKILL.md` | `KEEP` |
+| ECO-ING-12 | **Imported track files and corpus candidates** — SHA-256-idempotent storage of uploaded track files with their original bytes and points, candidate links to flight-corpus records (never bindings), the track import API, the imported_tracks GIS layer and the Flight Archive Track files tab. | SERVICE | Custody, Flight context, Review and export | `src/skywatcher/fr24/track_imports.py`<br>`server/backend/track_import_router.py`<br>`frontend/src/components/skywatcher/ImportedTracksPanel.jsx` | `KEEP`<br>Consumes FPIM track_files output only; it stores and links, and never re-derives geometry or identity. |
 
 ### RLSM (Restricted/Lossless Screenshot Mining)
 
@@ -230,6 +243,7 @@ Fetch GEBCO bathymetry and derive terrain layers for georeference and terrain la
 | ECO-FPIM-01 | **Screenshot route and track extraction** — Route-colour extraction, track vectorization and its strict adapter, and certified pixel-first flight-track extraction. | MODULE | Flight context | `fr24/route_extractor.py`<br>`fr24/track_vectorizer.py`<br>`fr24/track_vectorizer_strict.py`<br>`fr24/rlsm_flight_track.py`<br>`fr24/rlsm_flight_track_certified.py` | `MERGE_VARIANTS` (phase 2) → planned location src/skywatcher/fpim/tracks/<br>rlsm_flight_track*.py and track_vectorizer_strict.py were classified in place into fpim by this change; the merge drops the misleading rlsm_ prefix. |
 | ECO-FPIM-02 | **Same-flight fusion, waves and endpoints** — Multi-screenshot same-flight fusion, temporal-wave physics validation and airport endpoint matching. | MODULE | Flight context | `fr24/flight_fusion.py`<br>`fr24/wave_validator.py`<br>`fr24/endpoint_matcher.py` | `MOVE` (phase 3) → planned location src/skywatcher/fpim/tracks/ |
 | ECO-FPIM-03 | **POI tracing** — Exhaustive enumeration of every POI along or near a flight path against the static footprint gazetteer. | MODULE | Flight context | `src/skywatcher/correlation/footprint_proximity.py` | `KEEP` |
+| ECO-FPIM-04 | **Track file parsers (CSV/KML/KMZ/GPX)** — Stdlib-only, hardened parsing of exported flight-track files (CSV layouts, KML gx:Track/points/LineString, KMZ, GPX) into WGS84 segments with raw identity, time basis, CRS basis and diagnostics; refuses segments under two points and never synthesizes identity. | MODULE | Flight context | `src/skywatcher/fpim/track_files.py` | `KEEP` |
 
 ### CORRIM
 

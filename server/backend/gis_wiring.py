@@ -31,6 +31,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from server.backend.gis_api import MAX_IDENTIFY_TOLERANCE_M, build_gis_router
 from skywatcher import gis_airspace as air
 from skywatcher import gis_query as gq
+from skywatcher.fr24.track_imports import import_feature_collection, list_track_imports
 from skywatcher.gis_catalog import build_gis_catalog
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -146,6 +147,11 @@ def _adsb_track_features() -> list[dict[str, Any]]:
     return features
 
 
+def _imported_track_features() -> list[dict[str, Any]]:
+    """Tracks parsed from uploaded CSV/KML/KMZ/GPX files (skywatcher.fr24.track_imports)."""
+    return list(import_feature_collection(_src().adsb_db)["features"])
+
+
 def _rlsm_features() -> list[dict[str, Any]]:
     features = []
     for row in _src().rlsm_positions():
@@ -201,6 +207,7 @@ ID_FIELDS = {
     "restricted_zones": "feature_id",
     "corridors": "corridor_id",
     "adsb_tracks": "icao24",
+    "imported_tracks": "track_id",
     "aircraft_relations": "relation_id",
     "observation_density": "geoid",
     "municipios": "geoid",
@@ -213,6 +220,7 @@ _RAW_LOADERS: dict[str, Callable[[], list[dict[str, Any]]]] = {
     "restricted_zones": lambda: _src().zones_geojson()["features"],
     "corridors": lambda: _src().corridors_geojson()["features"],
     "adsb_tracks": _adsb_track_features,
+    "imported_tracks": _imported_track_features,
     "aircraft_relations": _relation_features,
     "observation_density": lambda: list(_src().density_geojson().get("features") or []),
     "municipios": lambda: list(_src().municipios_geojson().get("features") or []),
@@ -228,6 +236,8 @@ def _data_available(layer_id: str) -> bool:
         return False
     if layer_id == "adsb_tracks":
         return _src().adsb_db.is_file()
+    if layer_id == "imported_tracks":
+        return bool(list_track_imports(_src().adsb_db))
     if layer_id == "rlsm_aircraft_positions":
         return _src().rlsm_db.is_file()
     if layer_id in ("restricted_zones", "corridors"):

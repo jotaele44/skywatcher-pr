@@ -122,6 +122,24 @@ def test_export_is_refused_for_restricted_layers_and_allowed_for_public_ones(cli
     assert list(csv.reader(io.StringIO(ok.text)))[0]
 
 
+def test_imported_tracks_layer_is_restricted_and_empty_until_a_file_is_imported(
+    client, monkeypatch, tmp_path, adsb
+):
+    # A poller database without the migration 0004 tables, then no database at all.
+    for db in (backend.ADSB_DB, tmp_path / "missing.db"):
+        monkeypatch.setattr(backend, "ADSB_DB", db)
+        monkeypatch.setattr(wiring, "_sources", dataclasses.replace(wiring._src(), adsb_db=db))
+        layers = {entry["layer_id"]: entry for entry in client.get("/api/gis/catalog").json()["layers"]}
+        layer = layers["imported_tracks"]
+        assert layer["access_default"] == "RESTRICTED" and layer["data_available"] is False
+        assert layer["geometry_types"] == ["LineString"] and layer["exportable"] is False
+        served = client.get("/api/gis/layers/imported_tracks.geojson")
+        assert served.status_code == 200 and served.json()["features"] == []
+    refused = client.post("/api/gis/export", json={"geometry": SQUARE, "layers": ["imported_tracks"]})
+    assert refused.status_code == 403
+    assert not (tmp_path / "missing.db").exists()
+
+
 def test_tracks_in_area_without_a_poller_db_is_empty_not_an_error(client, monkeypatch, tmp_path):
     monkeypatch.setattr(backend, "ADSB_DB", tmp_path / "missing.db")
     monkeypatch.setattr(wiring, "_sources", dataclasses.replace(wiring._src(), adsb_db=tmp_path / "missing.db"))

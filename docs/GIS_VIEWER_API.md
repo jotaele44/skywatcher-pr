@@ -38,15 +38,17 @@ Every layer is also served as GeoJSON at `GET /api/gis/layers/{layer_id}.geojson
 | `restricted_zones` | modelled infrastructure buffers, not official airspace | PUBLIC |
 | `corridors` | modelled flight corridors | PUBLIC |
 | `adsb_tracks` | ADS-B tracks from `data/skywatcher.db` | RESTRICTED |
+| `imported_tracks` | track files imported in Flight Archive → Track files (CSV/KML/KMZ/GPX), one LineString per track, from `data/skywatcher.db` | RESTRICTED |
 | `aircraft_relations` | nearest airport and containing corridor, per aircraft | RESTRICTED |
 | `observation_density` | observations per municipio | PUBLIC |
 | `municipios` | municipio boundaries | PUBLIC |
 | `n400ah_tracks` | blocked: only ingestion receipts are committed, no point geometry | RESTRICTED |
 
 A layer whose backing data is missing reports `data_available: false` and returns an
-empty result. That is the normal state of `adsb_tracks`, `rlsm_aircraft_positions`
-and `aircraft_relations` on a checkout without `data/skywatcher.db` or the RLSM
-database; it does not mean no aircraft flew. Export is allowed only for PUBLIC
+empty result. That is the normal state of `adsb_tracks`, `imported_tracks`,
+`rlsm_aircraft_positions` and `aircraft_relations` on a checkout without
+`data/skywatcher.db` or the RLSM database (`imported_tracks` also until a track file
+is imported); it does not mean no aircraft flew. Export is allowed only for PUBLIC
 layers (403 otherwise).
 
 ## Endpoints
@@ -94,9 +96,30 @@ coordinates, per-layer opacity, save view to URL, bookmarks, print) and
 area, What-if zone). Helpers are in `frontend/src/lib/gis/`; `airspaceApi.js` is
 the client for the skywatcher-specific routes and the rest mirror spiderweb-pr.
 
+The **Layers** panel's **Imported tracks** toggle fetches the `imported_tracks`
+layer and draws it on the evidence map: solid where every point carries a source
+time, dashed for untimed or partly timed paths. The layer draws at most 200,000
+points over all tracks and 20,000 for one track: a bigger track is evenly thinned
+(first and last points kept), says `simplified` with its `rendered_point_count`,
+and the map's status line counts those tracks. Every track is drawn unless even two
+points each would exceed the budget. The per-import GeoJSON export is never
+thinned. A link to
+`/routes?imported_track=<track_id>` (the **Open on map** action of Flight Archive →
+Track files) turns the layer on and fits the map to that track. The layer's own API
+(upload, provenance, original bytes, GeoJSON export, corpus candidates) is
+`/api/tracks/imported` in `server/backend/track_import_router.py`.
+
+Hovering a pin, or clicking a pin, zone, corridor or imported track, opens the pin information
+panel (see [GIS_ROADMAP.md](GIS_ROADMAP.md)); it shows records the view already
+holds and calls none of these routes. While an analysis tool (Identify, Polygon
+query, Time in area, What-if zone) or a spatial tool is active, map clicks belong
+to that tool and open no panel.
+
 ## Tests
 
 `tests/test_gis_query.py`, `tests/test_gis_catalog.py`, `tests/test_gis_airspace.py`
-(including an exact 150 s crossing), `tests/test_gis_api.py`,
+(including an exact 150 s crossing), `tests/test_gis_api.py`, `tests/test_track_import_api.py`
+(the `imported_tracks` layer against the track import API),
+`frontend/src/components/skywatcher/PuertoRicoMapShell.importedTracks.test.jsx`,
 `frontend/src/lib/gis/*.test.js` and
 `frontend/src/components/skywatcher/GisAnalysisPanel.test.jsx`.
