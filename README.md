@@ -105,11 +105,16 @@ The migrated FlightRadar24 screenshot-processing pipeline lives in `fr24/`.
 | `fr24/manual_review_queue.py` | SQLite-backed queue for low-quality items |
 | `fr24/event_export.py` | Converts inventory/routes into observation tables |
 
-Drive the pipeline with:
+The legacy direct-provider CLI still runs the pipeline locally:
 
 ```bash
 python scripts/fr24_vision_ingest.py
 ```
+
+It is deprecated for production under TheHub ADR 0006 (see `federation.json`,
+`ai_imagery_boundary`): external imagery acquisition and production model execution
+move to TheHub. The CLI is retained until the migration gates pass; the aviation
+extraction schema and RLSM adapter stay in this repo.
 
 ### RLSM screenshot extraction
 
