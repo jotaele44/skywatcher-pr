@@ -1295,6 +1295,114 @@
       }
     },
     {
+      "id": "satim-scene-sweep",
+      "classification": "analysis",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Scene Sweep: upload map screenshots or tiles and get a ranked list of sites to review, without saying what to look for. A vision model proposes features from a fixed prompt; code then checks position, overlays and shape, computes relations, and adds flight-track, logged-history and utility-record context. The page shows progress and failure per image with retry and stop, the overlay, evidence, ordinary explanations, checks and limits, a redacted export and a private replay file. The model runner is diagnostic and off unless configured (TheHub ADR 0006 owns production execution); a saved result works without it. Nothing is stored. The endpoint sits behind the app write guard because a live sweep costs money.",
+      "backend": {
+        "files": [
+          "server/backend/satim_scene_sweep_router.py",
+          "server/backend/scene_sweep_executor.py"
+        ],
+        "endpoints": [
+          "GET /api/satim/scene-sweep/status",
+          "POST /api/satim/scene-sweep"
+        ],
+        "symbols": [
+          "server/backend/satim_scene_sweep_router.py:require_sweep_access",
+          "server/backend/satim_scene_sweep_router.py:satim_scene_sweep",
+          "server/backend/satim_scene_sweep_router.py:scene_sweep_status",
+          "server/backend/satim_scene_sweep_router.py:sweep_payload",
+          "server/backend/scene_sweep_executor.py:ExecutorError",
+          "server/backend/scene_sweep_executor.py:run",
+          "server/backend/scene_sweep_executor.py:status"
+        ]
+      },
+      "analysis": {
+        "files": [
+          "src/skywatcher/satim/scene_sweep/__init__.py",
+          "fr24/rlsm_playhead.py",
+          "src/skywatcher/corrim/scene_context.py",
+          "src/skywatcher/satim/scene_sweep/checks.py",
+          "src/skywatcher/satim/scene_sweep/contract.py",
+          "src/skywatcher/satim/scene_sweep/relations.py",
+          "src/skywatcher/satim/scene_sweep/request.py",
+          "src/skywatcher/satim/scene_sweep/sweep.py",
+          "src/skywatcher/satim/scene_sweep/tiling.py"
+        ],
+        "symbols": [
+          "fr24/rlsm_playhead.py:ScreenState",
+          "fr24/rlsm_playhead.py:bind_panel",
+          "fr24/rlsm_playhead.py:parse_panel_text",
+          "fr24/rlsm_playhead.py:read_screen_state",
+          "src/skywatcher/corrim/scene_context.py:aircraft_history",
+          "src/skywatcher/corrim/scene_context.py:infrastructure_lookup",
+          "src/skywatcher/corrim/scene_context.py:rank_sites",
+          "src/skywatcher/corrim/scene_context.py:redact_for_export",
+          "src/skywatcher/corrim/scene_context.py:sweep_context",
+          "src/skywatcher/corrim/scene_context.py:track_relation",
+          "src/skywatcher/satim/scene_sweep/checks.py:box_int",
+          "src/skywatcher/satim/scene_sweep/checks.py:check_circle",
+          "src/skywatcher/satim/scene_sweep/checks.py:check_overlay",
+          "src/skywatcher/satim/scene_sweep/checks.py:check_position",
+          "src/skywatcher/satim/scene_sweep/checks.py:check_unpaved",
+          "src/skywatcher/satim/scene_sweep/checks.py:check_water_colour",
+          "src/skywatcher/satim/scene_sweep/checks.py:run_checks",
+          "src/skywatcher/satim/scene_sweep/contract.py:SweepResultError",
+          "src/skywatcher/satim/scene_sweep/contract.py:catalog_elements",
+          "src/skywatcher/satim/scene_sweep/contract.py:model_output_schema",
+          "src/skywatcher/satim/scene_sweep/contract.py:saved_result",
+          "src/skywatcher/satim/scene_sweep/contract.py:select_frame",
+          "src/skywatcher/satim/scene_sweep/contract.py:validate_raw",
+          "src/skywatcher/satim/scene_sweep/relations.py:contains",
+          "src/skywatcher/satim/scene_sweep/relations.py:gap",
+          "src/skywatcher/satim/scene_sweep/relations.py:relate",
+          "src/skywatcher/satim/scene_sweep/request.py:SweepRequest",
+          "src/skywatcher/satim/scene_sweep/request.py:build_request",
+          "src/skywatcher/satim/scene_sweep/request.py:system_prompt",
+          "src/skywatcher/satim/scene_sweep/sweep.py:SweepAnalysis",
+          "src/skywatcher/satim/scene_sweep/sweep.py:analyse",
+          "src/skywatcher/satim/scene_sweep/tiling.py:View",
+          "src/skywatcher/satim/scene_sweep/tiling.py:make_views"
+        ]
+      },
+      "frontend": {
+        "routes": [
+          "/satim/scene-sweep"
+        ],
+        "e2e_routes": [
+          "/satim/scene-sweep"
+        ],
+        "components": [
+          "frontend/src/pages/SceneSweep.jsx",
+          "frontend/src/lib/sceneSweep.js",
+          "frontend/src/api/federationClient.js"
+        ],
+        "discoverability": [
+          "frontend/src/components/skywatcher/Sidebar.jsx"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_satim_scene_sweep_api.py"
+        ],
+        "contract": [
+          "tests/test_satim_scene_sweep.py",
+          "tests/test_corrim_scene_context.py",
+          "tests/test_rlsm_playhead.py",
+          "tests/test_gui_parity.py"
+        ],
+        "unit": [
+          "frontend/src/lib/sceneSweep.test.js",
+          "frontend/src/pages/SceneSweep.test.jsx"
+        ],
+        "e2e": [
+          "frontend/tests/gui-parity.spec.mjs"
+        ]
+      }
+    },
+    {
       "id": "satim-vae-capability-catalog",
       "classification": "internal",
       "status": "active",

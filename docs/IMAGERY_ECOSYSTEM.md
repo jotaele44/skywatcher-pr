@@ -15,9 +15,9 @@ Schema: `schemas/imagery_ecosystem_registry_v0_1.schema.json`. What each SATIM v
 | **Terrain reference** (`TERRAIN_REFERENCE`) | Bathymetry and terrain derivatives used as reference, not evidence. | — | — | 1 |
 | **FR24 ingest** (`FR24_INGEST`) | Screenshot custody, corpus operations, review and export: the integration tier around RLSM and FPIM. | `fr24_ingest` | [`docs/ADR_SKYWATCHER_MODULE_BOUNDARIES.md`](ADR_SKYWATCHER_MODULE_BOUNDARIES.md) | 12 |
 | **RLSM (Restricted/Lossless Screenshot Mining)** (`RLSM`) | Reads screen state from map-app screenshots: UI, zones, OCR, labels, icons, aircraft markers and georeference. | `rlsm` | [`docs/MODULE_SPEC_RLSM.md`](MODULE_SPEC_RLSM.md) | 14 |
-| **SATIM** (`SATIM`) | Satellite/screenshot imagery visual analysis: ground features and imagery artifacts. | `satim` | [`docs/MODULE_SPEC_SATIM.md`](MODULE_SPEC_SATIM.md) | 15 |
+| **SATIM** (`SATIM`) | Satellite/screenshot imagery visual analysis: ground features and imagery artifacts. | `satim` | [`docs/MODULE_SPEC_SATIM.md`](MODULE_SPEC_SATIM.md) | 16 |
 | **FPIM** (`FPIM`) | Flight path and behaviour context: tracks, fusion and POI tracing. | `fpim` | [`docs/MODULE_SPEC_FPIM.md`](MODULE_SPEC_FPIM.md) | 4 |
-| **CORRIM** (`CORRIM`) | The only grouping that combines SATIM and FPIM outputs. | `corrim` | [`docs/MODULE_SPEC_CORRIM.md`](MODULE_SPEC_CORRIM.md) | 1 |
+| **CORRIM** (`CORRIM`) | The only grouping that combines SATIM and FPIM outputs. | `corrim` | [`docs/MODULE_SPEC_CORRIM.md`](MODULE_SPEC_CORRIM.md) | 2 |
 | **AI imagery (ADR 0006)** (`AI_IMAGERY`) | Provider-neutral model-vision lanes run beside deterministic extraction. | — | — | 2 |
 | **Attribution** (`ATTRIBUTION`) | POI identity and operator attribution: the external identity-binding boundary. | — | — | 1 |
 | **Legacy** (`LEGACY`) | Quarantined mixed-domain surfaces awaiting retirement. | `legacy` | [`docs/ADR_SKYWATCHER_MODULE_BOUNDARIES.md`](ADR_SKYWATCHER_MODULE_BOUNDARIES.md) | 1 |
@@ -93,7 +93,7 @@ Fetch provider tiles over MCP, cache and manifest them, and hand comparisons to 
 Mask UI, adjudicate artifacts, then identify ground features: landscape morphology, dirt paths and scored feature families.
 
 1. **Screen parse**: ECO-RLSM-01 UI segmentation, zones and frame state
-1. **Visual analysis**: ECO-SAT-07 Artifact, seam and geometry filters, ECO-SAT-02 Artifact assessment protocol, ECO-SAT-03 Landscape morphology, ECO-SAT-04 Dirt-path tracer, ECO-SAT-06 Feature scoring engines, ECO-SAT-10 Engine protocol runner
+1. **Visual analysis**: ECO-SAT-07 Artifact, seam and geometry filters, ECO-SAT-02 Artifact assessment protocol, ECO-SAT-03 Landscape morphology, ECO-SAT-04 Dirt-path tracer, ECO-SAT-06 Feature scoring engines, ECO-SAT-10 Engine protocol runner, ECO-SAT-16 Scene sweep
 1. **Review and export**: ECO-SAT-04 Dirt-path tracer, ECO-SAT-05 Provisional signal adapter
 
 - Entry points: `POST /api/satim/dirt-paths (Dirt-Path Tracer page)`, `python -m skywatcher.satim.landscape`, `python scripts/classify_satim_artifacts.py`
@@ -121,8 +121,13 @@ Extract and vectorize tracks, fuse same-flight screenshots, validate waves, matc
 
 Combine SATIM findings with FPIM evidence, then bind identity at the attribution boundary.
 
-1. **Correlate**: ECO-CORR-01 GIS intelligence layer, ECO-SAT-15 SATIM route findings reporter, ECO-CORE-04 Aviation micro-infrastructure contracts and skill, ECO-ATT-01 POI attribution gate and skills
+1. **Screen parse**: ECO-RLSM-01 UI segmentation, zones and frame state
+1. **Visual analysis**: ECO-SAT-16 Scene sweep
+1. **Correlate**: ECO-CORR-01 GIS intelligence layer, ECO-CORR-02 Scene context and review page, ECO-SAT-15 SATIM route findings reporter, ECO-CORE-04 Aviation micro-infrastructure contracts and skill, ECO-ATT-01 POI attribution gate and skills
+1. **Review and export**: ECO-CORR-02 Scene context and review page
 
+- Entry points: `POST /api/satim/scene-sweep (Scene Sweep page)`
+- GUI capabilities: `satim-scene-sweep`
 - Docs: `docs/MODULE_SPEC_CORRIM.md`
 
 ### WF-09 AI imagery dual run (ADR 0006)
@@ -201,7 +206,7 @@ An operator uploads CSV, KML, KMZ or GPX track files; FPIM parses them, the inge
 
 | ID | Component | Kind | Stages | Paths | Plan |
 |---|---|---|---|---|---|
-| ECO-RLSM-01 | **UI segmentation, zones and frame state** — Segments app chrome, panels and map area; defines portrait/landscape zones; preprocesses zone crops; persists frame, map-state and GUI-artifact observations. | MODULE | Screen parse | `fr24/ui_segmenter.py`<br>`fr24/rlsm_zones.py`<br>`fr24/rlsm_preprocess.py`<br>`fr24/rlsm_frame_artifacts.py` | `CLASSIFIED_IN_PLACE` (phase 0) |
+| ECO-RLSM-01 | **UI segmentation, zones and frame state** — Segments app chrome, panels and map area; defines portrait/landscape zones; preprocesses zone crops; persists frame, map-state and GUI-artifact observations. | MODULE | Screen parse | `fr24/ui_segmenter.py`<br>`fr24/rlsm_zones.py`<br>`fr24/rlsm_preprocess.py`<br>`fr24/rlsm_frame_artifacts.py`<br>`fr24/rlsm_playhead.py` | `CLASSIFIED_IN_PLACE` (phase 0) |
 | ECO-RLSM-02 | **Corpus OCR runners** — Serial, parallel, strict and certified OCR runners over the screenshot corpus, word-level boxes and partial-frame extraction. | MODULE | Screen parse | `fr24/rlsm_ocr.py`<br>`fr24/rlsm_ocr_parallel.py`<br>`fr24/rlsm_ocr_strict.py`<br>`fr24/rlsm_ocr_certified.py`<br>`fr24/rlsm_wordboxes.py`<br>`fr24/rlsm_partial_extract.py` | `MERGE_VARIANTS` (phase 2) → planned location src/skywatcher/rlsm/ocr/<br>Four runners share one job: merge into one fail-closed engine with serial/parallel modes; certified behaviour becomes the default. |
 | ECO-RLSM-03 | **FR24 panel OCR probe, parse and fusion** — Region OCR of FR24 panels, field parsing, multi-pass OCR fusion and the OCR analysis vector. | MODULE | Screen parse | `fr24/ocr_probe.py`<br>`fr24/ocr_parse.py`<br>`fr24/ocr_fusion.py`<br>`fr24/ocr_analysis_vector.py`<br>`fr24/region_ocr.py`<br>`fr24/region_parse.py` | `MOVE` (phase 3) → planned location src/skywatcher/rlsm/panels/<br>Classified in place into the rlsm bucket by this change (phase 0). |
 | ECO-RLSM-04 | **Structured extractors and provenance** — Parses stored OCR observations into aircraft, labels and fields, with field-level provenance backfill. | MODULE | Screen parse | `fr24/rlsm_extractors.py`<br>`fr24/rlsm_extractors_certified.py`<br>`fr24/rlsm_provenance.py` | `MERGE_VARIANTS` (phase 2) → planned location src/skywatcher/rlsm/extract/<br>Legacy and certified extractors converge on the certified contract. |
@@ -235,6 +240,7 @@ An operator uploads CSV, KML, KMZ or GPX track files; FPIM parses them, the inge
 | ECO-SAT-13 | **Calibration and labelling CLIs** — Fit, validate, drift-report, cross-source check, review-label harvest, label scoring, render-diff auto-labelling and the runtime media decoder. | SCRIPT | Calibrate and validate, Custody | `scripts/fit_satim_calibration.py`<br>`scripts/validate_satim_calibration.py`<br>`scripts/satim_calibration_drift_report.py`<br>`scripts/satim_cross_source_check.py`<br>`scripts/satim_harvest_review_labels.py`<br>`scripts/satim_score_labels.py`<br>`scripts/satim_render_diff_autolabel.py`<br>`scripts/satim_media_decoder.py` | `KEEP` |
 | ECO-SAT-14 | **L3 panel-field OCR scripts** — Extract FR24 panel fields from OCR text and build L3 predictions with registry enrichment. | SCRIPT | Screen parse, Calibrate and validate | `scripts/extract_satim_l3_panel_fields.py`<br>`scripts/build_satim_l3_predictions.py` | `RECLASSIFY` (phase 2) → RLSM<br>Reading panel fields is screen parsing, not imagery analysis; rename without the satim_ prefix and hand them to RLSM. |
 | ECO-SAT-15 | **SATIM route findings reporter** — Standalone read-only report generator over SATIM route findings; imports nothing from this repository. | TOOL | Correlate, Review and export | `tools/satim_route_findings/pyproject.toml` | `KEEP`<br>Route findings combine imagery with flight context; if it ever imports repository code it must sit in CORRIM. |
+| ECO-SAT-16 | **Scene sweep** — Unprompted inventory of notable ground features: builds a fixed vision-model request, then checks, merges and relates the answer in code. Calls no provider itself. | PACKAGE | Visual analysis | `src/skywatcher/satim/scene_sweep/*.py` | `KEEP` |
 
 ### FPIM
 
@@ -250,6 +256,7 @@ An operator uploads CSV, KML, KMZ or GPX track files; FPIM parses them, the inge
 | ID | Component | Kind | Stages | Paths | Plan |
 |---|---|---|---|---|---|
 | ECO-CORR-01 | **GIS intelligence layer** — Puerto Rico infrastructure graph, corridor analysis, heatmaps and anomaly detection: the CORRIM tier that may combine SATIM imagery findings with FPIM flight and POI evidence. Root gis_intelligence.py is its re-export shim. | MODULE | Correlate | `src/skywatcher/corrim/gis_intelligence.py`<br>`gis_intelligence.py` | `KEEP` |
+| ECO-CORR-02 | **Scene context and review page** — Pairs a checked scene sweep with flight track, logged captures and utility records, ranks sites for review, and serves the Scene Sweep page. Includes the diagnostic, non-production model runner. | PACKAGE | Correlate, Review and export | `src/skywatcher/corrim/scene_context.py`<br>`server/backend/satim_scene_sweep_router.py`<br>`server/backend/scene_sweep_executor.py`<br>`frontend/src/pages/SceneSweep.jsx` | `KEEP` |
 
 ### AI imagery (ADR 0006)
 

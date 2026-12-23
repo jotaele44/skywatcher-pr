@@ -186,6 +186,8 @@ LAUNCHPAD = {
     #   satim_paths_router   /api/satim/dirt-paths (traces an uploaded image and
     #                        stores nothing; the backend's own write guard still
     #                        applies, for CPU, not because it writes)
+    # POST /api/satim/scene-sweep is deliberately absent: it stores nothing, but it can
+    # call a paid model.
     "guest_guard": {
         "allow": [
             "POST /api/entities/*/filter",

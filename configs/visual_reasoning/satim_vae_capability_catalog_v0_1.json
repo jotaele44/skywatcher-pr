@@ -4446,7 +4446,7 @@
       "definition": "Cylindrical or rectangular water storage on or near buildings.",
       "owner": "SATIM",
       "geometry": "POINT",
-      "status": "PROPOSED",
+      "status": "SCORING_ENGINE_ONLY",
       "priority": "P2",
       "terminal_states": [
         "CANDIDATE",
@@ -4468,7 +4468,9 @@
         "facility purpose"
       ],
       "depends_on": [],
-      "implementations": [],
+      "implementations": [
+        "src/skywatcher/satim/scene_sweep/checks.py"
+      ],
       "crosswalk": [],
       "min_resolution": null
     },
@@ -4479,7 +4481,7 @@
       "definition": "Built pool with bright blue or green water.",
       "owner": "SATIM",
       "geometry": "POLYGON",
-      "status": "PROPOSED",
+      "status": "SCORING_ENGINE_ONLY",
       "priority": "P2",
       "terminal_states": [
         "CANDIDATE",
@@ -4504,7 +4506,9 @@
       "depends_on": [
         "VAE-BLD-001"
       ],
-      "implementations": [],
+      "implementations": [
+        "src/skywatcher/satim/scene_sweep/checks.py"
+      ],
       "crosswalk": [],
       "min_resolution": null
     },
@@ -4908,7 +4912,7 @@
       "definition": "Cylindrical tanks with containment berms.",
       "owner": "SATIM",
       "geometry": "POLYGON",
-      "status": "PROPOSED",
+      "status": "SCORING_ENGINE_ONLY",
       "priority": "P2",
       "terminal_states": [
         "CANDIDATE",
@@ -4930,7 +4934,9 @@
         "facility purpose"
       ],
       "depends_on": [],
-      "implementations": [],
+      "implementations": [
+        "src/skywatcher/satim/scene_sweep/checks.py"
+      ],
       "crosswalk": [
         "spec_v0_2.infrastructure:industrial"
       ],
@@ -4978,7 +4984,7 @@
       "definition": "Large ground or elevated water tank.",
       "owner": "SATIM",
       "geometry": "POINT",
-      "status": "PROPOSED",
+      "status": "SCORING_ENGINE_ONLY",
       "priority": "P2",
       "terminal_states": [
         "CANDIDATE",
@@ -4999,7 +5005,9 @@
         "facility purpose"
       ],
       "depends_on": [],
-      "implementations": [],
+      "implementations": [
+        "src/skywatcher/satim/scene_sweep/checks.py"
+      ],
       "crosswalk": [
         "spec_v0_2.infrastructure:water"
       ],
@@ -5696,7 +5704,7 @@
       "definition": "Typed spatial relations between detected features (adjacent, connects, contains, crosses).",
       "owner": "SATIM",
       "geometry": "SCENE",
-      "status": "DECLARED_IN_SPEC",
+      "status": "SCORING_ENGINE_ONLY",
       "priority": "P1",
       "terminal_states": [
         "RELATIONS_BUILT",
@@ -5714,7 +5722,9 @@
         "identity from proximity"
       ],
       "depends_on": [],
-      "implementations": [],
+      "implementations": [
+        "src/skywatcher/satim/scene_sweep/relations.py"
+      ],
       "crosswalk": [
         "spec_v0_2.module:17"
       ],

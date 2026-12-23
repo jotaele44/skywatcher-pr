@@ -712,7 +712,8 @@
         "fr24/ui_segmenter.py",
         "fr24/rlsm_zones.py",
         "fr24/rlsm_preprocess.py",
-        "fr24/rlsm_frame_artifacts.py"
+        "fr24/rlsm_frame_artifacts.py",
+        "fr24/rlsm_playhead.py"
       ],
       "vae_elements": [
         "VAE-UI-001",
@@ -1421,6 +1422,33 @@
       }
     },
     {
+      "id": "ECO-SAT-16",
+      "grouping": "SATIM",
+      "name": "Scene sweep",
+      "summary": "Unprompted inventory of notable ground features: builds a fixed vision-model request, then checks, merges and relates the answer in code. Calls no provider itself.",
+      "kind": "PACKAGE",
+      "stages": [
+        "VISUAL_ANALYSIS"
+      ],
+      "paths": [
+        "src/skywatcher/satim/scene_sweep/*.py"
+      ],
+      "vae_elements": [
+        "VAE-BLD-007",
+        "VAE-BLD-008",
+        "VAE-INF-007",
+        "VAE-INF-009",
+        "VAE-REL-001"
+      ],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
       "id": "ECO-FPIM-01",
       "grouping": "FPIM",
       "name": "Screenshot route and track extraction",
@@ -1550,6 +1578,31 @@
       "paths": [
         "src/skywatcher/corrim/gis_intelligence.py",
         "gis_intelligence.py"
+      ],
+      "vae_elements": [],
+      "plan": {
+        "action": "KEEP",
+        "phase": null,
+        "target_path": null,
+        "target_grouping": null,
+        "note": null
+      }
+    },
+    {
+      "grouping": "CORRIM",
+      "id": "ECO-CORR-02",
+      "name": "Scene context and review page",
+      "summary": "Pairs a checked scene sweep with flight track, logged captures and utility records, ranks sites for review, and serves the Scene Sweep page. Includes the diagnostic, non-production model runner.",
+      "kind": "PACKAGE",
+      "stages": [
+        "CORRELATE",
+        "REVIEW_EXPORT"
+      ],
+      "paths": [
+        "src/skywatcher/corrim/scene_context.py",
+        "server/backend/satim_scene_sweep_router.py",
+        "server/backend/scene_sweep_executor.py",
+        "frontend/src/pages/SceneSweep.jsx"
       ],
       "vae_elements": [],
       "plan": {
@@ -1860,7 +1913,8 @@
             "ECO-SAT-03",
             "ECO-SAT-04",
             "ECO-SAT-06",
-            "ECO-SAT-10"
+            "ECO-SAT-10",
+            "ECO-SAT-16"
           ]
         },
         {
@@ -1937,17 +1991,40 @@
       "summary": "Combine SATIM findings with FPIM evidence, then bind identity at the attribution boundary.",
       "steps": [
         {
+          "stage": "SCREEN_PARSE",
+          "components": [
+            "ECO-RLSM-01"
+          ]
+        },
+        {
+          "stage": "VISUAL_ANALYSIS",
+          "components": [
+            "ECO-SAT-16"
+          ]
+        },
+        {
           "stage": "CORRELATE",
           "components": [
             "ECO-CORR-01",
+            "ECO-CORR-02",
             "ECO-SAT-15",
             "ECO-CORE-04",
             "ECO-ATT-01"
           ]
+        },
+        {
+          "stage": "REVIEW_EXPORT",
+          "components": [
+            "ECO-CORR-02"
+          ]
         }
       ],
-      "entrypoints": [],
-      "gui_capabilities": [],
+      "entrypoints": [
+        "POST /api/satim/scene-sweep (Scene Sweep page)"
+      ],
+      "gui_capabilities": [
+        "satim-scene-sweep"
+      ],
       "docs": [
         "docs/MODULE_SPEC_CORRIM.md"
       ]
