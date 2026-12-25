@@ -63,11 +63,11 @@ export default function Readiness() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Active Blockers & Warnings" icon={AlertTriangle}>
+        <Panel title="Active Blockers & Warnings" icon={AlertTriangle} headingLevel={2}>
           <BlockerList title={null} blockers={latest?.blockers || []} warnings={latest?.warnings || []} />
         </Panel>
 
-        <Panel title="Recommended Next Actions" icon={ListChecks}>
+        <Panel title="Recommended Next Actions" icon={ListChecks} headingLevel={2}>
           <ol className="space-y-2">
             {NEXT_ACTIONS.map((a, i) => (
               <li key={i} className="flex items-start gap-3 rounded-lg border border-border bg-card px-3 py-2.5">
