@@ -25,3 +25,11 @@ it("counts non-synthetic observations instead of calling them missing", () => {
   expect(screen.getByText("1 non-synthetic observation loaded.")).toBeTruthy();
   expect(screen.queryByText("Missing")).toBeNull();
 });
+
+it("uses level-two section headings directly below the page title", () => {
+  render(<Readiness />);
+  expect(screen.getByRole("heading", { name: "Readiness / Blockers", level: 1 })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Active Blockers & Warnings", level: 2 })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Recommended Next Actions", level: 2 })).toBeTruthy();
+  expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
+});
