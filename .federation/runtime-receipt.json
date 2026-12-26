@@ -1,8 +1,8 @@
 {
   "schema_version": "federation.gui-runtime-receipt/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "subject_commit": "427392d2742c347c3377ff66577d0257fae63dfd",
-  "generated_at": "2026-12-25T20:28:46.286Z",
+  "subject_commit": "73e0257d8ab7a46053650f7a22c1da4014251dac",
+  "generated_at": "2026-12-26T14:35:49.244Z",
   "generator": {
     "tool": "playwright",
     "version": "1.66.1",
@@ -14,7 +14,7 @@
   },
   "run": {
     "kind": "ci",
-    "url": "https://github.com/jotaele44/skywatcher-pr/actions/runs/51843186908"
+    "url": "https://github.com/jotaele44/skywatcher-pr/actions/runs/51961719798"
   },
   "bound_paths": [
     "adsb",
