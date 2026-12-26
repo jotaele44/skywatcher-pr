@@ -1,6 +1,6 @@
 // Mirrored from spiderweb-pr server/frontend/src/spatial/gis/gis.test.ts (jotaele44/spiderweb-pr#435).
 import { describe, expect, it, vi } from "vitest";
-import { decodeMapState, deleteBookmark, encodeMapState, readBookmarks, saveBookmark } from "./mapState";
+import { BOOKMARK_STORAGE_KEY, decodeMapState, deleteBookmark, deleteBookmarkResult, encodeMapState, readBookmarkResult, readBookmarks, saveBookmark, saveBookmarkResult, } from "./mapState";
 import { ExtentHistory } from "./extentHistory";
 import { googleMapsPointUrl, googleStreetViewUrl } from "./externalLinks";
 import { drawPolygonCollection, formatArea, polygonFromVertices, ringAreaM2 } from "./measure";
@@ -25,6 +25,100 @@ describe("map state (Salvar)", () => {
         expect(decodeMapState("#map=8/18/-66")).toBeNull();
         expect(decodeMapState("")).toBeNull();
         expect(decodeMapState("#map=8/18/-66/0/0&layers=ok:0.5,Bad-Id:1,nope:7")?.layers).toEqual({ ok: 0.5 });
+    });
+    it("reports an absent capability without attempting persistence", () => {
+        const unavailable = { bookmarks: [], available: false };
+        expect(readBookmarkResult(null)).toEqual(unavailable);
+        expect(saveBookmarkResult(null, "New", state)).toEqual(unavailable);
+        expect(deleteBookmarkResult(null, "New")).toEqual(unavailable);
+    });
+    it("never overwrites unreadable or malformed bookmark data", () => {
+        const store = memoryStorage();
+        saveBookmark(store, "Existing", state);
+        const prior = store.getItem(BOOKMARK_STORAGE_KEY);
+        const blocked = {
+            getItem: vi.fn(() => { throw new DOMException("denied", "SecurityError"); }),
+            setItem: vi.fn(store.setItem),
+        };
+        expect(saveBookmarkResult(blocked, "New", state).available).toBe(false);
+        expect(deleteBookmarkResult(blocked, "Existing").available).toBe(false);
+        expect(blocked.setItem).not.toHaveBeenCalled();
+        expect(store.getItem(BOOKMARK_STORAGE_KEY)).toBe(prior);
+        const mixed = JSON.stringify([...readBookmarks(store), { name: "Malformed", state: null }]);
+        store.setItem(BOOKMARK_STORAGE_KEY, mixed);
+        expect(readBookmarkResult(store)).toMatchObject({ available: false, bookmarks: [{ name: "Existing" }] });
+        expect(saveBookmarkResult(store, "New", state).available).toBe(false);
+        expect(deleteBookmarkResult(store, "Existing").available).toBe(false);
+        expect(store.getItem(BOOKMARK_STORAGE_KEY)).toBe(mixed);
+    });
+    it("returns actual existing bookmarks and marks failed writes unavailable", () => {
+        const store = memoryStorage();
+        saveBookmark(store, "Existing", state);
+        const previous = readBookmarks(store);
+        const blocked = {
+            getItem: store.getItem,
+            setItem: vi.fn(() => { throw new DOMException("quota", "QuotaExceededError"); }),
+        };
+        expect(saveBookmarkResult(blocked, "New", state)).toEqual({ bookmarks: previous, available: false });
+        expect(deleteBookmarkResult(blocked, "Existing")).toEqual({ bookmarks: previous, available: false });
+        expect(readBookmarks(store)).toEqual(previous);
+        expect(saveBookmark(blocked, "New", state)).toEqual(previous);
+        expect(deleteBookmark(blocked, "Existing")).toEqual(previous);
+    });
+    it("rejects coercible raw state fields and invalid bookmark metadata without cleanup", () => {
+        const store = memoryStorage();
+        const valid = { name: "Existing", savedAt: "2026-10-31T00:00:00Z", state };
+        for (const invalid of [
+            { ...valid, name: " " }, { ...valid, savedAt: "bad-date" },
+            { ...valid, state: { ...state, bearing: null } },
+            { ...valid, state: { ...state, layers: { municipios: "garbage" } } },
+            { ...valid, state: { ...state, layers: { municipios: 2 } } },
+            { ...valid, state: { ...state, layers: { "invalid-id": 1 } } },
+            { ...valid, state: { ...state, center: [-66.5, 18.2, 4] } },
+        ]) {
+            const raw = JSON.stringify([valid, { ...invalid, name: invalid.name === " " ? " " : "Invalid" }]);
+            store.setItem(BOOKMARK_STORAGE_KEY, raw);
+            expect(readBookmarkResult(store)).toEqual({ available: false, bookmarks: [valid] });
+            expect(saveBookmarkResult(store, "New", state).available).toBe(false);
+            expect(deleteBookmarkResult(store, "Existing").available).toBe(false);
+            expect(store.getItem(BOOKMARK_STORAGE_KEY)).toBe(raw);
+        }
+        const duplicate = JSON.stringify([valid, valid]);
+        store.setItem(BOOKMARK_STORAGE_KEY, duplicate);
+        expect(saveBookmarkResult(store, "New", state).available).toBe(false);
+        expect(store.getItem(BOOKMARK_STORAGE_KEY)).toBe(duplicate);
+    });
+    it("refuses invalid incoming state without writing", () => {
+        const store = memoryStorage();
+        saveBookmark(store, "Existing", state);
+        const prior = store.getItem(BOOKMARK_STORAGE_KEY);
+        expect(saveBookmarkResult(store, "Invalid", { ...state, bearing: Number.NaN }).available).toBe(false);
+        expect(store.getItem(BOOKMARK_STORAGE_KEY)).toBe(prior);
+    });
+    it("never reports a silent no-op write or delete as success", () => {
+        const store = memoryStorage();
+        saveBookmark(store, "Existing", state);
+        const previous = readBookmarks(store);
+        const silent = { getItem: store.getItem, setItem: vi.fn() };
+        expect(saveBookmarkResult(silent, "New", state)).toEqual({ available: false, bookmarks: previous });
+        expect(deleteBookmarkResult(silent, "Existing")).toEqual({ available: false, bookmarks: previous });
+        expect(silent.setItem).toHaveBeenCalledTimes(2);
+        expect(readBookmarks(store)).toEqual(previous);
+    });
+    it("does not attempt rollback on revoked readback or concurrent replacement", () => {
+        const original = JSON.stringify([{ name: "Existing", savedAt: "2026-10-31T00:00:00Z", state }]);
+        const concurrent = JSON.stringify([{ name: "Other", savedAt: "2026-10-31T00:00:00Z", state }]);
+        let persisted = original;
+        const raced = { getItem: () => persisted, setItem: vi.fn(() => { persisted = concurrent; }) };
+        expect(saveBookmarkResult(raced, "New", state).available).toBe(false);
+        expect(raced.setItem).toHaveBeenCalledTimes(1);
+        expect(persisted).toBe(concurrent);
+        const readbackRevoked = {
+            getItem: vi.fn().mockReturnValueOnce(original).mockImplementation(() => { throw new Error("revoked"); }),
+            setItem: vi.fn(),
+        };
+        expect(deleteBookmarkResult(readbackRevoked, "Existing").available).toBe(false);
+        expect(readbackRevoked.setItem).toHaveBeenCalledTimes(1);
     });
     it("saves, replaces and deletes named bookmarks", () => {
         const storage = memoryStorage();
