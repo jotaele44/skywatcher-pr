@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "source_commit": "b4c176061bf0ad3dfb4fe2ceaa3039aa58d4e85c",
+  "source_commit": "73e0257d8ab7a46053650f7a22c1da4014251dac",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -55,7 +55,8 @@
       "dependencies\\s*=",
       "_REVIEWER_GUARD",
       "require_trace_access",
-      "require_screenshot_access"
+      "require_screenshot_access",
+      "router\\.post\\(\"(?:/bindings/refresh)?\", dependencies=_WRITE\\)"
     ],
     "explicit_public_mutations": [
       "POST /api/sky-cameras/submissions"
@@ -407,12 +408,12 @@
       ]
     },
     {
-      "pattern": "^frontend/src/components/skywatcher/GisViewerControls\\.jsx:244:\u00b7$",
+      "pattern": "^frontend/src/components/skywatcher/GisViewerControls\\.jsx:258:\u00b7$",
       "classification": "CLIENT_STATE",
       "rationale": "A search hit button fits or flies the map to the hit (flyToHit); its text is the hit label.",
       "evidence": [
-        "frontend/src/components/skywatcher/GisViewerControls.jsx:121",
-        "frontend/src/components/skywatcher/GisViewerControls.jsx:244"
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:127",
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:258"
       ]
     },
     {
@@ -420,27 +421,28 @@
       "classification": "CLIENT_STATE",
       "rationale": "Home, Back and Forward move the map through its own extent history with mapRef.flyTo.",
       "evidence": [
-        "frontend/src/components/skywatcher/GisViewerControls.jsx:118",
-        "frontend/src/components/skywatcher/GisViewerControls.jsx:175",
-        "frontend/src/components/skywatcher/GisViewerControls.jsx:250"
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:181",
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:264"
       ]
     },
     {
-      "pattern": "^frontend/src/components/skywatcher/GisViewerControls\\.jsx:262:unlabeled\\-control$",
+      "pattern": "^frontend/src/components/skywatcher/GisViewerControls\\.jsx:276:unlabeled\\-control$",
       "classification": "CLIENT_STATE",
       "rationale": "Layer opacity range input inside a label naming the layer; setLayerOpacity updates map paint state.",
       "evidence": [
-        "frontend/src/components/skywatcher/GisViewerControls.jsx:190",
-        "frontend/src/components/skywatcher/GisViewerControls.jsx:262"
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:196",
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:276"
       ]
     },
     {
       "pattern": "^frontend/src/components/skywatcher/GisViewerControls\\.jsx:[0-9]+:delete$",
       "classification": "CLIENT_STATE",
-      "rationale": "Deletes a saved view bookmark from browser storage (deleteBookmark(localStorage, name)); aria-label names the bookmark.",
+      "rationale": "Deletes a saved view bookmark from the explicitly resolved browser storage only while available; deleteBookmarkResult verifies persisted readback and preserves the last known list on failure. The aria-label names the bookmark.",
       "evidence": [
-        "frontend/src/components/skywatcher/GisViewerControls.jsx:198",
-        "frontend/src/components/skywatcher/GisViewerControls.jsx:280"
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:208",
+        "frontend/src/components/skywatcher/GisViewerControls.jsx:295",
+        "frontend/src/lib/gis/mapState.js",
+        "frontend/src/components/skywatcher/GisViewerControls.storage.test.jsx"
       ]
     },
     {
@@ -635,6 +637,49 @@
         "frontend/src/components/pin-info/PinInfoPanel.jsx:289",
         "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx:624",
         "frontend/src/components/pin-info/usePinPanel.js:73"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/components/skywatcher/ImportedTracksPanel\\.jsx:172:Retry$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Calls loadList, a read-only same-origin GET /api/tracks/imported; updates the list error or ready presentation. The exact retry test verifies a failed request then a recovered list.",
+      "evidence": [
+        "frontend/src/components/skywatcher/ImportedTracksPanel.jsx:39",
+        "frontend/src/components/skywatcher/ImportedTracksPanel.jsx:172",
+        "frontend/src/api/federationClient.js:225",
+        "frontend/src/components/skywatcher/ImportedTracksPanel.test.jsx:76"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/components/skywatcher/ImportedTracksPanel\\.jsx:228:Download\\ original$",
+      "classification": "BROWSER_ACTION",
+      "rationale": "Browser anchor uses the encoded import ID in a same-origin GET /api/tracks/imported/{import_id}/source, returning exact admitted source bytes and attachment headers; no mutation.",
+      "evidence": [
+        "frontend/src/components/skywatcher/ImportedTracksPanel.jsx:228",
+        "frontend/src/api/federationClient.js:231",
+        "server/backend/track_import_router.py:168",
+        "tests/test_track_import_api.py:70"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/components/skywatcher/ImportedTracksPanel\\.jsx:235:Download\\ GeoJSON$",
+      "classification": "BROWSER_ACTION",
+      "rationale": "Browser anchor uses the encoded import ID in a same-origin GET /api/tracks/imported/{import_id}.geojson, returning the accepted full geometry; no mutation.",
+      "evidence": [
+        "frontend/src/components/skywatcher/ImportedTracksPanel.jsx:235",
+        "frontend/src/api/federationClient.js:230",
+        "server/backend/track_import_router.py:158",
+        "tests/test_track_import_api.py:100"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/components/skywatcher/ImportedTracksPanel\\.jsx:291:Open\\ on\\ map\\ \\(track\\ \\)$",
+      "classification": "INTERNAL_NAVIGATION",
+      "rationale": "Link uses trackMapHref to open the declared /routes page with the encoded imported track ID as a query parameter; component test verifies the map URL.",
+      "evidence": [
+        "frontend/src/components/skywatcher/ImportedTracksPanel.jsx:291",
+        "frontend/src/lib/importedTracks.js:61",
+        "frontend/src/components/skywatcher/ImportedTracksPanel.test.jsx:106"
       ]
     }
   ],

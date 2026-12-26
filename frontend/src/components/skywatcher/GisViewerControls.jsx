@@ -1,10 +1,12 @@
 // Mirrored from spiderweb-pr server/frontend/src/modules/GisViewerControls.tsx (jotaele44/spiderweb-pr#435),
 // transpiled to JSX. Behaviour is identical to the source; only the helper import paths differ
 // (../lib/gis here, ../spatial/gis there). Change the TypeScript original first, then re-mirror.
+// LOCAL REVIEW CANDIDATE: proposed storage-only mirror of Spiderweb #567 a0dcb41, not accepted.
+// Retains the existing Skywatcher save-to-URL hash behavior and local map adapter.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { maplibregl } from "@/map/maplibre";
 import { ExtentHistory } from "../../lib/gis/extentHistory";
-import { decodeMapState, deleteBookmark, encodeMapState, readBookmarks, saveBookmark, } from "../../lib/gis/mapState";
+import { decodeMapState, deleteBookmarkResult, encodeMapState, readBookmarkResult, resolveBookmarkStorage, saveBookmarkResult, } from "../../lib/gis/mapState";
 import { setSourceOpacity } from "../../lib/gis/opacity";
 import { buildPrintSidecar, plainTextAttribution, printMap } from "../../lib/gis/printMap";
 function currentView(map, layers) {
@@ -32,7 +34,11 @@ export function useGisViewer(options) {
     const syncNav = () => setNav({ canBack: historyRef.current.canBack, canForward: historyRef.current.canForward });
     const [catalog, setCatalog] = useState(null);
     const [catalogError, setCatalogError] = useState(null);
-    const [bookmarks, setBookmarks] = useState(() => readBookmarks(localStorage));
+    const bookmarkStorage = options.bookmarkStorage === undefined ? resolveBookmarkStorage() : options.bookmarkStorage;
+    const baseBookmarks = useMemo(() => readBookmarkResult(bookmarkStorage), [bookmarkStorage]);
+    const [bookmarkChange, setBookmarkChange] = useState(null);
+    // An explicit capability change must never expose the previous store's bookmarks or write permission.
+    const bookmarkResult = bookmarkChange?.base === baseBookmarks ? bookmarkChange.result : baseBookmarks;
     const [printError, setPrintError] = useState(null);
     useEffect(() => {
         const controller = new AbortController();
@@ -189,20 +195,28 @@ export function useGisViewer(options) {
         layerOpacity,
         setLayerOpacity: (layerId, value) => setOpacity((current) => ({ ...current, [layerId]: value })),
         saveViewToUrl,
-        bookmarks,
+        bookmarks: bookmarkResult.bookmarks,
+        bookmarksAvailable: bookmarkResult.available,
         saveBookmark: (name) => {
             const map = mapRef.current;
-            if (map)
-                setBookmarks(saveBookmark(localStorage, name, currentView(map, layerOpacity)));
+            if (!map || !bookmarkResult.available || !name.trim())
+                return false;
+            const result = saveBookmarkResult(bookmarkStorage, name, currentView(map, layerOpacity));
+            setBookmarkChange({ base: baseBookmarks, result });
+            return result.available;
         },
-        deleteBookmark: (name) => setBookmarks(deleteBookmark(localStorage, name)),
+        deleteBookmark: (name) => {
+            if (!bookmarkResult.available)
+                return;
+            setBookmarkChange({ base: baseBookmarks, result: deleteBookmarkResult(bookmarkStorage, name) });
+        },
         restoreBookmark,
         print,
         printError,
     };
 }
 export function GisViewerControls(state) {
-    const { client, catalog, catalogError, cursor, canBack, canForward, goHome, goBack, goForward, flyToHit, layerOpacity, setLayerOpacity, saveViewToUrl, bookmarks, saveBookmark: save, deleteBookmark: remove, restoreBookmark, print, printError } = state;
+    const { client, catalog, catalogError, cursor, canBack, canForward, goHome, goBack, goForward, flyToHit, layerOpacity, setLayerOpacity, saveViewToUrl, bookmarks, bookmarksAvailable, saveBookmark: save, deleteBookmark: remove, restoreBookmark, print, printError } = state;
     const [query, setQuery] = useState("");
     const [results, setResults] = useState({ query: "", hits: [], error: null });
     const trimmedQuery = query.trim();
@@ -267,17 +281,18 @@ export function GisViewerControls(state) {
       </div>
       {savedUrl && <p className="subtle">Saved: {savedUrl}</p>}
       <div className="row">
-        <input type="text" value={bookmarkName} onChange={(event) => setBookmarkName(event.target.value)} placeholder="Bookmark name" aria-label="Bookmark name"/>
-        <button className="navbtn" disabled={!bookmarkName.trim()} onClick={() => {
-            save(bookmarkName);
-            setBookmarkName("");
+        <input type="text" value={bookmarkName} onChange={(event) => setBookmarkName(event.target.value)} placeholder="Bookmark name" aria-label="Bookmark name" disabled={!bookmarksAvailable}/>
+        <button className="navbtn" disabled={!bookmarksAvailable || !bookmarkName.trim()} onClick={() => {
+            if (save(bookmarkName))
+                setBookmarkName("");
         }}>
           Save bookmark
         </button>
       </div>
+      {!bookmarksAvailable && <p className="subtle" role="status">Bookmark storage unavailable. Saving and deleting bookmarks are disabled. Share views by URL instead.</p>}
       {bookmarks.map((bookmark) => (<div key={bookmark.name} className="row">
           <button className="linklike" onClick={() => restoreBookmark(bookmark)}>{bookmark.name}</button>
-          <button className="linklike" onClick={() => remove(bookmark.name)} aria-label={`Delete bookmark ${bookmark.name}`}>delete</button>
+          <button className="linklike" onClick={() => remove(bookmark.name)} disabled={!bookmarksAvailable} aria-label={`Delete bookmark ${bookmark.name}`}>delete</button>
         </div>))}
       {catalogError && <p role="alert">GIS catalog unavailable: {catalogError}</p>}
     </div>);
