@@ -2,25 +2,18 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Outlet, useLocation } from "react-router-dom";
 import { maplibregl } from "@/map/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { Eye, Maximize2, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Eye, Maximize2, PanelLeft } from "lucide-react";
 import Sidebar from "./Sidebar";
 import TopStatusStrip from "./TopStatusStrip";
 import PuertoRicoMapShell from "./PuertoRicoMapShell";
+import { useGlassSidebar } from "@/hooks/useGlassSidebar";
 import { scrollRegion } from "@/lib/scrollRegion";
 import { SharedMapHost, SharedMapProvider, inertProps } from "@/map/SharedMap";
 import { mapViewForPath } from "@/map/views";
 import { ShellContext } from "@/components/overlay/ShellContext";
 
-const NAV_COLLAPSED_KEY = "skywatcher.shell.nav.collapsed";
+const SIDEBAR_ID = "app-sidebar";
 const COMPACT_QUERY = "(max-width: 767px)";
-
-function readFlag(key) {
-  try {
-    return globalThis.localStorage?.getItem(key) === "true";
-  } catch {
-    return false;
-  }
-}
 
 function useMediaQuery(query) {
   const [matches, setMatches] = useState(() => (typeof window !== "undefined" && window.matchMedia ? window.matchMedia(query).matches : false));
@@ -47,8 +40,7 @@ function isTyping(target) {
 //   data-first     every other route: a padded, scrolling page.
 // The map is created on the first map view and kept for the session.
 export default function Layout() {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [navCollapsed, setNavCollapsed] = useState(() => readFlag(NAV_COLLAPSED_KEY));
+  const sidebar = useGlassSidebar();
   const [immersiveOn, setImmersiveOn] = useState(false);
   const [navHiddenOn, setNavHidden] = useState(false);
   const { pathname } = useLocation();
@@ -59,14 +51,6 @@ export default function Layout() {
   const navHidden = spatial && navHiddenOn;
   const immersiveToggleRef = useRef(null);
   const restoreRef = useRef(null);
-
-  useEffect(() => {
-    try {
-      globalThis.localStorage?.setItem(NAV_COLLAPSED_KEY, String(navCollapsed));
-    } catch {
-      // Preference is not remembered; the control still works.
-    }
-  }, [navCollapsed]);
 
   const setImmersive = useCallback((next) => setImmersiveOn(Boolean(next)), []);
 
@@ -98,6 +82,11 @@ export default function Layout() {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [spatial, immersive]);
 
+  // The floating panel pushes the page over while it is open on a wide screen.
+  const paddingLeft = sidebar.open && !sidebar.mobile && !navHidden ? "calc(18rem + 0.75rem)" : 0;
+  // Behind the full-screen mobile overlay nothing may take focus. React 18 wants "" or undefined, not a boolean.
+  const covered = sidebar.mobile && sidebar.open ? "" : undefined;
+
   const shell = useMemo(
     () => ({ spatial, compact, immersive, setImmersive, setNavHidden }),
     [spatial, compact, immersive, setImmersive],
@@ -110,71 +99,36 @@ export default function Layout() {
           <SharedMapHost visible={spatial} />
           <PuertoRicoMapShell />
           <div className="shell-chrome flex h-screen flex-col" {...inertProps(immersive)}>
-            {!navHidden && <TopStatusStrip />}
-            <div className="shell-body flex flex-1 overflow-hidden">
-              {/* Desktop sidebar */}
-              <div className={navHidden ? "hidden" : "hidden md:flex md:flex-col"}>
-                <div className="min-h-0 flex-1">
-                  <Sidebar collapsed={spatial && navCollapsed} />
-                </div>
-                {spatial && (
-                  <div className="shell-nav-actions" data-shell-part="nav-actions" style={{ maxWidth: navCollapsed ? "3.5rem" : "15rem" }}>
-                    <button
-                      type="button"
-                      className="shell-action"
-                      aria-pressed={navCollapsed}
-                      aria-label={navCollapsed ? "Expand navigation" : "Collapse navigation"}
-                      title={navCollapsed ? "Expand navigation" : "Collapse navigation"}
-                      onClick={() => setNavCollapsed((value) => !value)}
-                    >
-                      {navCollapsed ? <PanelLeftOpen className="h-3.5 w-3.5" aria-hidden="true" /> : <PanelLeftClose className="h-3.5 w-3.5" aria-hidden="true" />}
-                      {!navCollapsed && <span>Collapse</span>}
-                    </button>
-                    {!compact && (
-                      <button
-                        ref={immersiveToggleRef}
-                        type="button"
-                        className="shell-action"
-                        aria-label="Map only"
-                        title="Map only (Alt+M)"
-                        onClick={() => setImmersiveOn(true)}
-                      >
-                        <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        {!navCollapsed && <span>Map only</span>}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
+            {!navHidden && <div inert={covered}><TopStatusStrip /></div>}
+            <div className="shell-body relative flex flex-1 overflow-hidden">
+              {!navHidden && <Sidebar sidebar={sidebar} id={SIDEBAR_ID} />}
 
-              {/* Mobile sidebar */}
-              {mobileOpen && (
-                <div className="fixed inset-0 md:hidden" style={{ zIndex: "var(--fd-layer-modal)", pointerEvents: "auto" }}>
-                  <div className="absolute inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
-                  <div className="absolute left-0 top-0 h-full">
-                    <Sidebar onNavigate={() => setMobileOpen(false)} />
-                  </div>
-                </div>
-              )}
-
-              <div className="shell-column flex flex-1 flex-col overflow-hidden">
-                <div data-shell-part="mobile-bar" className={navHidden ? "hidden" : "flex items-center gap-2 border-b border-border px-3 py-2 md:hidden"}>
+              <div
+                inert={covered}
+                className="shell-column flex flex-1 flex-col overflow-hidden transition-[padding] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+                style={{ paddingLeft, transitionDuration: sidebar.instant ? "0ms" : undefined }}
+              >
+                <div data-shell-part="mobile-bar" className={navHidden ? "hidden" : "flex items-center gap-2 border-b border-border px-3 py-2"}>
                   <button
                     type="button"
-                    onClick={() => setMobileOpen((v) => !v)}
-                    aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
-                    aria-expanded={mobileOpen}
+                    ref={sidebar.toggleRef}
+                    onClick={sidebar.toggle}
+                    aria-label={sidebar.open ? "Close navigation" : "Open navigation"}
+                    aria-expanded={sidebar.open}
+                    aria-controls={SIDEBAR_ID}
+                    aria-keyshortcuts="Control+Backslash Meta+Backslash"
                     className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-secondary text-foreground"
                   >
-                    {mobileOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
+                    <PanelLeft className="h-4 w-4" aria-hidden="true" />
                   </button>
                   <span className="text-sm font-semibold">Skywatcher-PR</span>
-                  {spatial && compact && (
+                  {spatial && (
                     <button
                       ref={immersiveToggleRef}
                       type="button"
                       onClick={() => setImmersiveOn(true)}
                       aria-label="Map only"
+                      title="Map only (Alt+M)"
                       className="ml-auto flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-secondary text-foreground"
                     >
                       <Maximize2 className="h-4 w-4" aria-hidden="true" />
