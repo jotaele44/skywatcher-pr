@@ -1,5 +1,5 @@
 import { getBasemap } from "./basemapRegistry.js";
-import { installRegisteredLayers, setRegisteredLayerVisibility } from "./layerRegistry.js";
+import { installRegisteredLayers, removeRegisteredLayers, setRegisteredLayerVisibility } from "./layerRegistry.js";
 import { selectionToGeoJSON } from "./selectionState.js";
 import { normalizeViewport, viewportFromMap } from "./viewportState.js";
 import { isCapabilityEnabled } from "./capabilityGate.js";
@@ -9,9 +9,13 @@ function setSelectionData(map, selection) {
   if (source?.setData) source.setData(selectionToGeoJSON(selection));
 }
 
+// Runs on the application's shared map when `map` is passed (ADR-0004): the
+// runtime then adds its layers, controls and handlers to that instance and
+// destroy() removes exactly those. Without `map` it creates and owns one.
 export function createMapRuntime({
   maplibregl,
-  container,
+  map: sharedMap = null,
+  container = null,
   capabilityIndex = {},
   basemapId,
   viewport,
@@ -23,11 +27,11 @@ export function createMapRuntime({
   onLoad = () => {},
 }) {
   if (!maplibregl?.Map) throw new Error("MapLibre GL JS runtime is unavailable.");
-  if (!container) throw new Error("Map container is required.");
+  if (!sharedMap && !container) throw new Error("Map container is required.");
 
   const basemap = getBasemap(basemapId);
   const initialViewport = normalizeViewport(viewport);
-  const map = new maplibregl.Map({
+  const map = sharedMap || new maplibregl.Map({
     container,
     style: basemap.style,
     center: initialViewport.center,
@@ -73,7 +77,9 @@ export function createMapRuntime({
     onLoad({ map, basemap, capabilityIndex });
   };
 
-  bind("load", install);
+  // A shared map has already loaded its style, so "load" will not fire again.
+  if (sharedMap && map.isStyleLoaded?.()) install();
+  else bind(sharedMap ? "style.load" : "load", install);
   bind("moveend", () => onViewportChange(viewportFromMap(map)));
   bind("click", (event) => {
     const coordinate = [event.lngLat.lng, event.lngLat.lat];
@@ -98,7 +104,8 @@ export function createMapRuntime({
       for (const control of controls) {
         try { map.removeControl(control); } catch { /* control may already be detached */ }
       }
-      map.remove();
+      if (sharedMap) removeRegisteredLayers(map);
+      else map.remove();
     },
   };
 }

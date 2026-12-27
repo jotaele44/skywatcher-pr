@@ -28,6 +28,10 @@ dependencies = [
     # protocol (src/skywatcher/satim/artifacts) and the federation contract-
     # compat tests.
     "jsonschema>=4.20",
+    # Uploaded KML/GPX track files (src/skywatcher/fpim/track_files.py) are
+    # parsed with DTDs forbidden, so entity expansion and external entities are
+    # refused by the parser in any encoding.
+    "defusedxml>=0.7.1",
     # Shared federation libraries, pinned via [tool.uv.sources] below to an
     # immutable TheHub commit. No thehub-pr sibling checkout is needed.
     "prii-maintenance",

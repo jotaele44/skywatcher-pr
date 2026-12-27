@@ -10,6 +10,8 @@ export default defineConfig({
     },
   },
   plugins: [react()],
+  // MapLibre creates its worker as a module worker (see src/map/maplibre.js).
+  worker: { format: 'es' },
   server: {
     proxy: {
       // The app calls a relative /api (see src/lib/app-params.js) because in

@@ -5,10 +5,14 @@ import {
   REVIEW_STATUS,
   INGEST_STATUS,
   EXPORT_STATUS,
+  PROGRAM,
+  READINESS_GATE,
   SYNC_STATUS,
   confidenceTier,
+  isProductionEligible,
   projectToShell,
 } from '@/lib/skywatcher';
+import manifest from '../../../federation.json';
 
 describe('confidenceTier', () => {
   it.each([
@@ -124,5 +128,37 @@ describe('status vocabularies', () => {
     // mean different things depending on which surface renders them.
     expect(EXPORT_STATUS.blocked.tone).toBe(SYNC_STATUS.blocked.tone);
     expect(INGEST_STATUS.rejected.tone).toBe(REVIEW_STATUS.rejected.tone);
+  });
+});
+
+describe('isProductionEligible', () => {
+  it('requires the backend eligibility flag', () => {
+    expect(isProductionEligible({ production_eligible: false, export_mode: 'production' })).toBe(false);
+    expect(isProductionEligible({ production_eligible: true, export_mode: 'production' })).toBe(true);
+    expect(isProductionEligible(null)).toBe(false);
+  });
+
+  it('blocks a production package that still carries synthetic rows', () => {
+    expect(
+      isProductionEligible({ production_eligible: true, export_mode: 'production', contains_synthetic_rows: true }),
+    ).toBe(false);
+    expect(
+      isProductionEligible({ production_eligible: true, export_mode: 'test', contains_synthetic_rows: true }),
+    ).toBe(true);
+  });
+});
+
+describe('READINESS_GATE', () => {
+  it('matches the readiness gate the repository declares in federation.json', () => {
+    const gate = manifest.federation_readiness_gate;
+    expect(READINESS_GATE).toEqual({
+      readyForHubDiscovery: gate.ready_for_hub_discovery,
+      readyForHubLiveExecution: gate.ready_for_hub_live_execution,
+    });
+  });
+
+  it('drives the program status words', () => {
+    expect(PROGRAM.hubDiscoveryStatus).toBe(READINESS_GATE.readyForHubDiscovery ? 'READY' : 'BLOCKED');
+    expect(PROGRAM.hubLiveExecutionStatus).toBe(READINESS_GATE.readyForHubLiveExecution ? 'READY' : 'BLOCKED');
   });
 });

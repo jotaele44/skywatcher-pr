@@ -27,6 +27,14 @@ A trajectory requires >=2 valid spatial observations.
 RAW source geometry outranks standardized signatures for provenance.
 Density-cluster output is discovery only. Canonical recurrent geometry requires parameter stability and pairwise/complete-link closure.
 
+## Imported track files
+Track files imported in Flight Archive → Track files (`src/skywatcher/fr24/track_imports.py`)
+link to corpus records only as `CANDIDATE_NOT_IDENTITY`: the same source bytes, the same
+file name as a recorded manifestation, or the same source callsign with overlapping UTC
+time. A callsign without overlapping time, or an untimed track, links to nothing. A track
+whose candidates name more than one logical flight (`corpus_uid`) is `conflicting`. No
+candidate is promoted to a BINDING, and the corpus tables are never written.
+
 ## Interpretation gates
 Shared airport != shared mission.
 Proximity != coordination.

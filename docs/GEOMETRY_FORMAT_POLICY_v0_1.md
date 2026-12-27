@@ -25,6 +25,17 @@ TWKB is admitted only when all of the following are explicit and verified:
 
 Any missing CRS or implicit precision is BLOCKED. Any validity/vertex-count change is FAIL. A passing TWKB derivative remains NONCANONICAL.
 
+## Imported track files
+
+Track files imported in Flight Archive → Track files keep their canonical points in
+`imported_track_points` (XY, with raw altitude and its unit beside them) together with
+the original file bytes, and reach the map as GeoJSON `LineString`s (XY only) through
+`GET /api/gis/layers/imported_tracks.geojson`. Each import records `crs = EPSG:4326` and
+how that CRS is known: `format_spec` for KML, KMZ and GPX, whose specifications fix WGS84,
+and `assumed_decimal_degrees` for CSV, which states no CRS. A CSV-derived track's CRS is
+therefore an assumption, not an independent binding, and falls under the BLOCKED rule
+above. No TWKB derivative is produced for imported tracks.
+
 ## Existing corpus note
 
 The geometry-format benchmark found substantial size reduction for the frozen dense track corpus at precision 6, but the stored GeoJSON lacked a declared CRS. That corpus therefore remains blocked from TWKB admission until CRS is independently bound; coordinate plausibility alone is not identity evidence.

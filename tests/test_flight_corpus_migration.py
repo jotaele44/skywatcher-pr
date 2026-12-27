@@ -26,7 +26,7 @@ def test_migration_0003_creates_corpus_tables(tmp_path):
         conn.close()
 
 
-def test_upgrade_from_0002_applies_only_0003(tmp_path):
+def test_upgrade_from_0002_applies_0003_and_later(tmp_path):
     dbp = tmp_path / "s.db"
 
     conn = db.connect(dbp)
@@ -39,7 +39,7 @@ def test_upgrade_from_0002_applies_only_0003(tmp_path):
         conn.close()
 
     upgraded = migrations.initialize_database(dbp)
-    assert upgraded.applied == [3]
+    assert upgraded.applied == list(range(3, migrations.LATEST_VERSION + 1))
     assert upgraded.schema_version == migrations.LATEST_VERSION
 
     conn = db.connect(dbp, readonly=True)

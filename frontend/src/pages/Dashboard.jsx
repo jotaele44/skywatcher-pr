@@ -1,14 +1,15 @@
 import React from "react";
 import {
   LayoutDashboard, Plane, IdCard, Camera, ClipboardCheck, FlaskConical,
-  ShieldCheck, Network, CheckCircle2, XCircle, AlertTriangle, Share2, Activity,
+  ShieldCheck, Network, CheckCircle2, XCircle, AlertTriangle, Share2, Activity, Map as MapIcon,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useSkywatcher, useResolvers } from "@/lib/SkywatcherData";
 import ObservationHeatMap from "@/components/skywatcher/ObservationHeatMap";
 import HourlyObservationsChart from "@/components/skywatcher/HourlyObservationsChart";
 import { useDrawers } from "@/components/skywatcher/drawers/DrawerHub";
 import { computeMetrics } from "@/lib/metrics";
-import { PROGRAM } from "@/lib/skywatcher";
+import { PROGRAM, READINESS_GATE } from "@/lib/skywatcher";
 import PageHeader from "@/components/skywatcher/PageHeader";
 import DiagnosticNoticeBanner from "@/components/skywatcher/DiagnosticNoticeBanner";
 import MetricCard from "@/components/skywatcher/MetricCard";
@@ -18,7 +19,6 @@ import ConfidenceBadge from "@/components/skywatcher/ConfidenceBadge";
 import SyntheticDataBadge from "@/components/skywatcher/SyntheticDataBadge";
 import BlockerList from "@/components/skywatcher/BlockerList";
 import ManualReviewPanel from "@/components/skywatcher/ManualReviewPanel";
-import PuertoRicoMapShell from "@/components/skywatcher/PuertoRicoMapShell";
 import LoadingState from "@/components/skywatcher/LoadingState";
 import ProgramTimeline from "@/components/ProgramTimeline";
 import { REVIEW_STATUS, SYNC_STATUS } from "@/lib/skywatcher";
@@ -31,6 +31,31 @@ const PROGRAM_TIMELINE = [
   { id:"sky-playback", phase:"QUEUED", title:"Sky playback and replay", detail:"Extend replay across frozen aviation, orbital, meteor, solar, lunar, and observational evidence.", category:"Playback" },
   { id:"sky-cert", phase:"BLOCKED", title:"Rendered/device certification", detail:"Desktop and iPhone rendered QA plus production/native persistence remain certification gates.", category:"Certification", href:"/readiness" },
 ];
+
+const GATE_TONE = {
+  ready: {
+    card: "border-[hsl(142_70%_45%/0.25)] bg-[hsl(142_70%_45%/0.06)]",
+    icon: "text-[hsl(142_70%_58%)]",
+    text: "text-[hsl(142_70%_60%)]",
+  },
+  blocked: {
+    card: "border-[hsl(4_90%_58%/0.25)] bg-[hsl(4_90%_58%/0.06)]",
+    icon: "text-[hsl(4_90%_66%)]",
+    text: "text-[hsl(4_90%_66%)]",
+  },
+};
+
+// One card per readiness gate, rendered from READINESS_GATE (pinned to federation.json).
+function GateCard({ label, ready }) {
+  const tone = GATE_TONE[ready ? "ready" : "blocked"];
+  const Icon = ready ? CheckCircle2 : XCircle;
+  return (
+    <div className={`rounded-xl border p-3 ${tone.card}`}>
+      <div className="flex items-center gap-2"><Icon className={`h-4 w-4 ${tone.icon}`} /><p className={`text-[11px] font-bold uppercase tracking-wide ${tone.text}`}>{label}</p></div>
+      <p className={`mt-1 font-mono text-sm font-bold ${tone.text}`}>{ready ? "READY" : "BLOCKED"}</p>
+    </div>
+  );
+}
 
 function IdentityRow({ label, value, tone }) {
   return (
@@ -76,8 +101,8 @@ export default function Dashboard() {
             <div>
               <IdentityRow label="Parent Hub" value={PROGRAM.parentHub} />
               <IdentityRow label="Active Vector" value="AIRCRAFT_INTEL" tone="text-primary" />
-              <IdentityRow label="Discovery" value="READY" tone="text-[hsl(142_70%_58%)]" />
-              <IdentityRow label="Live Execution" value="BLOCKED" tone="text-[hsl(4_90%_66%)]" />
+              <IdentityRow label="Discovery" value={PROGRAM.hubDiscoveryStatus} tone={GATE_TONE[READINESS_GATE.readyForHubDiscovery ? "ready" : "blocked"].text} />
+              <IdentityRow label="Live Execution" value={PROGRAM.hubLiveExecutionStatus} tone={GATE_TONE[READINESS_GATE.readyForHubLiveExecution ? "ready" : "blocked"].text} />
             </div>
           </div>
         </Panel>
@@ -92,14 +117,8 @@ export default function Dashboard() {
         </div>
 
         <div className="grid gap-3">
-          <div className="rounded-xl border border-[hsl(142_70%_45%/0.25)] bg-[hsl(142_70%_45%/0.06)] p-3">
-            <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[hsl(142_70%_58%)]" /><p className="text-[11px] font-bold uppercase tracking-wide text-[hsl(142_70%_60%)]">Hub Discovery</p></div>
-            <p className="mt-1 font-mono text-sm font-bold text-[hsl(142_70%_60%)]">READY</p>
-          </div>
-          <div className="rounded-xl border border-[hsl(4_90%_58%/0.25)] bg-[hsl(4_90%_58%/0.06)] p-3">
-            <div className="flex items-center gap-2"><XCircle className="h-4 w-4 text-[hsl(4_90%_66%)]" /><p className="text-[11px] font-bold uppercase tracking-wide text-[hsl(4_90%_66%)]">Hub Live Execution</p></div>
-            <p className="mt-1 font-mono text-sm font-bold text-[hsl(4_90%_66%)]">BLOCKED</p>
-          </div>
+          <GateCard label="Hub Discovery" ready={READINESS_GATE.readyForHubDiscovery} />
+          <GateCard label="Hub Live Execution" ready={READINESS_GATE.readyForHubLiveExecution} />
         </div>
       </div>
 
@@ -116,17 +135,32 @@ export default function Dashboard() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        {/* Map */}
-        <div className="lg:col-span-2">
-          <PuertoRicoMapShell
-            observations={d.observations}
-            airports={d.airports}
-            assets={d.assets}
-            routes={d.routes}
-            height={320}
-            title="Observation & Infrastructure Context"
-          />
-        </div>
+        {/* The map itself is the shared full-window map of the map views; the
+            dashboard is a data-first page and links into it. */}
+        <Panel title="Observation & Infrastructure Context" icon={MapIcon} className="lg:col-span-2">
+          <p className="text-sm text-muted-foreground">
+            Observations, airports, infrastructure and route segments are drawn on one shared map.
+            Open a map view to see them in place.
+          </p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {[
+              { to: "/observations", label: "Airspace Observations", count: d.observations.length, unit: "observations" },
+              { to: "/airports", label: "PR Airports", count: d.airports.length, unit: "airports" },
+              { to: "/routes", label: "Route-Line Mining", count: d.routes.length, unit: "route segments" },
+              { to: "/infrastructure", label: "Infrastructure Links", count: d.assets.length, unit: "assets" },
+            ].map((entry) => (
+              <Link
+                key={entry.to}
+                to={entry.to}
+                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary/30 px-3 py-2.5 text-sm transition hover:border-primary/40 hover:bg-secondary/60"
+              >
+                <span className="font-semibold text-foreground">{entry.label}</span>
+                <span className="font-mono text-xs text-muted-foreground">{entry.count} {entry.unit}</span>
+              </Link>
+            ))}
+          </div>
+          <p className="mt-3 text-[10px] text-muted-foreground">Counts are of the loaded diagnostic records, not of what is visible at any zoom.</p>
+        </Panel>
 
         {/* Blockers */}
         <Panel title="Top Blockers" icon={AlertTriangle}>

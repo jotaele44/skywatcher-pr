@@ -24,7 +24,7 @@ The `/console` route must remain diagnostically usable when the browser has no n
 
 ### WebGL unavailable
 
-The React runtime reports the MapLibre construction error and the page renders `PuertoRicoMapShell` instead. No retry loop or orphaned WebGL context is retained.
+The React runtime reports the MapLibre construction error. (At v0.3 the page then rendered the `PuertoRicoMapShell` SVG fallback; since [ADR-0004](../adr/0004-shared-map-views.md) it shows the error and its panels, with no fallback map.) No retry loop or orphaned WebGL context is retained.
 
 ### Capability endpoint unavailable
 

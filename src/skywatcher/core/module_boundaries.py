@@ -10,10 +10,12 @@ ALLOWED_IMPORTS encodes the layering rule enforced by
 tests/test_module_boundaries.py:
 
     core   : importable by anyone; imports only stdlib/third-party.
-    satim  : imports core + stdlib/third-party. MUST NOT import fpim or corrim.
-    fpim   : imports core + stdlib/third-party. MUST NOT import satim or corrim.
-    corrim : imports core + satim + fpim + stdlib/third-party. The ONLY bucket
-             permitted to import from both satim and fpim.
+    rlsm   : screen-state mining (UI, OCR, icons, markers, georeference).
+             Imports core only; every analytical bucket may import it.
+    satim  : imports core + rlsm + stdlib/third-party. MUST NOT import fpim or corrim.
+    fpim   : imports core + rlsm + stdlib/third-party. MUST NOT import satim or corrim.
+    corrim : imports core + rlsm + satim + fpim + stdlib/third-party. The ONLY
+             bucket permitted to import from both satim and fpim.
     legacy : quarantine. Not importable by core/satim/fpim/corrim — only by its
              own backward-compat shims/orchestrators.
 
@@ -55,6 +57,7 @@ MODULE_BOUNDARIES: dict[str, list[str]] = {
         "fr24/calibration/**/*.py",
         "fr24/satim_engine.py",
         "fr24/satim_engine_core.py",
+        "fr24/satim_engine_patch_probe.py",
     ],
     "fpim": [
         "src/skywatcher/fpim/**/*.py",
@@ -69,6 +72,12 @@ MODULE_BOUNDARIES: dict[str, list[str]] = {
         "fr24/flight_fusion.py",
         "fr24/wave_validator.py",
         "fr24/endpoint_matcher.py",
+        # Classified in place (imagery ecosystem phase 1): pixel-first flight-track
+        # extraction and the fail-closed vectorizer adapter are FPIM's "extract and
+        # vectorize flight tracks" responsibility even though they carry rlsm_ names.
+        "fr24/rlsm_flight_track.py",
+        "fr24/rlsm_flight_track_certified.py",
+        "fr24/track_vectorizer_strict.py",
     ],
     "corrim": [
         "src/skywatcher/corrim/**/*.py",
@@ -82,6 +91,74 @@ MODULE_BOUNDARIES: dict[str, list[str]] = {
     # docs/ADR_SKYWATCHER_MODULE_BOUNDARIES.md.
     "fr24_ingest": [
         "src/skywatcher/fr24/**/*.py",
+        # Classified in place (imagery ecosystem phase 1): FR24 corpus operations
+        # — batch planning/running, review queues, dashboards, dedup, exports and
+        # reconciliation. They orchestrate RLSM/FPIM outputs; they analyse no pixels.
+        "fr24/batch_plan.py",
+        "fr24/batch_run.py",
+        "fr24/batch_status.py",
+        "fr24/dashboard_data.py",
+        "fr24/dashboard_queue.py",
+        "fr24/event_export.py",
+        "fr24/field_select.py",
+        "fr24/fused_dedup.py",
+        "fr24/log_verify.py",
+        "fr24/manifest_audit.py",
+        "fr24/manual_review_queue.py",
+        "fr24/review_queue_builder.py",
+        "fr24/review_state.py",
+        "fr24/screenshot_inventory.py",
+        "fr24/selected_export.py",
+        "fr24/sidecar_reconcile.py",
+        "fr24/spiderweb_adapter.py",
+        "fr24/temporal_wave_dashboard_data.py",
+        "fr24/temporal_wave_pipeline.py",
+        "fr24/todays_batch.py",
+    ],
+    # RLSM (Restricted/Lossless Screenshot Mining): reads screen state from
+    # map-app screenshots — UI segmentation, zones, OCR, word boxes, labels,
+    # icons, aircraft markers, georeference and the screenshot-intelligence
+    # pipeline. It is the layer SATIM, FPIM and ingest consume; it imports only
+    # Core. Classified in place; see docs/MODULE_SPEC_RLSM.md.
+    "rlsm": [
+        "fr24/rlsm_aircraft_markers.py",
+        "fr24/rlsm_anchors.py",
+        "fr24/rlsm_cave_search.py",
+        "fr24/rlsm_coverage.py",
+        "fr24/rlsm_export.py",
+        "fr24/rlsm_extractors.py",
+        "fr24/rlsm_extractors_certified.py",
+        "fr24/rlsm_frame_artifacts.py",
+        "fr24/rlsm_gazetteer.py",
+        "fr24/rlsm_geo_anchors.py",
+        "fr24/rlsm_georeference.py",
+        "fr24/rlsm_icons.py",
+        "fr24/rlsm_icons_certified.py",
+        "fr24/rlsm_intelligence_audit.py",
+        "fr24/rlsm_intelligence_audit_v2.py",
+        "fr24/rlsm_intelligence_export.py",
+        "fr24/rlsm_intelligence_pipeline.py",
+        "fr24/rlsm_intelligence_pipeline_v2.py",
+        "fr24/rlsm_ocr.py",
+        "fr24/rlsm_ocr_certified.py",
+        "fr24/rlsm_ocr_parallel.py",
+        "fr24/rlsm_ocr_strict.py",
+        "fr24/rlsm_partial_extract.py",
+        "fr24/rlsm_pipeline.py",
+        "fr24/rlsm_preprocess.py",
+        "fr24/rlsm_provenance.py",
+        "fr24/rlsm_source_availability.py",
+        "fr24/rlsm_source_reconcile.py",
+        "fr24/rlsm_spatial_schema.py",
+        "fr24/rlsm_standalone_icons.py",
+        "fr24/rlsm_standalone_icons_certified.py",
+        "fr24/rlsm_wordboxes.py",
+        "fr24/rlsm_zones.py",
+        "fr24/ui_segmenter.py",
+        "fr24/ocr_*.py",
+        "fr24/region_ocr.py",
+        "fr24/region_parse.py",
+        "fr24/zone_label_harvest.py",
     ],
     "legacy": [
         "src/skywatcher/legacy/**/*.py",
@@ -107,16 +184,18 @@ MODULE_BOUNDARIES: dict[str, list[str]] = {
 
 ALLOWED_IMPORTS: dict[str, set[str]] = {
     "core": {"core"},
-    "satim": {"core", "satim"},
-    "fpim": {"core", "fpim"},
-    "corrim": {"core", "satim", "fpim", "corrim"},
+    # RLSM is the screen-reading layer under every analytical bucket.
+    "rlsm": {"core", "rlsm"},
+    "satim": {"core", "rlsm", "satim"},
+    "fpim": {"core", "rlsm", "fpim"},
+    "corrim": {"core", "rlsm", "satim", "fpim", "corrim"},
     # fr24_ingest may consume Core utilities plus the SATIM/FPIM fr24 helpers it
     # orchestrates (OCR + flight reconstruction). Like CORRIM it is an
     # integration tier, but for ingestion rather than correlation scoring.
-    "fr24_ingest": {"core", "satim", "fpim", "fr24_ingest"},
-    "legacy": {"core", "satim", "fpim", "corrim", "legacy"},
+    "fr24_ingest": {"core", "rlsm", "satim", "fpim", "fr24_ingest"},
+    "legacy": {"core", "rlsm", "satim", "fpim", "corrim", "legacy"},
     # query consumes analytical outputs from any domain but not legacy.
-    "query": {"core", "satim", "fpim", "corrim", "query"},
+    "query": {"core", "rlsm", "satim", "fpim", "corrim", "query"},
 }
 
 MODULE_IMPORT_EXCEPTIONS: dict[str, set[str]] = {

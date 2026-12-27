@@ -94,7 +94,7 @@ test("Guest opens on the chosen page, may search, and is refused writes", async 
   expect(session.start_route).toBe("/console");
   expect((await request.get("/app/health")).status()).toBe(200);
 
-  // The two read-only POSTs the declaration allows reach their handlers.
+  // Two of the read-only POSTs the declaration allows reach their handlers.
   const query = await request.post("/app/api/query", { data: {} });
   expect(query.status()).toBe(400);
   expect((await query.json()).detail).toBe("Missing 'prompt'");

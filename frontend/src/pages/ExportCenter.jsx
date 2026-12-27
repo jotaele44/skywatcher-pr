@@ -10,12 +10,13 @@ import SyntheticDataBadge from "@/components/skywatcher/SyntheticDataBadge";
 import ExportValidationPanel from "@/components/skywatcher/ExportValidationPanel";
 import CommandReferenceCard from "@/components/skywatcher/CommandReferenceCard";
 import LoadingState from "@/components/skywatcher/LoadingState";
-import { REPO_COMMANDS, EXPORT_STATUS } from "@/lib/skywatcher";
+import { REPO_COMMANDS, EXPORT_STATUS, isProductionEligible } from "@/lib/skywatcher";
 
 export default function ExportCenter() {
   const d = useSkywatcher();
   const { open } = useDrawers();
   if (d.loading) return <LoadingState />;
+  const eligibleCount = d.exports.filter(isProductionEligible).length;
 
   return (
     <div className="space-y-5">
@@ -25,8 +26,12 @@ export default function ExportCenter() {
       <div className="flex items-start gap-3 rounded-lg border border-[hsl(4_90%_58%/0.28)] bg-[hsl(4_90%_58%/0.06)] px-4 py-3">
         <AlertOctagon className="mt-0.5 h-5 w-5 shrink-0 text-[hsl(4_90%_66%)]" />
         <p className="text-sm text-foreground/85">
-          <strong className="text-[hsl(4_90%_72%)]">Hard rule:</strong> production export is blocked when a package contains synthetic rows.
-          All current packages are diagnostic — production eligibility remains <strong>blocked</strong> until non-synthetic observations exist.
+          <strong className="text-[hsl(4_90%_72%)]">Hard rule:</strong> production export is blocked when a package contains synthetic rows.{" "}
+          {d.exports.length === 0
+            ? "No export packages are loaded."
+            : eligibleCount === 0
+              ? <>All current packages are diagnostic — production eligibility remains <strong>blocked</strong> until non-synthetic observations exist.</>
+              : `${eligibleCount} of ${d.exports.length} packages are production eligible.`}
         </p>
       </div>
 

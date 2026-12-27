@@ -52,13 +52,9 @@ vi.mock("@/lib/SkywatcherData", () => ({
   useSkywatcher: () => fixture,
 }));
 
-vi.mock("@/components/skywatcher/PuertoRicoMapShell", () => ({
-  default: ({ observations }) => (
-    <div data-testid="spatial-map">{observations.length} positions</div>
-  ),
-}));
-
 import SpatialTruth from "@/pages/SpatialTruth";
+import { SharedMapProvider } from "@/map/SharedMap";
+import { SharedMapStore } from "@/map/sharedMapStore";
 
 describe("SpatialTruth", () => {
   afterEach(() => {
@@ -66,11 +62,15 @@ describe("SpatialTruth", () => {
   });
 
   it("renders the end-to-end spatial evidence path", () => {
-    render(<SpatialTruth />);
+    // The page no longer owns a map: it hands its positions to the shared one.
+    const store = new SharedMapStore();
+    render(<SharedMapProvider store={store}><SpatialTruth /></SharedMapProvider>);
 
-    expect(screen.getByRole("heading", { name: "Aircraft Spatial Truth" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Aircraft Spatial Truth" })).toBeTruthy();
     expect(screen.getAllByText("100.0%", { exact: true })).toHaveLength(2);
-    expect(screen.getByTestId("spatial-map").textContent).toContain("1 positions");
+    expect(store.getSnapshot().view).toBe("spatial-truth");
+    expect(store.getSnapshot().evidence.observations).toHaveLength(1);
+    expect(store.getSnapshot().evidence.diagnostic).toBe(false);
     expect(screen.getByText("TEST1")).toBeTruthy();
     expect(screen.getAllByText("multi_anchor_affine").length).toBeGreaterThan(0);
     expect(screen.getByText("eligible")).toBeTruthy();

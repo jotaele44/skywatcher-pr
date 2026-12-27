@@ -49,9 +49,17 @@ if str(ROOT / "src") not in sys.path:
 # Load after the src bootstrap: the screenshot router imports skywatcher.fr24.
 from server.backend.cameras_router import require_reviewer
 from server.backend.cameras_router import router as cameras_router
+from server.backend.gis_wiring import GisSources
+from server.backend.gis_wiring import configure as configure_gis
+from server.backend.gis_wiring import core_router as gis_core_router
+from server.backend.gis_wiring import domain_router as gis_domain_router
 from server.backend.grid_v2_api import router as grid_v2_router
+from server.backend.satim_paths_router import require_trace_access
+from server.backend.satim_paths_router import router as satim_paths_router
 from server.backend.screenshot_router import router as screenshot_router  # noqa: E402
 from server.backend.spacetrack_router import router as spacetrack_router
+from server.backend.track_import_router import bind_track_import_db, require_track_import_access
+from server.backend.track_import_router import router as track_import_router
 from skywatcher.fr24 import database as skywatcher_db
 from skywatcher.fr24.acquisition_receipts import (
     AcquisitionReceiptError,
@@ -110,6 +118,13 @@ app.include_router(spacetrack_router)
 app.include_router(screenshot_router)
 app.include_router(cameras_router)
 app.include_router(grid_v2_router)
+# GIS viewer API: catalog/identify/search/query/export plus tracks-in-area, what-if
+# zone, history and per-layer GeoJSON (docs/GIS_VIEWER_API.md). Its loaders are
+# injected at the end of this module, once the endpoint functions exist.
+app.include_router(gis_core_router, prefix="/api")
+app.include_router(gis_domain_router, prefix="/api")
+app.include_router(satim_paths_router)
+app.include_router(track_import_router)
 
 def _flight_corpus_v4_contract() -> dict[str, Any]:
     path = ROOT / "config" / "flight_corpus_v4.json"
@@ -367,6 +382,12 @@ def require_write_access(request: Request) -> None:
 _WRITE_GUARD = [Depends(require_write_access)]
 # Sky Cameras reviewer routes use this same guard (the router fails closed without it).
 app.dependency_overrides[require_reviewer] = require_write_access
+# The dirt-path tracer is CPU-bound, so it is held to the same guard.
+app.dependency_overrides[require_trace_access] = require_write_access
+# Imported track files: uploads and candidate refreshes are writes; all routes read
+# ADSB_DB when called, so a test that swaps ADSB_DB is honoured.
+app.dependency_overrides[require_track_import_access] = require_write_access
+bind_track_import_db(lambda: ADSB_DB)
 
 if not _WRITE_TOKEN:
     log.warning(
@@ -1604,3 +1625,22 @@ def geo_municipios_observation_density() -> dict[str, Any]:
         "snapshot_state": "MUTABLE_RUNTIME_SOURCE" if RLSM_DB.is_file() else "COMMITTED_SYNTHETIC_ONLY",
     }
     return municipios
+
+
+# The GIS viewer reads through these, so it serves exactly what /api/geo/* serves.
+configure_gis(
+    GisSources(
+        adsb_rows=_adsb_rows,
+        rlsm_positions=load_rlsm_spatial_observations,
+        observations_geojson=geo_observations,
+        airports_geojson=geo_airports,
+        zones_geojson=geo_infrastructure,
+        corridors_geojson=geo_corridors,
+        density_geojson=geo_municipios_observation_density,
+        municipios_geojson=geo_municipios,
+        adsb_db=ADSB_DB,
+        rlsm_db=RLSM_DB,
+        municipios_path=MUNICIPIOS_PATH,
+        zones_available=PuertoRicoInfrastructure is not None,
+    )
+)

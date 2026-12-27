@@ -1,0 +1,71 @@
+name: GUI runtime receipt
+
+# Rendered from thehub-pr/federation-templates/gui/gui-runtime-receipt.yml.
+# Edit the template there and re-render (tools/render_federation_templates.py);
+# do not hand-edit this file — template-drift.yml fails the build if you do.
+#
+# The rule is in thehub-pr federation-audit/README.md, "Runtime receipts". The
+# committed .federation/runtime-receipt.json is what the federation auditor reads
+# before it clears a runtime dimension. This job re-runs the same spec against the
+# seeded backend and fails unless the fresh run observed what the committed
+# receipt claims. A failing check that the committed receipt also records as
+# failing is not a regression, so the spec step may fail while the job passes;
+# the comparison is the gate.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gui-runtime-receipt-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runtime-receipt:
+    name: GUI Runtime Receipt
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: "frontend"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: "frontend/package-lock.json"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install backend runtime
+        working-directory: ${{ github.workspace }}
+        run: python -m pip install -r server/backend/requirements.txt
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run the runtime receipt spec
+        continue-on-error: true
+        env:
+          RUNTIME_RECEIPT_OUT: ${{ github.workspace }}/artifacts/runtime-receipt.json
+        run: npx playwright test -c runtime-receipt.playwright.config.mjs
+      - name: Compare with the committed receipt
+        working-directory: ${{ github.workspace }}
+        run: >-
+          python scripts/check_runtime_receipt.py
+          --committed .federation/runtime-receipt.json
+          --fresh artifacts/runtime-receipt.json
+      - name: Upload the fresh receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gui-runtime-receipt
+          path: |
+            artifacts/runtime-receipt.json
+            frontend/test-results
+          if-no-files-found: ignore
+          retention-days: 30

@@ -1,15 +1,15 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { Route as RouteIcon, Layers } from "lucide-react";
+import { Route as RouteIcon, Layers, Table2, FileSearch, LocateFixed } from "lucide-react";
 import { useSkywatcher } from "@/lib/SkywatcherData";
 import { useDrawers } from "@/components/skywatcher/drawers/DrawerHub";
-import PageHeader from "@/components/skywatcher/PageHeader";
+import MapViewFrame from "@/components/overlay/MapViewFrame";
+import { useEvidenceView } from "@/map/SharedMap";
 import DiagnosticNoticeBanner from "@/components/skywatcher/DiagnosticNoticeBanner";
 import Panel from "@/components/skywatcher/Panel";
 import EvidenceTable from "@/components/skywatcher/EvidenceTable";
 import StatusChip from "@/components/skywatcher/StatusChip";
 import ConfidenceBadge from "@/components/skywatcher/ConfidenceBadge";
 import SyntheticDataBadge from "@/components/skywatcher/SyntheticDataBadge";
-import PuertoRicoMapShell from "@/components/skywatcher/PuertoRicoMapShell";
 import EmptyState from "@/components/skywatcher/EmptyState";
 import LoadingState from "@/components/skywatcher/LoadingState";
 import { Toolbar, SearchInput, FilterSelect } from "@/components/skywatcher/Toolbar";
@@ -23,6 +23,8 @@ const REVIEW_OPTS = [
   { value: "needs_review", label: "Needs Review" }, { value: "verified", label: "Verified" },
   { value: "rejected", label: "Rejected" },
 ];
+
+const NO_ROWS = [];
 
 export default function Routes() {
   const d = useSkywatcher();
@@ -94,13 +96,93 @@ export default function Routes() {
     return Object.values(map).map((c) => ({ ...c, avgConf: c.segments.reduce((s, r) => s + (r.confidence_score || 0), 0) / c.segments.length }));
   }, [filtered]);
 
-  if (d.loading) return <LoadingState />;
+  const { store } = useEvidenceView("routes", { routes: filtered, airports: d.airports, observations: NO_ROWS, assets: d.assets });
 
-  return (
+  // Route segments are drawn on the map; this table lists the same rows.
+  const records = () => (
     <div className="space-y-5">
-      <PageHeader title="Route-Line Mining" subtitle="Route-line-segment mining outputs & cluster analysis" icon={RouteIcon} />
       <DiagnosticNoticeBanner />
+      <Panel title="Route Clusters" icon={Layers}>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {clusters.map((c) => (
+            <div key={c.id} className="rounded-lg border border-border bg-[hsl(220_30%_6%)] p-3">
+              <p className="font-mono text-xs font-bold text-primary">{c.id}</p>
+              <p className="mt-1 text-2xl font-bold text-foreground">{c.segments.length}</p>
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">segments</p>
+              <div className="mt-2 flex items-center justify-between text-[10px] text-muted-foreground">
+                <span className="font-mono">{c.totalNm.toFixed(1)} nm</span>
+                <ConfidenceBadge score={c.avgConf} showBar={false} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </Panel>
 
+      <Panel bodyClassName="space-y-4">
+        <Toolbar>
+          <SearchInput value={q} onChange={setQ} placeholder="Search route name, cluster, method…" />
+          <FilterSelect value={review} onChange={setReview} options={REVIEW_OPTS} label="Review status" />
+        </Toolbar>
+
+        {filtered.length === 0 ? (
+          <EmptyState icon={RouteIcon} title="No route segments" />
+        ) : (
+          <div {...scrollRegion("Route segments")} className="overflow-x-auto rounded-lg border border-border scrollbar-thin">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border bg-secondary/40 text-left text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <th className="px-3 py-2 font-semibold">Route</th>
+                  <th className="px-3 py-2 font-semibold">Cluster</th>
+                  <th className="px-3 py-2 font-semibold">Start → End</th>
+                  <th className="px-3 py-2 font-semibold">Length</th>
+                  <th className="px-3 py-2 font-semibold">Method</th>
+                  <th className="px-3 py-2 font-semibold">Conf</th>
+                  <th className="px-3 py-2 font-semibold">Status</th>
+                  <th className="px-3 py-2 font-semibold"><span className="sr-only">Map</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((r) => {
+                  const rs = REVIEW_STATUS[r.review_status] || REVIEW_STATUS.new;
+                  return (
+                    <tr key={r.id} onClick={() => open.route(r.route_segment_id)} className="cursor-pointer border-b border-border/50 transition hover:bg-secondary/40">
+                      <td className="px-3 py-2.5"><div className="font-semibold text-foreground">{r.inferred_route_name}</div><div className="mt-0.5"><SyntheticDataBadge synthetic={r.synthetic_flag} /></div></td>
+                      <td className="px-3 py-2.5 font-mono text-xs text-primary">{r.route_cluster_id}</td>
+                      <td className="px-3 py-2.5 font-mono text-[10px] text-muted-foreground">{r.start_lat?.toFixed(2)},{r.start_lon?.toFixed(2)} → {r.end_lat?.toFixed(2)},{r.end_lon?.toFixed(2)}</td>
+                      <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{r.segment_length_nm} nm</td>
+                      <td className="px-3 py-2.5 text-xs text-muted-foreground">{r.extraction_method}</td>
+                      <td className="px-3 py-2.5"><ConfidenceBadge score={r.confidence_score} showBar={false} /></td>
+                      <td className="px-3 py-2.5"><StatusChip tone={rs.tone} label={rs.label} /></td>
+                      <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+                        {r.start_lat != null && r.start_lon != null && r.end_lat != null && r.end_lon != null && (
+                          <button
+                            type="button"
+                            aria-label={`Show ${r.inferred_route_name || "route segment"} on the map`}
+                            title="Show on map"
+                            onClick={() => store.fitBounds([
+                              [Math.min(r.start_lon, r.end_lon), Math.min(r.start_lat, r.end_lat)],
+                              [Math.max(r.start_lon, r.end_lon), Math.max(r.start_lat, r.end_lat)],
+                            ])}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded border border-border bg-secondary/60 text-muted-foreground hover:text-primary"
+                          >
+                            <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+    </div>
+  );
+
+  // Flight Corpus V4 evidence is tabular and has no geometry on this map.
+  const corpusEvidence = () => (
+    <div className="space-y-5">
       {corpus && (
         <Panel title="Flight Corpus V4 — Evidence State">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -218,67 +300,27 @@ export default function Routes() {
           </EvidenceTable>
         </Panel>
       )}
-
-            <PuertoRicoMapShell routes={filtered} airports={d.airports} observations={[]} assets={d.assets} height={280} title="Route-Line Segment Context" />
-
-      <Panel title="Route Clusters" icon={Layers}>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {clusters.map((c) => (
-            <div key={c.id} className="rounded-lg border border-border bg-[hsl(220_30%_6%)] p-3">
-              <p className="font-mono text-xs font-bold text-primary">{c.id}</p>
-              <p className="mt-1 text-2xl font-bold text-foreground">{c.segments.length}</p>
-              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">segments</p>
-              <div className="mt-2 flex items-center justify-between text-[10px] text-muted-foreground">
-                <span className="font-mono">{c.totalNm.toFixed(1)} nm</span>
-                <ConfidenceBadge score={c.avgConf} showBar={false} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </Panel>
-
-      <Panel bodyClassName="space-y-4">
-        <Toolbar>
-          <SearchInput value={q} onChange={setQ} placeholder="Search route name, cluster, method…" />
-          <FilterSelect value={review} onChange={setReview} options={REVIEW_OPTS} label="Review status" />
-        </Toolbar>
-
-        {filtered.length === 0 ? (
-          <EmptyState icon={RouteIcon} title="No route segments" />
-        ) : (
-          <div {...scrollRegion("Route segments")} className="overflow-x-auto rounded-lg border border-border scrollbar-thin">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border bg-secondary/40 text-left text-[10px] uppercase tracking-wide text-muted-foreground">
-                  <th className="px-3 py-2 font-semibold">Route</th>
-                  <th className="px-3 py-2 font-semibold">Cluster</th>
-                  <th className="px-3 py-2 font-semibold">Start → End</th>
-                  <th className="px-3 py-2 font-semibold">Length</th>
-                  <th className="px-3 py-2 font-semibold">Method</th>
-                  <th className="px-3 py-2 font-semibold">Conf</th>
-                  <th className="px-3 py-2 font-semibold">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((r) => {
-                  const rs = REVIEW_STATUS[r.review_status] || REVIEW_STATUS.new;
-                  return (
-                    <tr key={r.id} onClick={() => open.route(r.route_segment_id)} className="cursor-pointer border-b border-border/50 transition hover:bg-secondary/40">
-                      <td className="px-3 py-2.5"><div className="font-semibold text-foreground">{r.inferred_route_name}</div><div className="mt-0.5"><SyntheticDataBadge synthetic={r.synthetic_flag} /></div></td>
-                      <td className="px-3 py-2.5 font-mono text-xs text-primary">{r.route_cluster_id}</td>
-                      <td className="px-3 py-2.5 font-mono text-[10px] text-muted-foreground">{r.start_lat?.toFixed(2)},{r.start_lon?.toFixed(2)} → {r.end_lat?.toFixed(2)},{r.end_lon?.toFixed(2)}</td>
-                      <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{r.segment_length_nm} nm</td>
-                      <td className="px-3 py-2.5 text-xs text-muted-foreground">{r.extraction_method}</td>
-                      <td className="px-3 py-2.5"><ConfidenceBadge score={r.confidence_score} showBar={false} /></td>
-                      <td className="px-3 py-2.5"><StatusChip tone={rs.tone} label={rs.label} /></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Panel>
+      {!corpus && !recurrence && !airportRecurrence && !familyProvenance && (
+        <p className="text-xs text-muted-foreground">Flight Corpus V4 evidence is not available from the backend.</p>
+      )}
     </div>
+  );
+
+  if (d.loading) return <div className="pointer-events-auto"><LoadingState /></div>;
+
+  return (
+    <MapViewFrame
+      viewId="routes"
+      title="Route-Line Mining"
+      subtitle="Route-line-segment mining outputs & cluster analysis"
+      icon={RouteIcon}
+      notice={<DiagnosticNoticeBanner compact />}
+      noticeUnless="records"
+      toolSlots
+      panels={[
+        { id: "records", label: "Segments", icon: Table2, placement: "bottom", defaultOpen: true, render: records },
+        { id: "corpus", label: "Corpus V4 evidence", icon: FileSearch, placement: "bottom", render: corpusEvidence },
+      ]}
+    />
   );
 }

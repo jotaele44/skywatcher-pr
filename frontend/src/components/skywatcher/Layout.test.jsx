@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { axe } from 'vitest-axe';
@@ -6,6 +6,10 @@ import { axe } from 'vitest-axe';
 // The sidebar and the status strip read application data; this test is about
 // the frame around them.
 vi.mock('./Sidebar', () => ({ default: () => <nav aria-label="Primary">sidebar</nav> }));
+// The frame loads the map engine for its map views; jsdom has no WebGL and
+// this route is a data-first page that never creates a map.
+vi.mock('maplibre-gl', () => ({ default: {}, setWorkerUrl: () => {} }));
+vi.mock('maplibre-gl/dist/maplibre-gl.css', () => ({}));
 vi.mock('./TopStatusStrip', () => ({ default: () => <div>status</div> }));
 
 import Layout from '@/components/skywatcher/Layout';
@@ -22,8 +26,16 @@ function renderLayout() {
   );
 }
 
+// Newer jsdom answers matchMedia with "no match", which reads as a wide screen.
+// These tests start on a phone unless one says otherwise.
+const phone = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+
 describe('Layout', () => {
-  afterEach(() => window.localStorage.clear());
+  beforeEach(() => vi.stubGlobal('matchMedia', phone));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+  });
 
   // The toggle holds only an icon. Without a name it was announced as
   // "button", on every route, at every phone width.

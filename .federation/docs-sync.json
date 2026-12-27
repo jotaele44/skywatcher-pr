@@ -57,6 +57,18 @@
       ],
       "on": ["add", "delete", "rename"],
       "why": "'Repository files' lists the parity manifest, baseline, detector, tests and gate."
+    },
+    {
+      "doc": "docs/GIS_VIEWER_API.md",
+      "covers": [
+        "server/backend/gis_api.py",
+        "server/backend/gis_wiring.py",
+        "configs/gis_layer_catalog.json",
+        "schemas/gis_*_v1.schema.json",
+        "src/skywatcher/gis_*.py"
+      ],
+      "on": ["delete", "rename"],
+      "why": "'Layers', 'Endpoints' and 'Contracts' name these files and the three mirrored schemas."
     }
   ]
 }

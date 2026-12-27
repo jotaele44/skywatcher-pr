@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skywatcher-pr.local/schemas/satim_dirt_path_trace_v0_1.schema.json",
+  "title": "SATIM dirt-path trace v0.1",
+  "description": "Dirt-path (unpaved track) candidates traced among vegetation by skywatcher.satim.paths. Visible image-pixel geometry only; not road status, ownership, access rights or purpose.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version","method_version","method_constants","source","image","roi_px","terminal_state","path_pixel_fraction","total_length_px","paths","nodes","review_required","limitations"],
+  "$defs": {
+    "point": {"type":"array","minItems":2,"maxItems":2,"items":{"type":"number"}}
+  },
+  "properties": {
+    "schema_version": {"const": "satim.paths.dirt_path_trace.v0.1"},
+    "method_version": {"type": "string", "minLength": 1},
+    "method_constants": {"type": "object"},
+    "source": {"type":"object","additionalProperties":false,"required":["sha256","path"],"properties":{"sha256":{"type":"string","pattern":"^([0-9a-f]{64})?$"},"path":{"type":"string"}}},
+    "image": {"type":"object","additionalProperties":false,"required":["width_px","height_px","analysis_width_px","analysis_height_px","coordinate_system"],"properties":{"width_px":{"type":"integer","minimum":1},"height_px":{"type":"integer","minimum":1},"analysis_width_px":{"type":"integer","minimum":1},"analysis_height_px":{"type":"integer","minimum":1},"coordinate_system":{"const":"IMAGE_PIXEL_XY_ORIGIN_TOP_LEFT"}}},
+    "roi_px": {"type":["array","null"],"minItems":4,"maxItems":4,"items":{"type":"integer","minimum":0}},
+    "terminal_state": {"enum":["DIRT_PATH_CANDIDATES_TRACED","NO_DIRT_PATH_TRACED"]},
+    "path_pixel_fraction": {"type":"number","minimum":0,"maximum":1},
+    "total_length_px": {"type":"number","minimum":0},
+    "paths": {"type":"array","items":{"type":"object","additionalProperties":false,
+      "required":["path_id","candidate_class","polyline_px","length_px","mean_width_px","width_consistency","sinuosity","mean_surface_contrast","observed_fraction","inferred_spans_px","confidence","confidence_components"],
+      "properties":{
+        "path_id":{"type":"string","pattern":"^DP-[0-9]{3,}$"},
+        "candidate_class":{"const":"DIRT_PATH_CANDIDATE"},
+        "polyline_px":{"type":"array","minItems":2,"items":{"$ref":"#/$defs/point"}},
+        "length_px":{"type":"number","minimum":0},
+        "mean_width_px":{"type":"number","minimum":0},
+        "width_consistency":{"type":"number","minimum":0,"maximum":1},
+        "sinuosity":{"type":["number","null"],"minimum":1},
+        "mean_surface_contrast":{"type":"number"},
+        "observed_fraction":{"type":"number","minimum":0,"maximum":1},
+        "inferred_spans_px":{"type":"array","items":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/point"}}},
+        "confidence":{"type":"number","minimum":0,"maximum":1},
+        "confidence_components":{"type":"object","additionalProperties":{"type":"number","minimum":0,"maximum":1}}
+      }}},
+    "nodes": {"type":"array","items":{"type":"object","additionalProperties":false,"required":["node_id","kind","point_px","path_ids"],"properties":{"node_id":{"type":"string"},"kind":{"enum":["TERMINUS","JUNCTION"]},"point_px":{"$ref":"#/$defs/point"},"path_ids":{"type":"array","minItems":1,"items":{"type":"string"}}}}},
+    "review_required": {"const": true},
+    "limitations": {"type":"array","minItems":1,"items":{"type":"string"}}
+  }
+}

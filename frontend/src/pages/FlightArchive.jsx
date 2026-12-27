@@ -1,11 +1,13 @@
 import React from "react";
-import { Archive, CalendarRange, Clock3, FileUp, Radar, ShieldCheck } from "lucide-react";
+import { Archive, CalendarRange, Clock3, FileUp, Radar, Route, ShieldCheck } from "lucide-react";
 import MetricCard from "@/components/skywatcher/MetricCard";
 import PageHeader from "@/components/skywatcher/PageHeader";
 import Panel from "@/components/skywatcher/Panel";
 import StatusChip from "@/components/skywatcher/StatusChip";
+import ImportedTracksPanel from "@/components/skywatcher/ImportedTracksPanel";
 import { federation } from "@/api/federationClient";
 import { FLIGHT_INGEST_STATUS, parseFlightFiles } from "@/lib/skywatcher";
+import { bytesToBase64 } from "@/lib/importedTracks";
 import { scrollRegion } from "@/lib/scrollRegion";
 
 const ACCEPT = ".html,.htm,.csv,.kml,text/html,text/csv,application/vnd.google-earth.kml+xml";
@@ -15,17 +17,8 @@ const TABS = [
   ["timeline", "Timeline", Clock3],
   ["acquisition", "Acquisition", Radar],
   ["integrity", "Integrity", ShieldCheck],
+  ["tracks", "Track files", Route],
 ];
-
-function bytesToBase64(buffer) {
-  const bytes = new Uint8Array(buffer);
-  const chunkSize = 0x8000;
-  let binary = "";
-  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
-  }
-  return btoa(binary);
-}
 
 function fmtDate(value) {
   if (!value) return "—";
@@ -212,6 +205,11 @@ export default function FlightArchive() {
           />
           <p className="text-xs text-muted-foreground">
             Master Flight Log HTML is corpus metadata. CSV/KML remain geometry-bearing manifestations and are not synthesized into corpus identity here.
+            To store their tracks and draw them on the map, use the{" "}
+            <button type="button" onClick={() => setTab("tracks")} className="font-semibold text-primary underline-offset-2 hover:underline">
+              Track files
+            </button>{" "}
+            tab.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -319,6 +317,7 @@ export default function FlightArchive() {
         </div>
         <p className="mt-3 text-xs text-muted-foreground">Route geometry is intentionally not generated from Master Flight Log endpoint metadata. Renderable tracks still require geometry-bearing evidence.</p>
       </Panel>}
+      {tab === "tracks" && <ImportedTracksPanel />}
     </div>
   );
 }

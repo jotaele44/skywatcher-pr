@@ -217,6 +217,20 @@ const flightCorpusArchive = {
   }),
 };
 
+// Imported track files (CSV/KML/KMZ/GPX): parsed and stored server-side, see
+// server/backend/track_import_router.py. The two URLs are plain GETs, used for
+// downloads.
+const apiUrl = (path) => `${trimSlash(appParams.apiBaseUrl || '/api')}${path}`;
+const importedTracks = {
+  list: () => request('/tracks/imported'),
+  get: (importId) => request(`/tracks/imported/${encode(importId)}`),
+  // payload: { source_bytes_base64, source_filename }
+  importFile: (payload) => request('/tracks/imported', { method: 'POST', body: payload }),
+  refreshCandidates: () => request('/tracks/imported/bindings/refresh', { method: 'POST' }),
+  geojsonUrl: (importId) => apiUrl(`/tracks/imported/${encode(importId)}.geojson`),
+  sourceUrl: (importId) => apiUrl(`/tracks/imported/${encode(importId)}/source`),
+};
+
 const spaceTrack = {
   status: () => request('/space-track/status'),
   objects: () => request('/space-track/objects'),
@@ -236,6 +250,11 @@ const skyCameras = {
     method: 'POST',
     body: { decision, note: note || undefined },
   }),
+};
+
+const satim = {
+  // formData: the image in 'file' and an optional 'roi' ("x0,y0,x1,y1").
+  traceDirtPaths: (formData) => request('/satim/dirt-paths', { method: 'POST', body: formData }),
 };
 
 const system = {
@@ -258,7 +277,9 @@ export const federation = {
   flightCorpusV4,
   spaceTrack,
   skyCameras,
+  satim,
   flightCorpusArchive,
   flightAcquisition,
+  importedTracks,
   request,
 };

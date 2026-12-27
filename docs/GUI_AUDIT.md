@@ -69,7 +69,7 @@ once here; page sections below reference them rather than repeating their intern
 | Toast close (X) button | Button (icon) | — (X icon) | **No `onClick` handler at all** — see Findings | Live — **BROKEN** | `components/ui/toast.jsx` `ToastClose`; reproduced: click does nothing, toast stays on screen |
 | Error boundary "Reload" | Button | Reload | `window.location.reload()` | Static | `components/ErrorBoundary.jsx`, only renders after an uncaught render error |
 | 404 "Go Home" | Button | Go Home | `window.location.href = '/'` | Static | `lib/PageNotFound.jsx`; also fires a `federation.auth.me()` React Query call to conditionally show an "Admin Note" |
-| Detail drawer close (×3 ways) | Button / click-target / keyboard | X icon, backdrop click, Esc key | `onClose()` → pops the drawer stack in `DrawerHub` | Live | `SideDrawer.jsx`; verified via Escape key on the Observation drawer |
+| Detail drawer close (×3 ways) | Button / click-target / keyboard | X icon (named "Close <drawer title>"), backdrop click, Esc key | `onClose()` → pops the drawer stack in `DrawerHub` | Live | `SideDrawer.jsx`; verified via Escape key on the Observation drawer |
 
 **Detail Drawers** (`components/skywatcher/drawers/*`, opened via `useDrawers().open.*` from
 row/card clicks across pages; stacked, so opening a linked record pushes a new drawer over

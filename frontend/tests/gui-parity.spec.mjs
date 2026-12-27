@@ -80,15 +80,16 @@ test("interactive map exposes spatial and track workflows", async ({ page }) => 
     if (response.status() >= 500) runtimeFailures.push(`${response.status()} ${response.url()}`);
   });
 
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  // The map tools live on the evidence map views; the dashboard has no map.
+  await page.goto("/observations", { waitUntil: "domcontentloaded" });
 
-  const toolsToggle = page.getByRole("button", { name: "Tools" }).first();
+  const toolsToggle = page.getByRole("button", { name: "Tools", exact: true }).first();
   await expect(toolsToggle).toBeVisible();
   await toolsToggle.click();
   await page.getByRole("button", { name: "Buffer" }).first().click();
   await expect(page.getByRole("combobox", { name: "Spatial tool target" }).first()).toBeVisible();
 
-  const trackToggle = page.getByRole("button", { name: "Track" }).first();
+  const trackToggle = page.getByRole("button", { name: "Track", exact: true }).first();
   await trackToggle.click();
   await expect(page.getByRole("combobox", { name: "Track aircraft" }).first()).toBeVisible();
 
@@ -157,7 +158,8 @@ test("municipio density failure retries into scoped evidence", async ({ page }) 
     });
   });
 
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/observations", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Layers", exact: true }).first().click();
   await page.getByRole("button", { name: "Municipios", exact: true }).first().click();
   await expect(page.getByText("Municipio density unavailable; no zero-observation inference was made. HTTP 503").first()).toBeVisible();
   expect(consoleErrors).toEqual([
@@ -556,4 +558,323 @@ test("Sky Cameras lists public cameras, switches to links only, and queues contr
   await expect(queue.getByText("Playa Jobos", { exact: true })).toBeVisible();
   await queue.getByRole("button", { name: "Approve" }).click();
   await expect.poll(() => decision?.decision).toBe("approved");
+});
+
+test("dirt-path tracer traces an uploaded image through the real backend", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+  page.on("response", (response) => {
+    if (response.status() >= 500) runtimeFailures.push(`${response.status()} ${response.url()}`);
+  });
+
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("link", { name: "Dirt-Path Tracer", exact: true }).click();
+  await expect(page).toHaveURL(/\/satim\/dirt-paths\/?$/);
+  await expect(page.locator('a[href="/satim/dirt-paths"]')).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText(/No image yet/)).toBeVisible();
+
+  await page
+    .getByLabel("Image to trace")
+    .setInputFiles(path.join(here, "fixtures", "synthetic-forest-track.png"));
+  const trace = page.getByRole("button", { name: "Trace paths" });
+  await expect(trace).toBeVisible();
+
+  // Restrict to the lower half, then trace with the real (unmocked) backend.
+  await page.getByRole("button", { name: "Select region" }).click();
+  const overlay = page.getByRole("img", { name: "Traced dirt paths" });
+  await overlay.scrollIntoViewIfNeeded();
+  const box = await overlay.boundingBox();
+  await page.mouse.move(box.x + 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 2, box.y + box.height - 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.getByLabel("Region")).toContainText(/region \d+,\d+ → \d+,\d+/);
+
+  const response = page.waitForResponse((r) => r.url().endsWith("/api/satim/dirt-paths"));
+  await trace.click();
+  expect((await response).status()).toBe(200);
+
+  const results = page.getByRole("region", { name: "Trace results" });
+  await expect(results).toContainText("path candidates");
+  await expect(results).toContainText("Review required");
+  await expect(overlay.locator("polyline").first()).toBeVisible();
+  await results.getByRole("button", { name: "DP-001" }).click();
+  await expect(page.getByRole("region", { name: "Path detail" })).toContainText("unpaved linear clearing");
+
+  const download = page.waitForEvent("download");
+  await results.getByRole("button", { name: "JSON" }).click();
+  expect((await download).suggestedFilename()).toBe("synthetic-forest-track.dirt-paths.json");
+
+  await page.getByRole("button", { name: "Clear region" }).click();
+  await expect(page.getByText(/result below is for a different image or region/)).toBeVisible();
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
+test("Flight Archive track files import a KML through the real backend and draw it on the shared map", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+  page.on("response", (response) => {
+    if (response.status() >= 500) runtimeFailures.push(`${response.status()} ${response.url()}`);
+  });
+  // A gx:Track over San Juan. The bytes are fixed, so a rerun gets the stored
+  // import back (200, "Already stored") instead of adding another.
+  const kml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">',
+    "<Document><name>N9E2E/E2ETRK1</name><Placemark><name>e2e trail</name><gx:Track>",
+    "<when>2026-03-01T12:00:00Z</when><gx:coord>-66.10 18.40 300</gx:coord>",
+    "<when>2026-03-01T12:01:00Z</when><gx:coord>-66.05 18.44 450</gx:coord>",
+    "<when>2026-03-01T12:02:00Z</when><gx:coord>-66.00 18.46 600</gx:coord>",
+    "</gx:Track></Placemark></Document></kml>",
+  ].join("");
+
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("link", { name: "Flight Archive", exact: true }).click();
+  await expect(page).toHaveURL(/\/flight-archive\/?$/);
+  await page.getByRole("tab", { name: "Track files" }).click();
+
+  const upload = page.waitForResponse(
+    (r) => new URL(r.url()).pathname.endsWith("/api/tracks/imported") && r.request().method() === "POST",
+  );
+  await page.getByLabel("Import track files (CSV, KML, KMZ or GPX)").setInputFiles({
+    name: "e2e-gx-track.kml",
+    mimeType: "application/vnd.google-earth.kml+xml",
+    buffer: Buffer.from(kml),
+  });
+  const response = await upload;
+  expect([200, 201]).toContain(response.status());
+  const stored = await response.json();
+  expect(stored).toMatchObject({ status: "READY", track_count: 1, point_count: 3, manifestation: "KML_GX_TRACK" });
+
+  await expect(page.getByRole("list", { name: "Import receipts" })).toContainText(
+    `as import #${stored.import_id}: 1 track(s), 3 point(s)`,
+  );
+  await expect(page.getByLabel("Import provenance")).toContainText(stored.source_sha256);
+  const tracks = page.getByRole("table", { name: `Tracks in import #${stored.import_id}` });
+  await expect(tracks).toContainText("E2ETRK1");
+  await expect(tracks).toContainText("Timestamped track");
+
+  // The original file downloads byte for byte.
+  const sourceHref = await page.getByRole("link", { name: /Download original/ }).getAttribute("href");
+  const original = await page.request.get(new URL(sourceHref, page.url()).href);
+  expect(original.status()).toBe(200);
+  expect(await original.text()).toBe(kml);
+
+  // Open on map: the shared map holds exactly the stored geometry for that track.
+  const openOnMap = tracks.getByRole("link", { name: /Open on map/ });
+  const trackId = Number(new URL(await openOnMap.getAttribute("href"), page.url()).searchParams.get("imported_track"));
+  expect(trackId).toBeGreaterThan(0);
+  await openOnMap.click();
+  await expect(page).toHaveURL(new RegExp(`/routes\\?imported_track=${trackId}$`));
+  await expect
+    .poll(
+      () => page.evaluate(async (id) => {
+        const map = globalThis.__skywatcherMaps?.shared;
+        const source = map?.getSource("imported-tracks");
+        if (!source || map.getLayoutProperty("imported-tracks-line", "visibility") !== "visible") return null;
+        const data = await source.getData();
+        const feature = (data?.features ?? []).find((f) => Number(f.properties?.track_id) === id);
+        return feature ? feature.geometry.coordinates : null;
+      }, trackId),
+      { message: "the shared map never drew the imported track", timeout: 15_000 },
+    )
+    .toEqual([[-66.1, 18.4], [-66.05, 18.44], [-66.0, 18.46]]);
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
+// ADR-0004: the map is the backdrop. These are the properties the standard
+// names; a layout change that breaks one of them fails here.
+const MAP_VIEWS = ["/observations", "/routes", "/airports", "/spatial-truth", "/console", "/live"];
+
+async function mapBox(page) {
+  return page.evaluate(() => {
+    const canvas = document.querySelector(".shared-map-host canvas.maplibregl-canvas");
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    return [Math.round(rect.x), Math.round(rect.y), Math.round(rect.width), Math.round(rect.height)];
+  });
+}
+
+test("one map fills the window on every map view and overlays never resize it", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+
+  await page.goto("/observations", { waitUntil: "domcontentloaded" });
+  const canvas = page.locator(".shared-map-host canvas.maplibregl-canvas");
+  await expect(canvas).toBeVisible();
+  const viewport = page.viewportSize();
+  const windowBox = [0, 0, viewport.width, viewport.height];
+  await canvas.evaluate((node) => { node.dataset.sameMap = "yes"; });
+
+  // In-app navigation: the map must be the same element on every view.
+  for (const route of MAP_VIEWS) {
+    await page.locator(`a[href="${route}"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(`${route}/?$`));
+    await expect(canvas).toHaveAttribute("data-same-map", "yes");
+    expect(await mapBox(page), `map box on ${route}`).toEqual(windowBox);
+  }
+
+  // A data-first page hides the map without destroying it and scrolls normally.
+  await page.locator('a[href="/readiness"]').first().click();
+  await expect(page.locator(".shared-map-host")).toBeHidden();
+  await page.locator('a[href="/observations"]').first().click();
+  await expect(canvas).toHaveAttribute("data-same-map", "yes");
+
+  // Panels, the hidden sidebar and map-only mode leave the map box alone.
+  for (const label of ["Layers", "Tools", "Track", "GIS"]) {
+    await page.getByRole("button", { name: label, exact: true }).first().click();
+    expect(await mapBox(page), `map box with ${label} open`).toEqual(windowBox);
+  }
+  await page.getByRole("button", { name: "Close navigation" }).click();
+  expect(await mapBox(page)).toEqual(windowBox);
+  await page.getByRole("button", { name: "Open navigation" }).click();
+
+  await page.getByRole("button", { name: "Map only" }).first().click();
+  const restore = page.getByRole("button", { name: "Show controls" });
+  await expect(restore).toBeFocused();
+  await expect(page.locator(".shell-chrome")).toHaveAttribute("inert", "");
+  expect(await mapBox(page)).toEqual(windowBox);
+  await page.keyboard.press("Escape");
+  await expect(restore).toBeHidden();
+  await expect(page.getByRole("button", { name: "Map only" }).first()).toBeFocused();
+
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
+test("shared overlay panels close to their toggle, survive a reload, and show one at a time on a phone", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+  const toggle = (id) => page.locator(`#overlay-toggle-tool-${id}`);
+  const panel = (id) => page.locator(`#overlay-panel-tool-${id}`);
+
+  await page.goto("/observations", { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage)) if (key.startsWith("skywatcher.overlay.")) localStorage.removeItem(key);
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator(".shared-map-host canvas.maplibregl-canvas")).toBeVisible();
+
+  // A toggle names the panel it controls and says whether that panel is open.
+  await expect(toggle("layers")).toHaveAttribute("aria-controls", "overlay-panel-tool-layers");
+  await expect(toggle("layers")).toHaveAttribute("aria-pressed", "false");
+  await expect(panel("layers")).toBeHidden();
+  await expect(panel("layers")).toHaveAttribute("inert", "");
+
+  // Closing a panel from inside it hands focus back to its toggle.
+  await toggle("layers").click();
+  await expect(toggle("layers")).toHaveAttribute("aria-pressed", "true");
+  await expect(panel("layers")).toBeVisible();
+  await expect(panel("layers")).not.toHaveAttribute("inert", "");
+  await panel("layers").getByRole("button", { name: "Close Layers" }).click();
+  await expect(panel("layers")).toBeHidden();
+  await expect(panel("layers")).toHaveAttribute("inert", "");
+  await expect(toggle("layers")).toBeFocused();
+
+  // On a wide window several panels stay open together, and a reload keeps them.
+  await toggle("layers").click();
+  await toggle("tools").click();
+  await expect(panel("layers")).toBeVisible();
+  await expect(panel("tools")).toBeVisible();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(panel("layers")).toBeVisible();
+  await expect(panel("tools")).toBeVisible();
+  await expect(toggle("tools")).toHaveAttribute("aria-pressed", "true");
+  await expect(panel("track")).toBeHidden();
+
+  // On a phone, opening one panel closes the others.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(page.locator(".map-frame")).toHaveAttribute("data-compact", "true");
+  await toggle("track").click();
+  await expect(panel("track")).toBeVisible();
+  await expect(panel("layers")).toBeHidden();
+  await expect(panel("tools")).toBeHidden();
+  await expect(toggle("layers")).toHaveAttribute("aria-pressed", "false");
+
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
+test("a scroll box is named and focusable only while it scrolls, keeps focus when the window loses it, and lets go once focus leaves", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+
+  await page.setViewportSize({ width: 480, height: 800 });
+  await page.goto("/readiness", { waitUntil: "domcontentloaded" });
+  const strip = page.locator('[data-shell-part="strip"]');
+  await expect(strip).toBeVisible();
+  const overflows = () => strip.evaluate((node) => node.scrollWidth > node.clientWidth);
+
+  // Too narrow for its cells: a named group with its own tab stop.
+  expect(await overflows()).toBe(true);
+  await expect(strip).toHaveAttribute("role", "group");
+  await expect(strip).toHaveAttribute("aria-label", "System status");
+  await expect(strip).toHaveAttribute("tabindex", "0");
+
+  // Focused, then wide enough that nothing scrolls: focus is kept, the stop is focus-only.
+  await strip.focus();
+  await page.setViewportSize({ width: 4000, height: 800 });
+  await expect.poll(overflows).toBe(false);
+  await expect(strip).toBeFocused();
+  await expect(strip).toHaveAttribute("tabindex", "-1");
+
+  // The window loses focus (another tab or app): the strip gets blur but stays
+  // the active element, so it keeps focus and its name. Playwright pages always
+  // count as focused, so the blur is dispatched here as the browser would.
+  await strip.evaluate((node) => node.dispatchEvent(new FocusEvent("blur")));
+  await expect(strip).toBeFocused();
+  await expect(strip).toHaveAttribute("tabindex", "-1");
+  await expect(strip).toHaveAttribute("role", "group");
+  await expect(strip).toHaveAttribute("aria-label", "System status");
+
+  // Focus leaves: nothing scrolls there, so nothing is named or reachable.
+  await page.keyboard.press("Tab");
+  await expect(strip).not.toBeFocused();
+  await expect(strip).not.toHaveAttribute("tabindex", /.*/);
+  await expect(strip).not.toHaveAttribute("role", /.*/);
+  await expect(strip).not.toHaveAttribute("aria-label", /.*/);
+
+  // Narrow again: the stop and the name come back.
+  await page.setViewportSize({ width: 480, height: 800 });
+  await expect(strip).toHaveAttribute("tabindex", "0");
+  await expect(strip).toHaveAttribute("role", "group");
+
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
+test("the console view makes no outside request, on direct load and after a networked view", async ({ page }) => {
+  const local = /^(http:\/\/127\.0\.0\.1[:/]|data:|blob:)/;
+  let recording = false;
+  const outside = [];
+  page.on("request", (request) => {
+    if (recording && !local.test(request.url())) outside.push(request.url());
+  });
+  // Outside hosts are answered here, so the test does not depend on the network.
+  await page.route((url) => !local.test(url.href), (route) => route.fulfill({ status: 204, body: "" }));
+
+  const exercise = async () => {
+    await page.mouse.move(700, 400);
+    await page.mouse.wheel(0, -600);
+    await page.mouse.down();
+    await page.mouse.move(520, 320, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForTimeout(1200);
+  };
+
+  recording = true;
+  await page.goto("/console", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".shared-map-host canvas.maplibregl-canvas")).toBeVisible();
+  await expect(page.getByText("Map runtime available", { exact: false }).first()).toBeVisible();
+  await exercise();
+  expect(outside, "direct load").toEqual([]);
+
+  recording = false;
+  await page.locator('a[href="/live"]').first().click();
+  await expect(page).toHaveURL(/\/live\/?$/);
+  await page.waitForTimeout(1200);
+  await page.locator('a[href="/console"]').first().click();
+  await expect(page).toHaveURL(/\/console\/?$/);
+  await expect(page.getByText("Map runtime available", { exact: false }).first()).toBeVisible();
+  await page.waitForTimeout(600); // requests for the previous style that were already in flight
+  recording = true;
+  await exercise();
+  expect(outside, "after /live").toEqual([]);
 });

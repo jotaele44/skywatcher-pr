@@ -21,10 +21,13 @@ Repair is idempotent and does not delete user data.
 `desktop/config.py` declares a **Launch Pad**: a screen the shared desktop
 runtime shows after setup and before Skywatcher starts. On it you choose:
 
-- **Guest or Operator.** Guest is read-only: you can browse and query
-  everything, and the app refuses archiving snapshots, editing records and
-  sky-camera submissions or decisions. Operator allows all of those from this
-  computer. Operator can be protected with a passphrase.
+- **Guest or Operator.** Guest is read-only: you can browse, query, map and
+  export everything (record search, the console's AI answers and route
+  lookups, GIS area queries, exports, time-in-area and what-if scenarios, and
+  the dirt-path tracer, which stores nothing). The app refuses archiving
+  snapshots, editing records, screenshot intake runs and sky-camera submissions
+  or decisions. Operator allows all of those from this computer. Operator can
+  be protected with a passphrase.
 - **Open on**: any page from the sidebar.
 - **Launch options**: the sky-camera intake rate limit and upload size
   (Operator only), and an optional Anthropic API key for natural-language
@@ -40,7 +43,7 @@ Guest mode keeps a shared desktop tidy. It does not stop someone who can already
 run programs under your account.
 
 `requirements-desktop.txt` pins a `prii-desktop` that includes the Launch Pad
-(0.3.0). If you set the app up before that pin moved, run
+(0.4.0). If you set the app up before that pin moved, run
 `python desktop/setup.py --force` once to install the newer runtime.
 
 The Launch Pad is registered as `desktop-launch-pad` in
@@ -49,7 +52,7 @@ The Launch Pad is registered as `desktop-launch-pad` in
 browser and drives the real bridge and backend through
 `frontend/tests/support/launchpad_harness.py`; only the native window is
 replaced. It checks the readiness rows and start pages; that Guest may still
-use the two read-only POSTs (`/api/query`, `/api/entities/*/filter`) but is
+use read-only POSTs (it tries `/api/query` and `/api/entities/*/filter`) but is
 refused a write; that Operator's write gets through; and that an Operator
 option reaches the backend's environment. To run it, with
 `server/backend/requirements.txt` and `requirements-desktop.txt` installed:
@@ -62,6 +65,12 @@ It runs in CI in the GUI Reachability E2E job. One known runtime defect is
 asserted rather than hidden: in Guest, the pinned runtime dims Operator-only
 options below the WCAG contrast minimum (fixed in the hub, thehub-pr#435); the
 test fails if any other accessibility violation appears.
+
+Which non-GET routes a guest may call is declared in `LAUNCHPAD["guest_guard"]`
+and pinned by `tests/test_desktop_launchpad.py`, which counts every non-GET
+route in `server/backend` and fails until a new one is classified as a read
+(allowed) or a write (refused). Those tests need the pinned `prii-desktop`, so
+they skip in the ordinary test job and run in `desktop-build`.
 
 Map tiles still require a network connection; local data, tables, and charts
 continue to work when those tiles are unavailable.

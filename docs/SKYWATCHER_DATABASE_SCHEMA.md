@@ -1,7 +1,8 @@
 # Skywatcher FR24 Database Schema
 
-**Schema version:** 1 (migration `0001` — base FR24 canonical schema).
-**DDL:** `schemas/database_schema.sql`.
+**Schema version:** 4 (migrations `0001`–`0004`, below).
+**DDL:** `schemas/database_schema.sql` (0001), `schemas/adsb_state_vectors.sql` (0002),
+`schemas/flight_corpus.sql` (0003), `schemas/imported_tracks.sql` (0004).
 **Access/init:** `src/skywatcher/fr24/database.py`, `database_migrations.py`,
 `scripts/init_database.py`, CLI `run_all.py --init-db`.
 
@@ -15,7 +16,7 @@ all DDL `IF NOT EXISTS`) · validation-only mode (`--validate`) · explicit erro
 tested with temporary databases only. **No operational `skywatcher.db` is
 produced by this task.**
 
-## Tables (10)
+## Base tables (migration 0001, 10)
 | # | Table | Purpose | Key columns |
 |---|---|---|---|
 | 1 | `schema_version` | migration ledger (append-only) | `version` PK, `applied_at` |
@@ -28,6 +29,26 @@ produced by this task.**
 | 8 | `track_points` | ordered geo points | FK `flight_id`, `coordinate_method`+`coordinate_confidence` |
 | 9 | `anomalies` | derived anomaly flags | `severity` CHECK, `review_status` |
 | 10 | `processing_failures` | structured error accounting (append-only) | `stage`, `reason`, `occurred_at` |
+
+## Later migrations
+| Migration | Tables | Purpose |
+|---|---|---|
+| `0002` | `adsb_state_vectors` | Raw state vectors from an automated ADS-B provider (OpenSky by default; `adsb/providers/opensky.py`), apart from the screenshot tables. |
+| `0003` | `flight_corpus_snapshots`, `flight_corpus_snapshot_sources`, `flight_corpus_records`, `flight_source_manifestations` | Flight corpus ledger: Flight Archive snapshots and their source manifestations, distinct from the reconstructed `flights` (`src/skywatcher/fr24/flight_corpus.py`). |
+| `0004` | `imported_track_sources`, `imported_track_source_blobs`, `imported_tracks`, `imported_track_points`, `imported_track_corpus_candidates` | Imported CSV/KML/KMZ/GPX track files (`src/skywatcher/fr24/track_imports.py`, parsed by `src/skywatcher/fpim/track_files.py`). |
+
+Migration `0004` keeps imported tracks apart from the screenshot `flights` /
+`track_points` tables, whose `coordinate_method` covers screenshot geometry only.
+One `imported_track_sources` row per distinct upload (`source_sha256` UNIQUE),
+with its parser version, CRS and CRS basis (`format_spec` for KML/KMZ/GPX,
+`assumed_decimal_degrees` for CSV) and diagnostics; the original bytes sit in
+`imported_track_source_blobs` so listing never reads them. Each track keeps its
+raw identity fields, `time_basis` (`timestamped`/`partial`/`none`) and at least
+two points (CHECK); each point keeps its raw altitude, unit (`m`/`ft`/`unknown`)
+and raw and normalized UTC time. `imported_track_corpus_candidates` holds derived
+links to `flight_corpus_records` (basis `source_sha256`, `source_filename` or
+`callsign_time_overlap`; status `candidate` or `conflicting`, never bound); it is
+recomputed by `refresh_corpus_candidates` and never writes to the corpus tables.
 
 ## Preserved invariants
 SHA-256 provenance (`screenshots.sha256`) · UTC timestamps · source references ·

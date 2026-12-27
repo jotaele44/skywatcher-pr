@@ -74,6 +74,25 @@ See [docs/console/LIVE_AIRSPACE.md](docs/console/LIVE_AIRSPACE.md) for the
 function-by-function map and every data source, and
 [ADR-0003](docs/adr/0003-live-public-feed-map.md) for the decision.
 
+## One map, six views
+
+Live Airspace, the Interactive Console, Observations, Routes, PR Airports and
+Aircraft Spatial Truth are views of one map that fills the window and stays alive
+between them; the sidebar, filters, tables and tools are panels over it. The
+console view switches that map to its offline basemap and makes no outside
+request. Other pages keep the ordinary page layout. See
+[ADR-0004](docs/adr/0004-shared-map-views.md).
+
+## GIS viewer
+
+The map's **GIS** toggle adds search (airport codes, names, coordinates), identify
+(features at a point plus the municipio and the modelled zones and corridors that
+contain it), polygon query with a UTC time range, export, time-in-area for ADS-B
+tracks and a what-if zone. The what-if zone is always `HYPOTHESIS` and never saved;
+the committed observations are synthetic, and ADS-B and RLSM layers are empty
+without their databases. See [docs/GIS_VIEWER_API.md](docs/GIS_VIEWER_API.md) for the
+layers, the `/api/gis/*` endpoints and their contracts.
+
 ## FR24 ingest subsystem
 
 The migrated FlightRadar24 screenshot-processing pipeline lives in `fr24/`.
@@ -86,11 +105,16 @@ The migrated FlightRadar24 screenshot-processing pipeline lives in `fr24/`.
 | `fr24/manual_review_queue.py` | SQLite-backed queue for low-quality items |
 | `fr24/event_export.py` | Converts inventory/routes into observation tables |
 
-Drive the pipeline with:
+The legacy direct-provider CLI still runs the pipeline locally:
 
 ```bash
 python scripts/fr24_vision_ingest.py
 ```
+
+It is deprecated for production under TheHub ADR 0006 (see `federation.json`,
+`ai_imagery_boundary`): external imagery acquisition and production model execution
+move to TheHub. The CLI is retained until the migration gates pass; the aviation
+extraction schema and RLSM adapter stay in this repo.
 
 ### RLSM screenshot extraction
 

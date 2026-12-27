@@ -244,3 +244,58 @@ inside the transaction before commit; malformed records roll the entire snapshot
 back; foreign keys reject orphan records/manifestations; and the browser separates
 preview from the explicit persistence action. Persisted snapshots can be read back
 through the archive API and loaded into the same Archive/Coverage/Timeline views.
+
+---
+
+## Revision 2026-12-08 — RLSM bucket and in-place classification of `fr24/`
+
+Before this revision, 65 of the 73 top-level `fr24/*.py` modules (excluding
+the package marker) sat in no bucket. The boundary test ignored them, so
+nothing stopped a screen reader from importing SATIM or FPIM logic. The [imagery ecosystem
+registry](IMAGERY_ECOSYSTEM.md) closes that gap without moving any file.
+
+### 1. New `rlsm` bucket
+
+RLSM (Restricted/Lossless Screenshot Mining) is the screen-state layer: UI
+segmentation, zones, OCR, panel fields, labels, icons, aircraft markers and
+georeference (`docs/MODULE_SPEC_RLSM.md`). It sits below the analytical
+buckets.
+
+- `ALLOWED_IMPORTS["rlsm"] = {"core", "rlsm"}`.
+- `rlsm` is added to the allowed imports of `satim`, `fpim`, `corrim`,
+  `fr24_ingest`, `legacy` and `query`.
+- The import graph measured before the change already satisfied this: no
+  RLSM module imported SATIM, and the only FPIM imports came from the
+  flight-track modules, which are now FPIM.
+
+### 2. Other in-place classifications
+
+- **`fpim`:** `fr24/rlsm_flight_track.py`, `fr24/rlsm_flight_track_certified.py`
+  and `fr24/track_vectorizer_strict.py`. These extract and vectorize flight
+  tracks, which is FPIM's remit whatever their prefix.
+- **`fr24_ingest`:** the `fr24/` corpus operations, review queues, dashboards,
+  exporters and the temporal-wave pipeline. They orchestrate RLSM and FPIM
+  outputs and analyse no pixels.
+- **`satim`:** the unreferenced `fr24/satim_engine_patch_probe.py`, pending
+  deletion.
+
+`fr24/__init__.py` stays unclassified. It is the namespace package; giving it a
+bucket would assign every `from fr24 import …` to that bucket.
+
+### 3. New invariants
+
+`tests/test_module_boundaries.py` now also asserts that:
+
+- every classified file has exactly one bucket;
+- no RLSM module imports an analytical bucket.
+
+`tests/test_imagery_ecosystem_registry.py` asserts that:
+
+- every top-level `fr24/` module has a bucket;
+- every imagery file belongs to exactly one registry component;
+- the registry's groupings agree with this manifest.
+
+Physical moves into a new src/skywatcher/rlsm package and the other canonical packages
+are planned in phases 1–4 of the registry, with re-export shims as in the
+original reorganization.
+

@@ -51,7 +51,8 @@
       "scripts/validate_flight_corpus_v4_import.py",
       "src/skywatcher/flight_corpus_v4.py",
       "scripts/import_fr24_icon_reference_library.py",
-      "tools/check_docs_sync.py"
+      "tools/check_docs_sync.py",
+      "tools/check_merge_integrity.py"
     ]
   },
   "capabilities": [
@@ -401,6 +402,8 @@
           "src/skywatcher/fr24/screenshot_certification.py"
         ],
         "endpoints": [
+          "POST /",
+          "GET /",
           "GET /{job_id}",
           "GET /{job_id}/results",
           "POST /{job_id}/control",
@@ -989,7 +992,7 @@
       "classification": "operator",
       "status": "active",
       "requires_terminal": false,
-      "rationale": "Pre-launch screen of the desktop app, drawn by the shared prii-desktop runtime from the LAUNCHPAD declaration in desktop/config.py. The user chooses Guest (read-only; the runtime's Guest guard refuses every write except the declared read-only POSTs /api/query and /api/entities/*/filter) or Operator, the page the app opens on (the routes below), and Operator-only launch options that become environment variables before the backend starts. Reached on every desktop start, and from the runtime's in-app Launch Pad button.",
+      "rationale": "Pre-launch screen of the desktop app, drawn by the shared prii-desktop runtime from the LAUNCHPAD declaration in desktop/config.py. The user chooses Guest (read-only; the runtime's Guest guard refuses every write except the declared read-only POSTs: /api/query, /api/entities/*/filter, /api/gis/query, /api/gis/export, /api/gis/tracks/aoi, /api/gis/scenario, /api/console/live/routes and /api/satim/dirt-paths) or Operator, the page the app opens on (the routes below), and Operator-only launch options that become environment variables before the backend starts. Reached on every desktop start, and from the runtime's in-app Launch Pad button.",
       "backend": {
         "files": [
           "desktop/config.py"
@@ -1132,6 +1135,24 @@
       }
     },
     {
+      "id": "runtime-receipt-comparator",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "CI-only check, rendered from thehub-pr/federation-templates/gui/check_runtime_receipt.py. gui-runtime-receipt.yml runs it after the runtime receipt spec (frontend/tests/runtime-receipt.spec.mjs) and fails the build unless the fresh run matches the committed .federation/runtime-receipt.json check for check. It reads two receipt files and writes nothing; it has no operator-facing workflow.",
+      "analysis": {
+        "files": [
+          "scripts/check_runtime_receipt.py"
+        ],
+        "symbols": [
+          "scripts/check_runtime_receipt.py:ReceiptError",
+          "scripts/check_runtime_receipt.py:compare",
+          "scripts/check_runtime_receipt.py:load",
+          "scripts/check_runtime_receipt.py:main"
+        ]
+      }
+    },
+    {
       "id": "desktop-first-run-setup",
       "classification": "internal",
       "status": "active",
@@ -1149,9 +1170,11 @@
           "desktop/setup.py:build_parser",
           "desktop/setup.py:candidate_node_dirs",
           "desktop/setup.py:choose_language",
+          "desktop/setup.py:clear_node_modules",
           "desktop/setup.py:explain_failure",
           "desktop/setup.py:fingerprint",
           "desktop/setup.py:git_is_usable",
+          "desktop/setup.py:install_frontend_packages",
           "desktop/setup.py:install_private_node",
           "desktop/setup.py:interactive",
           "desktop/setup.py:is_current",
@@ -1200,6 +1223,415 @@
       "tests": {
         "contract": [
           "tests/test_terminology_crosswalk.py"
+        ]
+      }
+    },
+    {
+      "id": "satim-dirt-path-tracing",
+      "classification": "analysis",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "SATIM Dirt-Path Tracer: upload an aerial or satellite image, optionally drag a region to exclude map chrome, and trace dirt-path (unpaved track) candidates among vegetation. Results render as an overlay (observed track, inferred canopy bridges, junctions) with a confidence filter, per-path table and detail with linear-corridor signals, provenance (method version, source SHA-256, limitations), and JSON / overlay PNG export. The upload is analysed in memory and discarded; nothing is stored. Tracing is CPU-bound, so the endpoint sits behind the app write guard.",
+      "backend": {
+        "files": [
+          "server/backend/satim_paths_router.py"
+        ],
+        "endpoints": [
+          "POST /api/satim/dirt-paths"
+        ],
+        "symbols": [
+          "server/backend/satim_paths_router.py:parse_roi",
+          "server/backend/satim_paths_router.py:require_trace_access",
+          "server/backend/satim_paths_router.py:satim_dirt_paths",
+          "server/backend/satim_paths_router.py:trace_payload"
+        ]
+      },
+      "analysis": {
+        "files": [
+          "src/skywatcher/satim/paths/__init__.py",
+          "src/skywatcher/satim/paths/corridor.py",
+          "src/skywatcher/satim/paths/models.py",
+          "src/skywatcher/satim/paths/tracer.py"
+        ],
+        "symbols": [
+          "src/skywatcher/satim/paths/corridor.py:corridor_signals",
+          "src/skywatcher/satim/paths/models.py:DirtPathTraceResult",
+          "src/skywatcher/satim/paths/models.py:PathNode",
+          "src/skywatcher/satim/paths/models.py:TracedPath",
+          "src/skywatcher/satim/paths/tracer.py:render_overlay",
+          "src/skywatcher/satim/paths/tracer.py:soil_score",
+          "src/skywatcher/satim/paths/tracer.py:trace_dirt_paths",
+          "src/skywatcher/satim/paths/tracer.py:trace_dirt_paths_in_image"
+        ]
+      },
+      "frontend": {
+        "routes": [
+          "/satim/dirt-paths"
+        ],
+        "e2e_routes": [
+          "/satim/dirt-paths"
+        ],
+        "components": [
+          "frontend/src/pages/DirtPathTracer.jsx",
+          "frontend/src/lib/dirtPaths.js",
+          "frontend/src/api/federationClient.js"
+        ],
+        "discoverability": [
+          "frontend/src/components/skywatcher/Sidebar.jsx"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_satim_dirt_paths_api.py"
+        ],
+        "contract": [
+          "tests/test_satim_dirt_path_tracer.py",
+          "tests/test_gui_parity.py"
+        ],
+        "unit": [
+          "frontend/src/lib/dirtPaths.test.js",
+          "frontend/src/pages/DirtPathTracer.test.jsx"
+        ],
+        "e2e": [
+          "frontend/tests/gui-parity.spec.mjs"
+        ]
+      }
+    },
+    {
+      "id": "satim-vae-capability-catalog",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Internal-only requirements registry for the SATIM Visual Analysis Engine (configs/visual_reasoning/satim_vae_capability_catalog_v0_1.json, rendered to docs/SATIM_VAE_CAPABILITY_CATALOG.md). The module loads the catalog, checks its consistency and renders its Markdown copy; it reads no imagery, classifies nothing and has no consumer entry point. Each catalogued element that gains a detector gets its own capability entry and GUI surface, as satim-dirt-path-tracing did.",
+      "analysis": {
+        "files": [
+          "src/skywatcher/satim/capabilities.py"
+        ],
+        "symbols": [
+          "src/skywatcher/satim/capabilities.py:crosswalk_keys",
+          "src/skywatcher/satim/capabilities.py:elements_by_id",
+          "src/skywatcher/satim/capabilities.py:load_catalog",
+          "src/skywatcher/satim/capabilities.py:render_markdown",
+          "src/skywatcher/satim/capabilities.py:summary",
+          "src/skywatcher/satim/capabilities.py:validate_catalog",
+          "src/skywatcher/satim/capabilities.py:write_markdown"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_satim_vae_capability_catalog.py"
+        ]
+      }
+    },
+    {
+      "id": "imagery-ecosystem-registry",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Internal-only organisation registry for every imagery module, script, skill and surface (configs/imagery_ecosystem_registry_v0_1.json, rendered to docs/IMAGERY_ECOSYSTEM.md). The module loads the registry, checks it against the repository and the boundary manifest, and renders its Markdown; it reads no imagery, changes no data and has no consumer entry point. The workflows it documents keep their own capability entries and GUI surfaces.",
+      "analysis": {
+        "files": [
+          "src/skywatcher/core/imagery_ecosystem.py"
+        ],
+        "symbols": [
+          "src/skywatcher/core/imagery_ecosystem.py:boundary_buckets",
+          "src/skywatcher/core/imagery_ecosystem.py:discovered_files",
+          "src/skywatcher/core/imagery_ecosystem.py:file_owners",
+          "src/skywatcher/core/imagery_ecosystem.py:load_registry",
+          "src/skywatcher/core/imagery_ecosystem.py:render_markdown",
+          "src/skywatcher/core/imagery_ecosystem.py:validate_registry",
+          "src/skywatcher/core/imagery_ecosystem.py:write_markdown"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_imagery_ecosystem_registry.py"
+        ]
+      }
+    },
+    {
+      "id": "gis-viewer-and-airspace-analysis",
+      "classification": "analysis",
+      "status": "active",
+      "requires_terminal": false,
+      "backend": {
+        "files": [
+          "server/backend/gis_api.py",
+          "server/backend/gis_wiring.py",
+          "src/skywatcher/gis_query.py",
+          "src/skywatcher/gis_catalog.py",
+          "src/skywatcher/gis_airspace.py",
+          "configs/gis_layer_catalog.json"
+        ],
+        "endpoints": [
+          "GET /catalog",
+          "GET /identify",
+          "GET /search",
+          "POST /query",
+          "POST /export",
+          "GET /layers/{layer_id}.geojson",
+          "POST /tracks/aoi",
+          "POST /scenario",
+          "GET /features/{layer_id}/{feature_id}/history"
+        ],
+        "symbols": [
+          "server/backend/gis_api.py:GisExportRequest",
+          "server/backend/gis_api.py:GisQueryRequest",
+          "server/backend/gis_api.py:build_gis_router",
+          "server/backend/gis_api.py:default_summary",
+          "server/backend/gis_wiring.py:AreaRequest",
+          "server/backend/gis_wiring.py:GisSources",
+          "server/backend/gis_wiring.py:ScenarioRequest",
+          "server/backend/gis_wiring.py:TracksAoiRequest",
+          "server/backend/gis_wiring.py:configure",
+          "server/backend/gis_wiring.py:feature_loader",
+          "server/backend/gis_wiring.py:gis_catalog",
+          "server/backend/gis_wiring.py:gis_feature_history",
+          "server/backend/gis_wiring.py:gis_layer_geojson",
+          "server/backend/gis_wiring.py:gis_scenario",
+          "server/backend/gis_wiring.py:gis_tracks_aoi",
+          "server/backend/gis_wiring.py:location_context",
+          "src/skywatcher/gis_airspace.py:TrackPoint",
+          "src/skywatcher/gis_airspace.py:contains",
+          "src/skywatcher/gis_airspace.py:corridor_relations",
+          "src/skywatcher/gis_airspace.py:iso_utc",
+          "src/skywatcher/gis_airspace.py:nearest_airport_relations",
+          "src/skywatcher/gis_airspace.py:time_in_area",
+          "src/skywatcher/gis_airspace.py:what_if_zone",
+          "src/skywatcher/gis_catalog.py:GisCatalogError",
+          "src/skywatcher/gis_catalog.py:build_gis_catalog",
+          "src/skywatcher/gis_query.py:FeatureParts",
+          "src/skywatcher/gis_query.py:GisQueryError",
+          "src/skywatcher/gis_query.py:QueryArea",
+          "src/skywatcher/gis_query.py:circle_ring",
+          "src/skywatcher/gis_query.py:distance_to_parts_m",
+          "src/skywatcher/gis_query.py:feature_anchor",
+          "src/skywatcher/gis_query.py:feature_bbox",
+          "src/skywatcher/gis_query.py:feature_identifier",
+          "src/skywatcher/gis_query.py:feature_parts",
+          "src/skywatcher/gis_query.py:features_to_csv",
+          "src/skywatcher/gis_query.py:fold_text",
+          "src/skywatcher/gis_query.py:identify",
+          "src/skywatcher/gis_query.py:intersects",
+          "src/skywatcher/gis_query.py:normalize_time",
+          "src/skywatcher/gis_query.py:parse_coordinate_text",
+          "src/skywatcher/gis_query.py:parse_geometry",
+          "src/skywatcher/gis_query.py:parse_time_range",
+          "src/skywatcher/gis_query.py:point_in_polygon",
+          "src/skywatcher/gis_query.py:query_layer",
+          "src/skywatcher/gis_query.py:search_features",
+          "src/skywatcher/gis_query.py:segments_intersect",
+          "src/skywatcher/gis_query.py:summarize"
+        ]
+      },
+      "frontend": {
+        "routes": [
+          "/"
+        ],
+        "e2e_routes": [
+          "/"
+        ],
+        "components": [
+          "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx",
+          "frontend/src/components/skywatcher/GisViewerControls.jsx",
+          "frontend/src/components/skywatcher/GisAnalysisPanel.jsx",
+          "frontend/src/lib/gis/gisApi.js",
+          "frontend/src/lib/gis/airspaceApi.js"
+        ],
+        "discoverability": [
+          "frontend/src/components/skywatcher/Sidebar.jsx"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_gis_api.py",
+          "tests/test_gis_airspace.py",
+          "tests/test_gis_catalog.py",
+          "tests/test_gis_query.py"
+        ],
+        "unit": [
+          "frontend/src/lib/gis/gis.test.js",
+          "frontend/src/lib/gis/airspaceApi.test.js",
+          "frontend/src/components/skywatcher/GisAnalysisPanel.test.jsx"
+        ],
+        "e2e": [
+          "frontend/tests/gui-parity.spec.mjs",
+          "frontend/tests/gis-viewer.spec.mjs"
+        ]
+      },
+      "analysis": {
+        "files": [
+          "src/skywatcher/gis_airspace.py"
+        ],
+        "symbols": [
+          "src/skywatcher/gis_airspace.py:TrackPoint",
+          "src/skywatcher/gis_airspace.py:contains",
+          "src/skywatcher/gis_airspace.py:corridor_relations",
+          "src/skywatcher/gis_airspace.py:iso_utc",
+          "src/skywatcher/gis_airspace.py:nearest_airport_relations",
+          "src/skywatcher/gis_airspace.py:time_in_area",
+          "src/skywatcher/gis_airspace.py:what_if_zone"
+        ]
+      }
+    },
+    {
+      "id": "full-window-map-workspace",
+      "classification": "client_only",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "One MapLibre map fills the window and stays alive across the map views; navigation, filters, tables and tools are overlay panels that never resize it. Client-only layout and camera behaviour; the data each view draws belongs to that view's own capability. See docs/adr/0004-shared-map-views.md. Scroll boxes in the shell (the status strip, drawers, tables) are a keyboard stop and a named group only while they scroll, and keep focus when the window loses it (frontend/src/lib/scrollRegion.js). The status strip is tested on /readiness, a data page that shares this shell with the map hidden. Hovering an evidence pin (observation, airport, infrastructure) previews its whole record in the pin information panel, and clicking a pin, restricted zone or flight corridor opens the full panel (frontend/src/components/pin-info/); the panel only shows a record the view has already loaded and makes no request. It floats in the map host's overlay layer, in the area the view's panels leave free.",
+      "frontend": {
+        "routes": [
+          "/observations",
+          "/routes",
+          "/airports",
+          "/spatial-truth",
+          "/console",
+          "/live",
+          "/readiness"
+        ],
+        "e2e_routes": [
+          "/observations",
+          "/routes",
+          "/airports",
+          "/spatial-truth",
+          "/console",
+          "/live",
+          "/readiness"
+        ],
+        "components": [
+          "frontend/src/components/skywatcher/Layout.jsx",
+          "frontend/src/components/overlay/MapViewFrame.jsx",
+          "frontend/src/components/overlay/overlayParts.jsx",
+          "frontend/src/components/overlay/ShellContext.jsx",
+          "frontend/src/map/SharedMap.jsx",
+          "frontend/src/map/sharedMapStore.js",
+          "frontend/src/map/views.js",
+          "frontend/src/map/evidenceLayers.js",
+          "frontend/src/styles/overlay-shell.css",
+          "frontend/src/lib/scrollRegion.js",
+          "frontend/src/components/skywatcher/TopStatusStrip.jsx",
+          "frontend/src/components/skywatcher/SideDrawer.jsx",
+          "frontend/src/components/pin-info/PinInfoPanel.jsx",
+          "frontend/src/components/pin-info/usePinPanel.js",
+          "frontend/src/components/pin-info/mapPinHover.js",
+          "frontend/src/components/pin-info/pinInfoModel.js",
+          "frontend/src/components/pin-info/index.js",
+          "frontend/src/components/pin-info/pinInfo.css"
+        ],
+        "discoverability": [
+          "frontend/src/components/skywatcher/Sidebar.jsx",
+          "frontend/src/components/skywatcher/Layout.jsx"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_gui_parity.py"
+        ],
+        "unit": [
+          "frontend/src/map/sharedMapStore.test.js",
+          "frontend/src/components/overlay/overlay.test.jsx",
+          "frontend/src/components/skywatcher/Layout.test.jsx",
+          "frontend/src/components/pin-info/pinInfo.test.jsx",
+          "frontend/src/components/skywatcher/PuertoRicoMapShell.pins.test.jsx",
+          "frontend/src/lib/scrollRegion.test.jsx",
+          "frontend/src/components/skywatcher/SideDrawer.test.jsx"
+        ],
+        "e2e": [
+          "frontend/tests/gui-parity.spec.mjs"
+        ]
+      }
+    },
+    {
+      "id": "flight-track-file-import",
+      "classification": "analysis",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Flight Archive → Track files: upload CSV, KML, KMZ or GPX flight tracks. The server parses them (FPIM; XML parsed with DTDs forbidden, KMZ zip-bomb guarded), refuses a file with no track of two or more points, and stores the original bytes by SHA-256 with every point, its raw identity fields, the CRS basis (format specification, or decimal degrees assumed for CSV) and the parser diagnostics. Each import lists its tracks, time basis and candidate links to Flight Archive corpus records (same bytes, same file name, or same callsign with overlapping UTC time); candidates are never identity bindings and conflicting ones are flagged. The original file and a GeoJSON export download from the page, and Open on map draws the track on the shared evidence map (/routes), where the Imported tracks layer can also be toggled; untimed paths are dashed. Uploads and candidate refreshes sit behind the app write guard.",
+      "backend": {
+        "files": [
+          "server/backend/track_import_router.py"
+        ],
+        "endpoints": [
+          "GET /",
+          "POST /",
+          "POST /bindings/refresh",
+          "GET /{import_id}.geojson",
+          "GET /{import_id}/source",
+          "GET /{import_id}"
+        ],
+        "symbols": [
+          "server/backend/track_import_router.py:bind_track_import_db",
+          "server/backend/track_import_router.py:imported_track_create",
+          "server/backend/track_import_router.py:imported_track_detail",
+          "server/backend/track_import_router.py:imported_track_geojson",
+          "server/backend/track_import_router.py:imported_track_list",
+          "server/backend/track_import_router.py:imported_track_refresh_candidates",
+          "server/backend/track_import_router.py:imported_track_source",
+          "server/backend/track_import_router.py:require_track_import_access",
+          "server/backend/track_import_router.py:track_import_db_path"
+        ]
+      },
+      "analysis": {
+        "files": [
+          "src/skywatcher/fpim/track_files.py",
+          "src/skywatcher/fr24/track_imports.py"
+        ],
+        "symbols": [
+          "src/skywatcher/fpim/track_files.py:ParsedTrackFile",
+          "src/skywatcher/fpim/track_files.py:TrackPoint",
+          "src/skywatcher/fpim/track_files.py:TrackSegment",
+          "src/skywatcher/fpim/track_files.py:normalize_timestamp",
+          "src/skywatcher/fpim/track_files.py:parse_track_file",
+          "src/skywatcher/fpim/track_files.py:track_file_format",
+          "src/skywatcher/fr24/track_imports.py:TrackImportError",
+          "src/skywatcher/fr24/track_imports.py:TrackImportResult",
+          "src/skywatcher/fr24/track_imports.py:import_feature_collection",
+          "src/skywatcher/fr24/track_imports.py:list_track_imports",
+          "src/skywatcher/fr24/track_imports.py:persist_track_import",
+          "src/skywatcher/fr24/track_imports.py:read_source_bytes",
+          "src/skywatcher/fr24/track_imports.py:read_track_import",
+          "src/skywatcher/fr24/track_imports.py:refresh_corpus_candidates"
+        ]
+      },
+      "frontend": {
+        "routes": [
+          "/flight-archive",
+          "/routes"
+        ],
+        "e2e_routes": [
+          "/flight-archive",
+          "/routes"
+        ],
+        "components": [
+          "frontend/src/components/skywatcher/ImportedTracksPanel.jsx",
+          "frontend/src/lib/importedTracks.js",
+          "frontend/src/pages/FlightArchive.jsx",
+          "frontend/src/api/federationClient.js",
+          "frontend/src/components/skywatcher/PuertoRicoMapShell.jsx",
+          "frontend/src/map/evidenceLayers.js"
+        ],
+        "discoverability": [
+          "frontend/src/components/skywatcher/Sidebar.jsx"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_track_import_api.py",
+          "tests/test_gis_api.py"
+        ],
+        "contract": [
+          "tests/test_fpim_track_files.py",
+          "tests/test_track_imports.py",
+          "tests/test_gui_parity.py"
+        ],
+        "unit": [
+          "frontend/src/lib/importedTracks.test.js",
+          "frontend/src/components/skywatcher/ImportedTracksPanel.test.jsx",
+          "frontend/src/components/skywatcher/PuertoRicoMapShell.importedTracks.test.jsx"
+        ],
+        "e2e": [
+          "frontend/tests/gui-parity.spec.mjs"
         ]
       }
     }

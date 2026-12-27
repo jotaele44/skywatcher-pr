@@ -4,7 +4,10 @@
 reproduces every control, layer and data source of the adsb.lol web map (which
 runs tar1090) shown in the reference recording of 2026-11-03, using public
 upstream services only. The decision record is
-[ADR-0003](../adr/0003-live-public-feed-map.md).
+[ADR-0003](../adr/0003-live-public-feed-map.md). Since
+[ADR-0004](../adr/0004-shared-map-views.md) the page draws on the application's one
+shared, full-window map: the aircraft sidebar and the replay bar lie over the map
+and do not resize it.
 
 It is a diagnostic surface like the rest of this dashboard (ADR 0001): nothing on
 this page is persisted or exported. To store adsb.lol positions, run the poller:
@@ -25,7 +28,7 @@ Every function in the recording and where it lives here.
 | Replay button (▶) | Replay bar; see below | `components/live/ReplayBar.jsx` |
 | Layers button + layer menu (`»` closes it) | Same entries, groups and order as the adsb.lol menu | `components/live/LayerMenu.jsx`, `live/sourceCatalog.js` |
 | `<` — sidebar | Aircraft list for the view (sortable: callsign, type, squawk, altitude, speed, distance, heading) and selected-aircraft details: registration, type, operator, altitudes, speed, vertical rate, position, source, route, trace size | `components/live/AircraftSidebar.jsx` |
-| Fullscreen | Fullscreen API on the map; CSS fallback where the API is missing (iPhone) | `LiveAirspace.toggleFullscreen` |
+| Fullscreen | Fullscreen API on the document (the map is the application backdrop, ADR-0004); CSS fallback where the API is missing (iPhone) | `LiveAirspace.toggleFullscreen` |
 | Settings cog | Units (nautical / imperial / metric), map dim, range-ring distances, refresh interval, local time zone, set home, reset | `components/live/SettingsPanel.jsx` |
 | **L** — labels | Callsign labels | `aircraftModel.labelText` |
 | **O** — label extensions | Adds altitude, speed and type to labels | `aircraftModel.labelText` |

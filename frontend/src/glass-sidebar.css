@@ -145,3 +145,8 @@
 .glass-sidebar[data-instant="true"] {
   transition: none !important;
 }
+
+/* On a map view the frame lets pointer events through to the map; the panel itself must still take them. */
+.shell[data-profile="spatial"] .glass-sidebar[data-open="true"] {
+  pointer-events: auto;
+}

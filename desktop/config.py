@@ -158,8 +158,9 @@ LAUNCHPAD = {
     "guest": {
         "label": "Guest",
         "description": (
-            "Read-only. Browse and query everything; archiving snapshots, "
-            "editing records and camera submissions or decisions are refused."
+            "Read-only. Browse, query, map and export everything; archiving "
+            "snapshots, editing records, screenshot intake runs and camera "
+            "submissions or decisions are refused."
         ),
     },
     # No token_env: with PRII_WRITE_TOKEN unset the backend already accepts
@@ -168,11 +169,35 @@ LAUNCHPAD = {
         "label": "Operator",
         "description": (
             "Full access from this computer: archive flight-corpus snapshots, "
-            "edit records, and accept or decide sky-camera submissions."
+            "edit records, run screenshot intake, and accept or decide "
+            "sky-camera submissions."
         ),
     },
-    # The backend's two POSTs that only read (server/backend/main.py).
-    "guest_guard": {"allow": ["POST /api/entities/*/filter", "POST /api/query"]},
+    # The backend's POSTs that only read; every other non-GET route changes
+    # state and is refused for a guest. tests/test_desktop_launchpad.py pins
+    # this split, so a new POST fails there until it is classified.
+    #   main.py              /api/query (natural-language answer) and
+    #                        /api/entities/*/filter (record search)
+    #   gis_api.py           /api/gis/query, and /api/gis/export (the same
+    #                        selection of PUBLIC layers as a download)
+    #   gis_wiring.py        /api/gis/tracks/aoi (time in an area) and
+    #                        /api/gis/scenario (what-if zone), computed only
+    #   console/live_router  /api/console/live/routes (route lookup)
+    #   satim_paths_router   /api/satim/dirt-paths (traces an uploaded image and
+    #                        stores nothing; the backend's own write guard still
+    #                        applies, for CPU, not because it writes)
+    "guest_guard": {
+        "allow": [
+            "POST /api/entities/*/filter",
+            "POST /api/query",
+            "POST /api/gis/query",
+            "POST /api/gis/export",
+            "POST /api/gis/tracks/aoi",
+            "POST /api/gis/scenario",
+            "POST /api/console/live/routes",
+            "POST /api/satim/dirt-paths",
+        ]
+    },
     "options": [
         {
             "id": "camera_submissions_per_hour",

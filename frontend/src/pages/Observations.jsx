@@ -1,18 +1,17 @@
 import React, { useState, useMemo } from "react";
-import { Plane, CheckCircle2, Flag, X, Loader2 } from "lucide-react";
+import { Plane, CheckCircle2, Flag, X, Loader2, Table2, LocateFixed } from "lucide-react";
 import { useSkywatcher } from "@/lib/SkywatcherData";
 import { useDrawers } from "@/components/skywatcher/drawers/DrawerHub";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
-import PageHeader from "@/components/skywatcher/PageHeader";
 import DiagnosticNoticeBanner from "@/components/skywatcher/DiagnosticNoticeBanner";
-import Panel from "@/components/skywatcher/Panel";
+import MapViewFrame from "@/components/overlay/MapViewFrame";
+import { useEvidenceView } from "@/map/SharedMap";
 import StatusChip from "@/components/skywatcher/StatusChip";
 import ConfidenceBadge from "@/components/skywatcher/ConfidenceBadge";
 import SyntheticDataBadge from "@/components/skywatcher/SyntheticDataBadge";
 import SourceProvenanceBadge from "@/components/skywatcher/SourceProvenanceBadge";
-import PuertoRicoMapShell from "@/components/skywatcher/PuertoRicoMapShell";
 import EmptyState from "@/components/skywatcher/EmptyState";
 import LoadingState from "@/components/skywatcher/LoadingState";
 import { Toolbar, SearchInput, FilterSelect } from "@/components/skywatcher/Toolbar";
@@ -50,6 +49,10 @@ const SORT_OPTS = [
   { value: "distance", label: "Sort: Distance to asset" },
 ];
 
+const NO_ROWS = [];
+
+// Map view: the filtered observations are drawn on the shared map; filters,
+// bulk review and the table float over it.
 export default function Observations() {
   const d = useSkywatcher();
   const { open } = useDrawers();
@@ -128,16 +131,11 @@ export default function Observations() {
     });
   };
 
-  if (d.loading) return <LoadingState />;
+  const { store } = useEvidenceView("observations", { observations: filtered, airports: d.airports, assets: d.assets, routes: NO_ROWS });
 
-  return (
-    <div className="space-y-5">
-      <PageHeader title="Airspace Observations" subtitle="FR24-derived & registry observations across Puerto Rico airspace" icon={Plane} />
-      <DiagnosticNoticeBanner />
-
-      <PuertoRicoMapShell observations={filtered} airports={d.airports} assets={d.assets} height={260} title="Filtered Observation Context" />
-
-      <Panel bodyClassName="space-y-4">
+  const records = () => (
+      <div className="space-y-4">
+        <DiagnosticNoticeBanner />
         <Toolbar>
           <SearchInput value={q} onChange={setQ} placeholder="Search callsign, tail, operator, airport, asset…" />
           <FilterSelect value={review} onChange={setReview} options={REVIEW_OPTS} label="Review status" />
@@ -191,6 +189,7 @@ export default function Observations() {
                   <th className="px-3 py-2 font-semibold">Source</th>
                   <th className="px-3 py-2 font-semibold">Conf</th>
                   <th className="px-3 py-2 font-semibold">Status</th>
+                  <th className="px-3 py-2 font-semibold"><span className="sr-only">Map</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -213,6 +212,19 @@ export default function Observations() {
                       <td className="px-3 py-2.5"><SourceProvenanceBadge source={o.source_type} /></td>
                       <td className="px-3 py-2.5"><ConfidenceBadge score={o.confidence_score} showBar={false} /></td>
                       <td className="px-3 py-2.5"><div className="flex flex-col items-start gap-1"><StatusChip tone={rs.tone} label={rs.label} /><SyntheticDataBadge synthetic={o.synthetic_flag} /></div></td>
+                      <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+                        {o.latitude != null && o.longitude != null && (
+                          <button
+                            type="button"
+                            aria-label={`Show ${o.callsign || "observation"} on the map`}
+                            title="Show on map"
+                            onClick={() => store.flyTo({ center: [Number(o.longitude), Number(o.latitude)], minZoom: 11 })}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded border border-border bg-secondary/60 text-muted-foreground hover:text-primary"
+                          >
+                            <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}
@@ -220,7 +232,21 @@ export default function Observations() {
             </table>
           </div>
         )}
-      </Panel>
-    </div>
+      </div>
+  );
+
+  if (d.loading) return <div className="pointer-events-auto"><LoadingState /></div>;
+
+  return (
+    <MapViewFrame
+      viewId="observations"
+      title="Airspace Observations"
+      subtitle="FR24-derived & registry observations across Puerto Rico airspace"
+      icon={Plane}
+      notice={<DiagnosticNoticeBanner compact />}
+      noticeUnless="records"
+      toolSlots
+      panels={[{ id: "records", label: "Observations", icon: Table2, placement: "bottom", defaultOpen: true, render: records }]}
+    />
   );
 }

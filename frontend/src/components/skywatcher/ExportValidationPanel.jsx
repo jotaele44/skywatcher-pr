@@ -1,14 +1,14 @@
 import React from "react";
 import { ShieldCheck, ShieldX, FlaskConical, FileWarning } from "lucide-react";
 import StatusChip from "./StatusChip";
-import { EXPORT_STATUS } from "@/lib/skywatcher";
+import { EXPORT_STATUS, isProductionEligible } from "@/lib/skywatcher";
 
 export default function ExportValidationPanel({ pkg }) {
   if (!pkg) return null;
   const es = EXPORT_STATUS[pkg.export_status] || EXPORT_STATUS.draft;
   // Enforced rule: production + synthetic rows => not eligible / blocked
   const synthProductionBlocked = pkg.export_mode === "production" && pkg.contains_synthetic_rows;
-  const eligible = pkg.production_eligible && !synthProductionBlocked;
+  const eligible = isProductionEligible(pkg);
 
   return (
     <div className="space-y-3">
