@@ -8,7 +8,7 @@
   "branding": {
     "icon": "assets/branding/icon.png",
     "icon_dir": "assets/branding",
-    "accent_color": "#0573e4"
+    "accent_color": "#034397"
   },
   "jurisdiction": "Puerto Rico",
   "active_vector": "SKYWATCHER_AIRSPACE_AIRCRAFT_INTELLIGENCE",

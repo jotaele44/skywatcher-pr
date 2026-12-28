@@ -1,21 +1,21 @@
 {
   "derivatives": {
-    "AppIcon.icns": "447174a611a4766c9ae4ffb6b437729395db111898e81f22688b3a94433c12bf",
-    "icon-180.png": "422bf89bc1ae0fd21e23aaf20d2c3a4e4dbf6abe41e7f3b678718ff73c51e0e2",
-    "icon-192.png": "94117225f655d95d9e4b548944b8bcdd82a5475c483a75774b330e8a281d13cc",
-    "icon-256.png": "d1b380f4fd2711882780b6118aa6f8bd4189c73785847d47eb81b1fba52a5927",
-    "icon-32.png": "c574b702f8e0b3d2a252d8929abacea2a3f9d0af80ef7265cd80084bca2108d7",
-    "icon-512.png": "c44ef7681e697a0b4b155ef8e4fa73340b1c719e1b28dbead5ecc350c1b8034a",
-    "icon-64.png": "fbfb7d3cf6719eca0649b2388d6b95a89355f252c2db83980640485b1241ed64",
-    "icon.ico": "8f92e22457dd8bdcfccce834fe0a8e021022d423512e622f2fcefd2fc8611d21"
+    "AppIcon.icns": "96e384024ab30c05a34a5850d602bae75a4fc467949b4f3a71eeb670695f188a",
+    "icon-180.png": "850901cd45b262ab8b537ab7f53aa829afc19e65e708d904df7b19a14bb2460a",
+    "icon-192.png": "7e031516fbc0682c0da9a3de2b9ec1fe7b014079efb445abc6df3bc8ebcf3f40",
+    "icon-256.png": "7289f4367425a3f2468f881e767050f75d6187d1aa43dcc59756f49a49330fb8",
+    "icon-32.png": "8ee73aa9c34bd3d64168a580e0dfb18e5c3e32ba777a2e0db6f1cb11e0731656",
+    "icon-512.png": "2db727ad116d4248a9470a3110787655dac1d9ba6f6f81ebd10ad8b3b2d19d43",
+    "icon-64.png": "73bdf5d4825617f34268c6cedaa29e3af9df4e7a88f704768b8463f09d3cd5b4",
+    "icon.ico": "12833343b26847198db0d0f0fc183adedf9b36df566318b0e2f906862386e8a0"
   },
   "mask": {
     "exponent": 5.0,
     "kind": "superellipse",
     "supersample": 4
   },
-  "sampled_accent": "#0573e4",
+  "sampled_accent": "#034397",
   "schema_version": 1,
   "source": "icon.png",
-  "source_sha256": "305fba8cd4e7bcef1b448f43a12daf2507a20feaa1079a07f2d91d6e07eeb5cd"
+  "source_sha256": "0e469573d43335ec68e045fc70e8401be36296286aa80bbaa158c8daea355c60"
 }

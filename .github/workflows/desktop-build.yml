@@ -33,7 +33,7 @@ jobs:
     env:
       # Its packages/prii_desktop matches the 0.4.0 pin in requirements-desktop.txt,
       # so the hub tests below run against the runtime the app ships with.
-      PRII_TOOLING_REF: 655f0d10948a692b685aa057c6f24d1ecaa492cc
+      PRII_TOOLING_REF: 16eaf077243c6e07bd6a8646891c95d46740cc2b
       PRII_FORBIDDEN_SIBLING: thehub-pr
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
