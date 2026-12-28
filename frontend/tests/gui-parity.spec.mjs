@@ -760,14 +760,14 @@ test("one map fills the window on every map view and overlays never resize it", 
   await page.locator('a[href="/observations"]').first().click();
   await expect(canvas).toHaveAttribute("data-same-map", "yes");
 
-  // Panels, the collapsed sidebar and map-only mode leave the map box alone.
+  // Panels, the hidden sidebar and map-only mode leave the map box alone.
   for (const label of ["Layers", "Tools", "Track", "GIS"]) {
     await page.getByRole("button", { name: label, exact: true }).first().click();
     expect(await mapBox(page), `map box with ${label} open`).toEqual(windowBox);
   }
-  await page.getByRole("button", { name: "Collapse navigation" }).click();
+  await page.getByRole("button", { name: "Close navigation" }).click();
   expect(await mapBox(page)).toEqual(windowBox);
-  await page.getByRole("button", { name: "Expand navigation" }).click();
+  await page.getByRole("button", { name: "Open navigation" }).click();
 
   await page.getByRole("button", { name: "Map only" }).first().click();
   const restore = page.getByRole("button", { name: "Show controls" });

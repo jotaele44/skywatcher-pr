@@ -655,7 +655,7 @@
       "backend_predicate": "Names the /live page, whose aircraft come from GET /api/console/live/aircraft (adsb.lol via the console live router).",
       "evidence": [
         "frontend/src/map/views.js:34",
-        "frontend/src/components/skywatcher/Sidebar.jsx:17",
+        "frontend/src/components/skywatcher/Sidebar.jsx:28",
         "frontend/src/pages/LiveAirspace.jsx:639",
         "frontend/src/api/liveClient.js:26",
         "server/backend/console/live_router.py:172"
