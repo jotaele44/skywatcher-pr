@@ -65,6 +65,8 @@ WRITES = [
     ("POST", "/api/screenshot-runs/{job_id}/review"),
     ("POST", "/api/tracks/imported"),
     ("POST", "/api/tracks/imported/bindings/refresh"),
+    # Stores nothing, but can call a paid model, so Guest may not use it.
+    ("POST", "/api/satim/scene-sweep"),
 ]
 
 

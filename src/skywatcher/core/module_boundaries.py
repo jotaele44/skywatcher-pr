@@ -144,6 +144,7 @@ MODULE_BOUNDARIES: dict[str, list[str]] = {
         "fr24/rlsm_ocr_parallel.py",
         "fr24/rlsm_ocr_strict.py",
         "fr24/rlsm_partial_extract.py",
+        "fr24/rlsm_playhead.py",
         "fr24/rlsm_pipeline.py",
         "fr24/rlsm_preprocess.py",
         "fr24/rlsm_provenance.py",

@@ -47,6 +47,14 @@ datas += [
         "federation/spatial",
     ),
 ]
+
+# Scene Sweep (/api/satim/scene-sweep) and the VAE catalog read these through
+# skywatcher.core.resource_root.
+for resource in (
+    "schemas/satim_scene_sweep_v0_1.schema.json",
+    "configs/visual_reasoning/satim_vae_capability_catalog_v0_1.json",
+):
+    datas.append((str(REPO_ROOT / resource), str(Path(resource).parent)))
 GRID_V2_SPATIAL = str(REPO_ROOT / "federation" / "spatial")
 
 a = Analysis(
