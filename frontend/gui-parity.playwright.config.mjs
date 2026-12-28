@@ -50,6 +50,8 @@ export default defineConfig({
       cwd: repositoryRoot,
       env: {
         ...process.env,
+        // Two synthetic tanks in open sea, for the Scene Sweep utility-record check.
+        AGUAYLUZ_UTILITY_ASSETS: path.join(frontendRoot, "tests", "fixtures", "utility-records", "utility_assets.jsonl"),
         PYTHONPATH: [
           path.join(repositoryRoot, "src"),
           repositoryRoot,

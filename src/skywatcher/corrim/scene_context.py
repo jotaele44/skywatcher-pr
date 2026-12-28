@@ -25,6 +25,7 @@ from PIL import Image, ImageOps
 from fr24.rlsm_georeference import distance_m
 from fr24.rlsm_playhead import ScreenState, bind_panel, read_screen_state
 from skywatcher.core.resource_root import resource_root
+from skywatcher.corrim.map_position import MapPosition
 from skywatcher.satim.scene_sweep import METHOD_VERSION as SWEEP_VERSION
 from skywatcher.satim.scene_sweep import PROMPT_VERSION, TILING_VERSION, analyse, make_views
 from skywatcher.satim.scene_sweep.relations import CLEARINGS, gap
@@ -57,14 +58,18 @@ _DISTINCT = {"VAE-BLD-007", "VAE-BLD-008", "VAE-LIN-015", "VAE-LIN-016", "VAE-PR
 }
 _NEAR_SHARE = 0.10  # of the map width
 
-# Catalog element -> asset_subtype values in an AguaYLuz utility_assets.jsonl.
+# Catalog element -> asset_subtype values in an AguaYLuz utility_assets.jsonl. Water tanks
+# are listed apart, in the hydro inventory beside it.
 _ASSET_CLASSES = {
     "VAE-INF-004": {"Substation"},
     "VAE-INF-008": {"wastewater_treatment", "treatment"},
-    "VAE-INF-009": {"water_storage_tank", "storage_tank"},
     "VAE-HYD-005": {"reservoir"},
 }
-_LOOKUP_ELEMENTS = set(_ASSET_CLASSES) | {"VAE-INF-003", "VAE-INF-007"}
+_TANK = "VAE-INF-009"
+_TANK_FILE = Path("hydro") / "features_tank.jsonl"
+_TANK_CAVEAT = "Recorded tanks are common, so one nearby is weak support."
+_NO_TANK_CAVEAT = "Most private and industrial tanks are not recorded."
+_LOOKUP_ELEMENTS = set(_ASSET_CLASSES) | {_TANK, "VAE-INF-003", "VAE-INF-007"}
 _MATCH_RADIUS_M = 250.0
 
 
@@ -112,6 +117,29 @@ def _assets(path: str, _mtime: float) -> tuple[dict[str, Any], ...]:
     return tuple(kept)
 
 
+@lru_cache(maxsize=2)
+def _tanks(path: str, _mtime: float) -> tuple[dict[str, Any], ...]:
+    """Tanks of the AguaYLuz hydro inventory, in the shape of a utility asset."""
+    with open(path, encoding="utf-8") as handle:
+        rows = [json.loads(line) for line in handle if line.strip()]
+    return tuple(
+        {"asset_id": row.get("feature_id"), "lat": row["lat"], "lon": row["lon"], "evidence_tier": "T2"}
+        for row in rows
+        if row.get("feature_type") == "tank" and row.get("lat") is not None and row.get("lon") is not None
+    )
+
+
+def _records(element_id: str, assets_path: Path) -> list[dict[str, Any]]:
+    if element_id == _TANK:
+        path = assets_path.parent / _TANK_FILE
+        return list(_tanks(str(path), path.stat().st_mtime)) if path.is_file() else []
+    classes = _ASSET_CLASSES.get(element_id, set())
+    return [
+        row for row in _assets(str(assets_path), assets_path.stat().st_mtime)
+        if row.get("asset_subtype") in classes and row.get("lat") is not None and row.get("lon") is not None
+    ]
+
+
 def infrastructure_lookup(
     element_id: str, location: tuple[float, float] | None, assets_path: Path | None
 ) -> dict[str, Any] | None:
@@ -120,25 +148,28 @@ def infrastructure_lookup(
         return None
     if assets_path is None or not assets_path.is_file():
         return {"status": "NO_COVERAGE", "detail": "No utility asset file is configured."}
-    classes = _ASSET_CLASSES.get(element_id, set())
-    rows = [
-        row for row in _assets(str(assets_path), assets_path.stat().st_mtime)
-        if row.get("asset_subtype") in classes and row.get("lat") is not None and row.get("lon") is not None
-    ]
+    rows = _records(element_id, assets_path)
     if not rows:
         return {"status": "NO_COVERAGE", "detail": "The utility records hold no located assets of this kind."}
     if location is None:
-        return {"status": "UNLOCATED", "detail": "The image has no accepted georeference, so records cannot be compared."}
-    nearest = min(rows, key=lambda row: distance_m(*location, float(row["lat"]), float(row["lon"])))
-    metres = distance_m(*location, float(nearest["lat"]), float(nearest["lon"]))
-    if metres > _MATCH_RADIUS_M:
-        return {
-            "status": "NO_MATCH",
-            "detail": f"No record of this kind within {_MATCH_RADIUS_M:.0f} m. The records may be incomplete.",
-        }
+        return {"status": "UNLOCATED", "detail": "The image has no map position, so records cannot be compared."}
+    near = sorted(
+        ((distance_m(*location, float(row["lat"]), float(row["lon"])), row) for row in rows), key=lambda item: item[0]
+    )
+    within = sum(1 for metres, _ in near if metres <= _MATCH_RADIUS_M)
+    tank = element_id == _TANK
+    if not within:
+        caveat = _NO_TANK_CAVEAT if tank else "The records may be incomplete."
+        return {"status": "NO_MATCH", "detail": f"No record of this kind within {_MATCH_RADIUS_M:.0f} m. {caveat}"}
+    metres, nearest = near[0]
+    found = "1 record" if within == 1 else f"{within} records"
     return {
         "status": "MATCH",
-        "detail": f"A record of this kind lies {metres:.0f} m away. Proximity does not confirm identity.",
+        "detail": (
+            f"{found} of this kind within {_MATCH_RADIUS_M:.0f} m, nearest {metres:.0f} m away. "
+            f"Proximity does not confirm identity.{' ' + _TANK_CAVEAT if tank else ''}"
+        ),
+        "records_within_radius": within,
         "asset_id": nearest.get("asset_id"),
         "evidence_tier": nearest.get("evidence_tier"),
         "distance_m": round(metres),
@@ -260,13 +291,14 @@ def sweep_context(
     registration: str | None = None,
     assets_path: Path | None = None,
     history_path: Path = HISTORY_CSV,
-    locate: Locator | None = None,
+    position: MapPosition | None = None,
     state: ScreenState | None = None,
     prompt_version: str = PROMPT_VERSION,
 ) -> dict[str, Any]:
     """The full on-screen report for one image. Calls no model and stores nothing."""
     image = ImageOps.exif_transpose(image).convert("RGB")
     state = state or read_screen_state(image)
+    locate = position.locate if position else None
     analysis = analyse(answer, image, state, make_views(image, state))
     panel = bind_panel(state, panel_text)
     for feature in analysis.features:
@@ -281,6 +313,7 @@ def sweep_context(
         "runner": runner,
         "screen": state.to_dict(),
         "panel": panel,
+        "map_position": position.to_dict() if position else {"status": "NOT_SET"},
         "sites": rank_sites(analysis.features, analysis.relations, state, locate),
         "features": analysis.features,
         "relations": analysis.relations,
@@ -306,25 +339,26 @@ def redact_for_export(report: dict[str, Any]) -> dict[str, Any]:
 
     Dwellings keep only their physical class, geometry in image pixels and check results.
     Free text can carry street or place names, so it is removed rather than filtered.
-    Anything not clearly non-residential is treated as residential. No report holds
-    coordinates, image crops or file names in the first place.
+    Anything not clearly non-residential is treated as residential. A public record's id
+    or distance would give away where the image is, so every feature keeps only the lookup
+    status. No report holds coordinates, image crops or file names in the first place.
     """
     out: dict[str, Any] = json.loads(json.dumps(report))
     private = {fid for site in out["sites"] if site["residential"] for fid in site["feature_ids"]}
     private |= {f["feature_id"] for f in out["features"] if f["setting"] != "NON_RESIDENTIAL"}
     for feature in out["features"]:
+        if feature["infrastructure"]:
+            feature["infrastructure"] = {"status": feature["infrastructure"]["status"]}
         if feature["feature_id"] not in private:
             continue
         feature["label"] = feature["element_name"]
         for key in ("visible_evidence", "ordinary_explanations", "ruled_out"):
             feature[key] = []
-        if feature["infrastructure"]:
-            feature["infrastructure"] = {"status": feature["infrastructure"]["status"]}
         feature["redacted"] = True
     for site in out["sites"]:
         if site["residential"]:
             site["flight_track"]["distance_m"] = None
     # Hashing the hash keeps exports of one image linkable without identifying the file.
     out["source_ref"] = hashlib.sha256(out.pop("source_sha256").encode()).hexdigest()[:16]
-    out["redaction"] = "Residential and unclear settings: text, asset ids and distances removed."
+    out["redaction"] = "Residential and unclear settings: text and distances removed. All features: utility record details removed."
     return out

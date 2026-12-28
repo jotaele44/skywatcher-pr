@@ -2,12 +2,13 @@
 
   GET  /api/satim/scene-sweep/status   whether a vision model is configured
   POST /api/satim/scene-sweep          multipart: ``file`` (an image), optional
-                                       ``result`` (a saved sweep result, JSON) and
-                                       optional ``registration``
+                                       ``result`` (a saved sweep result, JSON),
+                                       optional ``registration`` and optional
+                                       ``control_points`` (two points, JSON)
 
 One image per request, so a client can show progress and retry a single failure. With
 ``result`` no model is called. Without it the image's map area and panel are sent to the
-configured model provider. Nothing is stored here. The route sits behind the app's write
+configured model provider; control points never are. Nothing is stored here. The route sits behind the app's write
 guard because a live sweep costs money.
 """
 
@@ -29,6 +30,7 @@ from starlette.datastructures import UploadFile
 from fr24.rlsm_playhead import read_screen_state
 from server.backend import scene_sweep_executor as executor
 from server.backend.satim_paths_router import MAX_UPLOAD_BYTES, _decode
+from skywatcher.corrim.map_position import MapPositionError, position_from_points
 from skywatcher.corrim.scene_context import redact_for_export, sweep_context
 from skywatcher.satim.scene_sweep import (
     PROMPT_VERSION,
@@ -42,6 +44,7 @@ from skywatcher.satim.scene_sweep import (
 router = APIRouter(tags=["satim"])
 
 MAX_RESULT_BYTES = 4 * 1024 * 1024
+MAX_CONTROL_POINTS_CHARS = 1000
 MAX_CONCURRENT_SWEEPS = 2
 _slots = threading.BoundedSemaphore(MAX_CONCURRENT_SWEEPS)
 
@@ -56,7 +59,9 @@ def _assets_path() -> Path | None:
     return Path(value) if value else None
 
 
-def sweep_payload(data: bytes, result: bytes | None, registration: str | None) -> dict[str, Any]:
+def sweep_payload(
+    data: bytes, result: bytes | None, registration: str | None, control_points: str | None = None
+) -> dict[str, Any]:
     """Sweep one image, or replay a saved result for it."""
     sha256 = hashlib.sha256(data).hexdigest()
     frame = None
@@ -74,6 +79,8 @@ def sweep_payload(data: bytes, result: bytes | None, registration: str | None) -
         decoded.close()
     try:
         state = read_screen_state(image)
+        # Before the model call: a mistyped coordinate must not cost money.
+        position = position_from_points(control_points, state.viewport) if control_points else None
         if frame is not None:
             answer, panel_text, runner = frame["answer"], frame["panel_text"], frame["runner"]
             prompt_version, replayed = frame["prompt_version"], True
@@ -88,10 +95,11 @@ def sweep_payload(data: bytes, result: bytes | None, registration: str | None) -
             panel_text=panel_text,
             registration=registration,
             assets_path=_assets_path(),
+            position=position,
             state=state,
             prompt_version=prompt_version,
         )
-    except SweepResultError as exc:
+    except (SweepResultError, MapPositionError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except executor.ExecutorError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
@@ -150,12 +158,16 @@ async def satim_scene_sweep(request: Request) -> dict[str, Any]:
         registration = reg.strip().upper() if isinstance(reg, str) and reg.strip() else None
         if registration and not re.fullmatch(r"[A-Z0-9-]{2,10}", registration):
             raise HTTPException(status_code=422, detail="registration must be 2-10 letters, digits or hyphens")
+        raw_points = form.get("control_points")
+        control_points = raw_points.strip() if isinstance(raw_points, str) and raw_points.strip() else None
+        if control_points and len(control_points) > MAX_CONTROL_POINTS_CHARS:
+            raise HTTPException(status_code=422, detail="Send two points, each with x, y, lat and lon.")
     finally:
         await form.close()
 
     if not _slots.acquire(blocking=False):
         raise HTTPException(status_code=429, detail="Two sweeps are already running; try again shortly")
     try:
-        return await run_in_threadpool(sweep_payload, data, result, registration)
+        return await run_in_threadpool(sweep_payload, data, result, registration, control_points)
     finally:
         _slots.release()

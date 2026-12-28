@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Download, FileJson, ImageUp, Loader2, RotateCcw, ScanLine, X } from "lucide-react";
 
+import MapPosition from "@/components/skywatcher/MapPosition";
 import PageHeader from "@/components/skywatcher/PageHeader";
 import { federation } from "@/api/federationClient";
 import {
@@ -13,6 +14,7 @@ import {
   replayBundle,
   siteTitle,
   trackText,
+  utilityText,
   visibleFeatures,
 } from "@/lib/sceneSweep";
 
@@ -39,7 +41,14 @@ function saveJson(data, name) {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-function Overlay({ item, features, selectedIds, onSelect }) {
+// A click as image pixels, whatever size the image is drawn at.
+function imagePixel(event) {
+  const svg = event.currentTarget.ownerSVGElement;
+  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  return { x: Math.round(point.x), y: Math.round(point.y) };
+}
+
+function Overlay({ item, features, selectedIds, onSelect, placing, onPlace }) {
   const { width_px: width, height_px: height, viewport_px: map } = item.response.report.screen;
   const stroke = Math.max(2, Math.round(width / 350));
   return (
@@ -76,6 +85,26 @@ function Overlay({ item, features, selectedIds, onSelect }) {
           </g>
         );
       })}
+      {(item.points ?? []).map((point, index) =>
+        point.x === "" || point.y === "" ? null : (
+          <g key={`point-${index + 1}`} data-control-point={index + 1} pointerEvents="none">
+            <circle cx={point.x} cy={point.y} r={stroke * 4} fill="none" stroke="#f472b6" strokeWidth={stroke} />
+            <circle cx={point.x} cy={point.y} r={stroke} fill="#f472b6" />
+          </g>
+        ),
+      )}
+      {placing !== null ? (
+        <rect
+          data-testid="place-point"
+          x={map[0]}
+          y={map[1]}
+          width={map[2] - map[0]}
+          height={map[3] - map[1]}
+          fill="transparent"
+          className="cursor-crosshair"
+          onClick={(event) => onPlace(imagePixel(event))}
+        />
+      ) : null}
     </svg>
   );
 }
@@ -109,7 +138,7 @@ function FeatureDetail({ feature, relations }) {
       <Facts title="Checks" items={feature.checks.map((c) => `${c.check.replace(/_/g, " ")}: ${c.status.replace(/_/g, " ").toLowerCase()}. ${c.detail}`)} />
       <Facts title="Relations" items={[...new Set(related.map((r) => `${cueLabel(r.relation)}: ${r.detail}`))]} />
       {feature.infrastructure ? (
-        <Facts title="Utility records" items={[`${feature.infrastructure.status.replace(/_/g, " ").toLowerCase()}: ${feature.infrastructure.detail}`]} />
+        <Facts title="Utility records" items={[utilityText(feature.infrastructure)]} />
       ) : null}
       <Facts title="This never shows" items={feature.never_implies} />
     </section>
@@ -118,7 +147,7 @@ function FeatureDetail({ feature, relations }) {
 
 export default function SceneSweep() {
   const [status, setStatus] = useState({ loading: true, error: "", value: null });
-  const [items, setItems] = useState([]); // { id, file, url, phase, error, response }
+  const [items, setItems] = useState([]); // { id, file, url, phase, error, response, points }
   const [saved, setSaved] = useState(null);
   const [registration, setRegistration] = useState("");
   const [running, setRunning] = useState(false);
@@ -126,6 +155,7 @@ export default function SceneSweep() {
   const [activeId, setActiveId] = useState(null);
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [showRejected, setShowRejected] = useState(false);
+  const [placing, setPlacing] = useState(null); // index of the control point the next click sets
   const nextId = useRef(1);
   const cancelled = useRef(false);
   const urls = useRef(new Set());
@@ -187,6 +217,23 @@ export default function SceneSweep() {
     setRunning(false);
   };
 
+  // Replays this image's own saved result, so a new position never pays for another model call.
+  const applyPosition = async (item, points) => {
+    const body = new FormData();
+    body.set("file", item.file);
+    body.set("result", new File([JSON.stringify(item.response.saved_result)], "replay.json", { type: "application/json" }));
+    if (registration.trim()) body.set("registration", registration.trim());
+    if (points) body.set("control_points", JSON.stringify(points));
+    try {
+      const response = await federation.satim.sweepScene(body);
+      patch(item.id, points ? { response } : { response, points: null });
+      setPlacing(null);
+      return "";
+    } catch (error) {
+      return errorText(error);
+    }
+  };
+
   const sites = useMemo(() => rankAcross(items), [items]);
   const active = items.find((item) => item.id === activeId && item.response) ?? null;
   const report = active?.response.report ?? null;
@@ -197,6 +244,7 @@ export default function SceneSweep() {
 
   const open = (itemId, ids = []) => {
     setActiveId(itemId);
+    setPlacing(null);
     setSelectedIds(new Set(ids));
     // The detail section sits below the lists; wait until it shows the new image.
     setTimeout(() => detailRef.current?.scrollIntoView?.({ block: "start" }), 0);
@@ -374,7 +422,18 @@ export default function SceneSweep() {
           <h2 className="text-sm font-semibold text-foreground">{active.file.name}</h2>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="space-y-2">
-              <Overlay item={active} features={features} selectedIds={selectedIds} onSelect={(id) => setSelectedIds(new Set([id]))} />
+              <Overlay
+                item={active}
+                features={features}
+                selectedIds={selectedIds}
+                onSelect={(id) => setSelectedIds(new Set([id]))}
+                placing={placing}
+                onPlace={(pixel) => {
+                  const rows = active.points ?? [{ x: "", y: "", place: "" }, { x: "", y: "", place: "" }];
+                  patch(active.id, { points: rows.map((row, index) => (index === placing ? { ...row, ...pixel } : row)) });
+                  setPlacing(null);
+                }}
+              />
               <p className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
                 {Object.entries(STATE_META).map(([key, meta]) => (
                   <span key={key} className="inline-flex items-center gap-1">
@@ -398,6 +457,15 @@ export default function SceneSweep() {
                 {report.aircraft_history.note ? <p className="text-muted-foreground">{report.aircraft_history.note}</p> : null}
                 <p className="text-muted-foreground">{report.track_note}</p>
               </div>
+              <MapPosition
+                key={active.id}
+                report={report}
+                points={active.points}
+                onPoints={(points) => patch(active.id, { points })}
+                placing={placing}
+                onPlacing={setPlacing}
+                onApply={(points) => applyPosition(active, points)}
+              />
               {detail ? <FeatureDetail feature={detail} relations={report.relations} /> : null}
               <label className="flex items-center gap-2 text-muted-foreground">
                 <input type="checkbox" checked={showRejected} onChange={(event) => setShowRejected(event.target.checked)} />
