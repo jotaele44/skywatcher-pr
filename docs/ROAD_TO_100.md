@@ -48,7 +48,7 @@ The former ~73% figure combined code present on main with data-blocked and candi
 5. Done: #173 was closed unmerged. Do not apply its patch files wholesale.
 6. Certify standalone packaging for the merged isolated-clone runtime.
 7. Keep SG1–SG4 blocked until SG0 is certified and each later phase has an independent implementation ballot.
-8. Re-vendor the federation entity and alert schemas, and land FAA Registry Certification v1 (#240), the ILAP corpora (#282) and the detector stack (#279).
+8. Done in code (2026-12-28): the federation entity and alert schemas are byte-for-byte copies of thehub-pr's at the template pin `16eaf07`, so municipality-only entity locations and the alert `is_critical` flag validate; `tests/test_federation_consumer.py` checks the hashes and ingests a mixed-location package with 0 rejects. Still open: land FAA Registry Certification v1 (#240), the ILAP corpora (#282) and the detector stack (#279).
 
 ## Machine-readable authority
 
