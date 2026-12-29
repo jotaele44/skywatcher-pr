@@ -210,3 +210,88 @@ def test_dry_run_creates_no_db(tmp_path):
     assert summary["streams"]["observations"]["valid"] == 1
     assert summary["streams"]["observations"]["ingested"] == 0
     assert not db.exists()
+
+
+# --- SK-10: entity and alert schemas re-vendored from thehub-pr ------------------
+# Both files are byte-for-byte copies of thehub-pr's schemas/ at the commit
+# skywatcher's template-drift workflow pins (PRII_TEMPLATE_REF). A re-vendor
+# must update these hashes and the commit together.
+HUB_SCHEMA_COMMIT = "16eaf077243c6e07bd6a8646891c95d46740cc2b"
+HUB_SCHEMA_SHA256 = {
+    "federation_entity.schema.json": "a24c371ae2b49d322f655cc7e96b13df5acb66f0d349bee7b8023b9f2bf15db8",
+    "federation_alert.schema.json": "940f5b32aaf9c380223b9968adb5dfc9ec5ddf0d7bd777cc0304d5522f934cbe",
+}
+
+
+def _entity(eid="ent_" + "c" * 32, **over):
+    row = {
+        "entity_id": eid,
+        "source_id": "src_" + "b" * 32,
+        "name": "Proyecto Ejemplo",
+        "normalized_name": "proyecto ejemplo",
+        "entity_type": "project",
+        "jurisdiction": "PR",
+        "confidence": 0.9,
+        "lineage": {"producer_script": "x", "producer_phase": "p", "source_inputs": ["a"]},
+        "synthetic": True,
+        "created_at": "2026-05-20T10:00:00Z",
+        "extracted_at": "2026-05-20T10:00:00Z",
+    }
+    row.update(over)
+    return row
+
+
+@pytest.mark.parametrize("name,digest", sorted(HUB_SCHEMA_SHA256.items()))
+def test_vendored_schema_matches_hub_pin(name, digest):
+    path = Path(__file__).resolve().parent.parent / "schemas" / name
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, (
+        f"{name} no longer matches thehub-pr@{HUB_SCHEMA_COMMIT}; re-vendor it "
+        "from the hub and update HUB_SCHEMA_COMMIT and HUB_SCHEMA_SHA256 together"
+    )
+
+
+def test_entity_municipality_only_location_is_valid():
+    rec = _entity(location={"municipality": "Bayamón", "attribution_source": "canonical_v1",
+                            "attribution_confidence": 0.8})
+    assert validate_record(rec, "entities") == []
+
+
+def test_entity_point_location_is_valid():
+    assert validate_record(_entity(location={"lat": 18.4, "lon": -66.1}), "entities") == []
+
+
+def test_entity_location_needs_point_or_municipality():
+    errors = validate_record(_entity(location={"attribution_source": "x"}), "entities")
+    assert errors
+
+
+def test_entity_attribution_confidence_bounded():
+    rec = _entity(location={"municipality": "Ponce", "attribution_confidence": 1.5})
+    assert validate_record(rec, "entities")
+
+
+def test_alert_is_critical_flag():
+    assert validate_record(_alert(is_critical=True), "alerts") == []
+    assert validate_record(_alert(is_critical="yes"), "alerts")
+
+
+def test_mixed_location_entity_package_ingests_with_zero_rejects(tmp_path):
+    entities = [
+        _entity(location={"lat": 18.4, "lon": -66.0, "municipality": "San Juan"}),
+        _entity(eid="ent_" + "1" * 32, location={"municipality": "Bayamón"}),
+        _entity(eid="ent_" + "2" * 32),  # no location at all
+    ]
+    pkg = _write_package(tmp_path / "pkg", {"entities": entities, "alerts": [_alert(is_critical=False)]},
+                         producer="moneysweep-pr")
+    db = str(tmp_path / "consumer.db")
+    summary = ingest_package(Path(pkg), db)
+    assert summary["streams"]["entities"]["ingested"] == 3
+    assert summary["streams"]["entities"]["rejected"] == 0
+    assert summary["streams"]["alerts"]["rejected"] == 0
+    conn = sqlite3.connect(db)
+    row = conn.execute(
+        "SELECT lat, lon, municipality FROM consumed_entities WHERE entity_id = ?",
+        ("ent_" + "1" * 32,),
+    ).fetchone()
+    conn.close()
+    assert row == (None, None, "Bayamón")

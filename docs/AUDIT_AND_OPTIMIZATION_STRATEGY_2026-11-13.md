@@ -41,7 +41,7 @@ Not run: `pytest` and the frontend build. Their status below is taken from CI on
 
 | Blocker | State on 2026-11-13 |
 |---|---|
-| SK-10 stale vendored schema | `schemas/federation_entity.schema.json` still requires `location.lat` and `location.lon`; no schema carries `is_critical` |
+| SK-10 stale vendored schema | `schemas/federation_entity.schema.json` still requires `location.lat` and `location.lon`; no schema carries `is_critical`. Resolved on 2026-12-28 by re-vendoring both schemas from thehub-pr `16eaf07` |
 | SK-04 `places.geojson` dependency | Still read by `scripts/rlsm_spatial_map.py` and `scripts/rlsm_diacritic_repoi.py`, although the README says the file is not required |
 | SK-03 packaging certification | No receipt and no workflow |
 | SK-01, SK-02, SK-05, SK-06, SK-07 | Operator- or data-gated; unchanged |
