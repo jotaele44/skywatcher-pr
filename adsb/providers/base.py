@@ -9,16 +9,13 @@ geodata" pipelines in this repo stay consistent, without sharing code.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from ..models import StateVector
+from .budget import RequestBudget
+from .errors import ProviderError
 
-if TYPE_CHECKING:
-    from .budget import RequestBudget
-
-
-class ProviderError(Exception):
-    """Raised for provider misconfiguration or non-recoverable fetch failure."""
+__all__ = ["AdsbProvider", "ProviderError"]
 
 
 class AdsbProvider(ABC):

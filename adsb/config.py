@@ -42,10 +42,10 @@ FETCH_RETRIES = int(os.getenv("ADSB_FETCH_RETRIES", "3"))
 ADSB_USER_AGENT = os.getenv("ADSB_USER_AGENT", "adsb-workstation/1.0")
 
 # ── Monitored area (the collector's circle; see adsb/collector.py) ───────────
-AREA_LAT = float(os.getenv("ADSB_AREA_LAT", "18.25"))
-AREA_LON = float(os.getenv("ADSB_AREA_LON", "-66.65"))
+AREA_LAT = 18.25
+AREA_LON = -66.65
 # 250 NM is the most that adsb.fi and adsb.lol answer in one request.
-AREA_RADIUS_NM = min(250.0, float(os.getenv("ADSB_AREA_RADIUS_NM", "250")))
+AREA_RADIUS_NM = 250.0
 
 # ── Collector and recorder ───────────────────────────────────────────────────
 CACHE_DIR = Path(os.getenv("ADSB_CACHE_DIR", BASE_DIR / "data" / "cache" / "adsb"))

@@ -69,10 +69,17 @@ class RecorderError(RuntimeError):
 
 
 class _Sink(Protocol):
-    def open(self) -> None: ...
-    def write(self, states: list[Any], now_s: float) -> int: ...
-    def note_state(self, source: str, up: bool, now_s: float) -> None: ...
-    def close(self) -> None: ...
+    def open(self) -> None:
+        """Create or upgrade the database."""
+
+    def write(self, states: list[Any], now_s: float) -> int:
+        """Store positions; the number written."""
+
+    def note_state(self, source: str, up: bool, now_s: float) -> None:
+        """Log whether a feed, or the recorder, is running."""
+
+    def close(self) -> None:
+        """Release the database."""
 
 
 # ── what is worth storing ────────────────────────────────────────────────────
@@ -518,9 +525,13 @@ class Collector:
             except (OSError, RuntimeError, sqlite3.Error) as exc:
                 lock.release()
                 if isinstance(exc, RecorderError):
-                    raise
-                logger.error("ADS-B recorder could not open its database: %s", exc)
-                raise RecorderError("The recording database could not be opened; details are in the backend log.") from exc
+                    refusal = exc
+                else:
+                    logger.error("ADS-B recorder could not open its database: %s", exc)
+                    refusal = RecorderError("The recording database could not be opened; details are in the backend log.")
+                # Kept for the Sources panel: an automatic start has nobody to answer to.
+                self._recorder_error = str(refusal)
+                raise refusal from None
             self._sink, self._recorder_lock = sink, lock
             self._last_points.clear()
             self._rows_written = 0

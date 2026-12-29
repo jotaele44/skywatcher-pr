@@ -97,7 +97,7 @@ export default function SourcesPanel({ onClose }) {
             Database: {formatBytes(recorder.database_bytes)}.
           </p>
           {recorder.error && <p role="alert" className="mt-1 text-[12px] text-red-300">{recorder.error}</p>}
-          {recorderError && <p role="alert" className="mt-1 text-[12px] text-red-300">{recorderError}</p>}
+          {recorderError && recorderError !== recorder.error && <p role="alert" className="mt-1 text-[12px] text-red-300">{recorderError}</p>}
         </section>
       )}
       {data && (

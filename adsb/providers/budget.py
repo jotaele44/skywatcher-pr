@@ -22,7 +22,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
-from .base import ProviderError
+from .errors import ProviderError
 
 DAY_S = 86_400.0
 FIRST_PENALTY_S = 60.0

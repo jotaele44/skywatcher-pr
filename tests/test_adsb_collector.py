@@ -258,9 +258,11 @@ def test_only_one_recorder_per_database(tmp_path):
     first.start_recording()
     with pytest.raises(RecorderError):
         second.start_recording()
-    assert second.recorder_status()["recording"] is False
+    status = second.recorder_status()
+    assert status["recording"] is False and "already recording" in status["error"]
     first.stop_recording()
     second.start_recording()
+    assert second.recorder_status()["error"] is None
     second.stop_recording()
 
 
@@ -276,6 +278,7 @@ def test_the_lock_is_released_when_the_database_cannot_be_opened(tmp_path):
     with pytest.raises(RecorderError) as caught:
         collector.start_recording()
     assert "/secret/path" not in str(caught.value)
+    assert collector.recorder_status()["error"] == str(caught.value)
     lock = RecorderLock(tmp_path / "s.db.recorder.lock")
     assert lock.acquire()
     lock.release()

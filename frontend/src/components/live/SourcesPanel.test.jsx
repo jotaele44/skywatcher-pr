@@ -42,6 +42,18 @@ describe("sources panel", () => {
     expect(stop).toHaveBeenCalledTimes(1);
   });
 
+  it("says why recording did not start by itself, once", async () => {
+    const failed = report();
+    failed.recorder.error = "Another Skywatcher window is already recording.";
+    vi.spyOn(liveClient, "sources").mockResolvedValue(failed);
+    vi.spyOn(liveClient, "startRecorder").mockRejectedValue(new Error(failed.recorder.error));
+    render(<SourcesPanel onClose={() => {}} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("already recording");
+    fireEvent.click(screen.getByRole("button", { name: "Start recording" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Start recording" })).toBeEnabled());
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
   it("explains a refusal and a failed load", async () => {
     vi.spyOn(liveClient, "sources").mockResolvedValue(report());
     vi.spyOn(liveClient, "startRecorder").mockRejectedValue(new Error("Guest session: changes are refused"));

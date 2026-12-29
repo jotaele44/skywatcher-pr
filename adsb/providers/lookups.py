@@ -67,7 +67,7 @@ class LookupCache:
                     "INSERT OR REPLACE INTO lookups VALUES (?, ?, ?)", (key, self._clock(), json.dumps(value))
                 )
         except (sqlite3.Error, OSError):
-            pass
+            pass  # only a cache: the answer is still used, and looked up again next time
 
 
 class LookupService:

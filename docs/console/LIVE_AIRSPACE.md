@@ -136,7 +136,8 @@ read them. A Guest session cannot start or stop it.
   recording around the clock.
 - `adsb_collection_log` records when each feed was answering, so a gap in the
   data can be told from an empty sky.
-- One recorder at a time can write to a database.
+- One recorder at a time can write to a database. If the recorder cannot
+  start, also when it should have started by itself, the panel says why.
 - Rows carry their feeds' licence. `scripts/federation_export.py` refuses to
   export them.
 - In the desktop app the recorder starts by itself in an Operator session. The
@@ -197,7 +198,6 @@ and **Range rings** (100/150/200 by default, around your position or home).
 | `OPENAIP_API_KEY` | unset | Enables the openAIP overlay (backend only; never sent to the browser) |
 | `OPENSKY_CLIENT_ID`, `OPENSKY_CLIENT_SECRET` | unset | Free OpenSky account: ten times the credits, polled every 60 s |
 | `FLYITALYADSB_API_KEY` | unset | Turns on FlyItalyADSB |
-| `ADSB_AREA_LAT`, `ADSB_AREA_LON`, `ADSB_AREA_RADIUS_NM` | `18.25`, `-66.65`, `250` | Monitored area (radius at most 250) |
 | `ADSB_COLLECTOR_AUTOSTART` | unset | `1` starts the recorder with the backend, `0` never does; unset, only a desktop Operator session starts it. A Guest session never records |
 | `ADSB_RETENTION_DAYS` | `30` | How long recorded positions are kept |
 | `ADSB_CACHE_DIR` | `data/cache/adsb` | allowance counters and looked-up routes and airframes |
