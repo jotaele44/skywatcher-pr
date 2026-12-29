@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "source_commit": "b04df0e76d392ba93d8bff178b1cba8e1ac0cf45",
+  "source_commit": "e6da057f3a6815d052cdc625d18f3e8758d5159b",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -645,6 +645,32 @@
       "evidence": [
         "frontend/src/pages/SceneSweep.jsx:283",
         "frontend/src/pages/SceneSweep.jsx:173"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/pages/OceanWatcher\\.jsx:49:unlabeled\\-control$",
+      "classification": "EXTERNAL_NAVIGATION",
+      "rationale": "Source credit link. Its text and https address come from the attribution lines of GET /api/ocean/vessels, which Open Waters' terms require to be shown.",
+      "evidence": [
+        "frontend/src/pages/OceanWatcher.jsx:49"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/pages/OceanWatcher\\.jsx:[0-9]+:Center$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Moves the shared map to the selected vessel with the map store's flyTo.",
+      "evidence": [
+        "frontend/src/pages/OceanWatcher.jsx:132",
+        "frontend/src/pages/OceanWatcher.jsx:268"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/pages/OceanWatcher\\.jsx:[0-9]+:Fit\\ the\\ whole\\ watched\\ area$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Fits the shared map to the area of the last vessel answer with the map store's fitBounds.",
+      "evidence": [
+        "frontend/src/pages/OceanWatcher.jsx:330",
+        "frontend/src/pages/OceanWatcher.jsx:272"
       ]
     }
   ],
