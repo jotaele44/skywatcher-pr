@@ -1,4 +1,5 @@
 import React from "react";
+import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { axe } from "vitest-axe";
@@ -37,7 +38,7 @@ describe("OceanWatcher", () => {
     expect(screen.getByText("Second credit")).toBeInTheDocument();
     expect(screen.getByText(/may still be there/)).toHaveTextContent("Not for navigation");
     openList();
-    expect(await axe(container)).toHaveNoViolations();
+    expect((await axe(container)).violations).toEqual([]);
   });
 
   it("filters the list and opens a vessel from it", async () => {

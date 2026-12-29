@@ -161,7 +161,11 @@ function VesselTable({ rows, total, loaded, filters, onFilters, selected, onSele
         <span className="text-xs tabular-nums text-muted-foreground">{rows.length} of {total}</span>
       </Toolbar>
       {rows.length === 0 ? (
-        <EmptyState icon={Ship} title={!loaded ? "No positions loaded" : total ? "No vessel matches these filters" : "No vessels received"} />
+        <EmptyState
+          icon={Ship}
+          title={!loaded ? "No positions loaded" : total ? "No vessel matches these filters" : "No vessels received"}
+          message={!loaded ? "Positions appear here once the source answers." : total ? "Change the search or the filters to see more." : "The source has no recent AIS reports for this area."}
+        />
       ) : (
         <div {...scrollRegion("Vessel table")} className="overflow-x-auto rounded-lg border border-border scrollbar-thin">
           <table className="w-full text-sm">
