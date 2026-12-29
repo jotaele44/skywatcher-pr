@@ -148,3 +148,47 @@ def test_persist_batch_retention_disabled_keeps_old_rows(tmp_path, monkeypatch):
         assert n == 2
     finally:
         conn.close()
+
+
+def test_migration_0005_upgrades_a_v4_database_without_losing_rows(tmp_path, monkeypatch):
+    dbp = tmp_path / "v4.db"
+    monkeypatch.setattr(migrations, "MIGRATIONS", [m for m in migrations.MIGRATIONS if m.version <= 4])
+    monkeypatch.setattr(migrations, "LATEST_VERSION", 4)
+    assert migrations.initialize_database(dbp).schema_version == 4
+    with db.connect(dbp) as conn:
+        conn.execute(
+            "INSERT INTO adsb_state_vectors (provider, icao24, time_position, latitude, longitude, on_ground, polled_at) "
+            "VALUES ('opensky', 'a1b2c3', 1700000000, 18.2, -66.4, 0, '2026-11-01T00:00:00Z')"
+        )
+    conn.close()
+    monkeypatch.undo()
+
+    upgraded = migrations.initialize_database(dbp)
+    assert upgraded.applied == [5] and upgraded.schema_version == migrations.LATEST_VERSION
+    conn = db.connect(dbp, readonly=True)
+    try:
+        row = conn.execute("SELECT * FROM adsb_state_vectors").fetchone()
+        assert row["icao24"] == "a1b2c3" and row["sources"] is None and row["position_conflict"] == 0
+        assert "adsb_collection_log" in db.list_tables(conn)
+        indexes = {r["name"] for r in conn.execute("PRAGMA index_list(adsb_state_vectors)")}
+        assert {"ix_adsb_track", "ix_adsb_time"} <= indexes and "ix_adsb_icao24" not in indexes
+        # The track of one aircraft is read from the index in time order, without a sort.
+        plan = " ".join(r["detail"] for r in conn.execute(
+            "EXPLAIN QUERY PLAN SELECT latitude FROM adsb_state_vectors WHERE icao24 = 'x' ORDER BY time_position"
+        ))
+        assert "ix_adsb_track" in plan and "TEMP B-TREE" not in plan
+    finally:
+        conn.close()
+
+
+def test_provenance_columns_round_trip(tmp_path):
+    dbp = tmp_path / "s.db"
+    persist_batch([_state(icao24="~a1b2c3", registration="N1", aircraft_type="C172", db_flags=1, source_type="mlat",
+                          sources=["adsbfi", "opensky"], license="x", position_conflict=True)], db_path=dbp)
+    conn = db.connect(dbp, readonly=True)
+    try:
+        row = dict(conn.execute("SELECT * FROM adsb_state_vectors").fetchone())
+    finally:
+        conn.close()
+    assert row["icao24"] == "~a1b2c3" and row["sources"] == "adsbfi,opensky" and row["position_conflict"] == 1
+    assert (row["registration"], row["aircraft_type"], row["db_flags"], row["source_type"]) == ("N1", "C172", 1, "mlat")

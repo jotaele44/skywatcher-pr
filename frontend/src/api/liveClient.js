@@ -15,6 +15,19 @@ export const liveClient = {
     return federation.request('/console/live/status', options);
   },
 
+  /** Health, allowance and contribution of every feed, plus the recorder. */
+  sources(options = {}) {
+    return federation.request('/console/live/sources', options);
+  },
+
+  startRecorder() {
+    return federation.request('/console/live/recorder/start', { method: 'POST' });
+  },
+
+  stopRecorder() {
+    return federation.request('/console/live/recorder/stop', { method: 'POST' });
+  },
+
   /**
    * @param {any} bbox
    * @param {{military?: boolean, hexes?: string[], signal?: AbortSignal}} [options]

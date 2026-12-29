@@ -1,17 +1,19 @@
 # Live airspace map (`/live`)
 
-`/live` is an adsb.lol-equivalent live map inside the diagnostic dashboard. It
-reproduces every control, layer and data source of the adsb.lol web map (which
-runs tar1090) shown in the reference recording of 2026-11-03, using public
-upstream services only. The decision record is
-[ADR-0003](../adr/0003-live-public-feed-map.md). Since
+`/live` is the live map of the diagnostic dashboard. It began as an equivalent of
+the adsb.lol web map (which runs tar1090), as shown in the reference recording of
+2026-11-03 ([ADR-0003](../adr/0003-live-public-feed-map.md)). It now combines
+several free ADS-B networks and can record what they report
+([ADR-0005](../adr/0005-multi-feed-collector-and-recorder.md)). Since
 [ADR-0004](../adr/0004-shared-map-views.md) the page draws on the application's one
-shared, full-window map: the aircraft sidebar and the replay bar lie over the map
-and do not resize it.
+shared, full-window map: its panels lie over the map and do not resize it.
 
-It is a diagnostic surface like the rest of this dashboard (ADR 0001): nothing on
-this page is persisted or exported. To store adsb.lol positions, run the poller:
-`python scripts/adsb_poll.py --provider adsblol`.
+**Use:** personal and non-commercial. That is what adsb.fi, the main feed, allows.
+
+**What it cannot show:** every feed is a network of volunteers' receivers.
+Aircraft that do not transmit ADS-B, and low aircraft behind the Cordillera
+Central, can be missing from all of them. An aircraft that is not on the map may
+still be there.
 
 ## Function map
 
@@ -19,15 +21,15 @@ Every function in the recording and where it lives here.
 
 | Recording (adsb.lol) | `/live` equivalent | Code |
 |---|---|---|
-| Map pans/zooms from Puerto Rico to New York with live aircraft | MapLibre map, viewport remembered per browser, aircraft polled every 5 s (configurable) for the visible area | `pages/LiveAirspace.jsx`, `live/liveMapEngine.js` |
+| Map pans/zooms from Puerto Rico to New York with live aircraft | MapLibre map, viewport remembered per browser, aircraft refreshed every 5 s (configurable) for the visible area | `pages/LiveAirspace.jsx`, `live/liveMapEngine.js` |
 | Aircraft icons shaped by type, coloured by altitude, rotated by track | SDF silhouettes (airliner, heavy, small jet, prop, helicopter, glider, balloon, UAV, ground vehicle) tinted on the tar1090 altitude scale; red outline for squawk 7500/7600/7700 | `live/aircraftIcons.js`, `live/aircraftModel.js` |
 | Map dimmed | Map dim on by default at 45 %; `B` or Settings toggles and adjusts it | `liveMapEngine.setDim` |
-| **U** — only military aircraft | `military=true` → adsb.lol `/v2/mil` (global list, cut to the view) | `live_router.live_aircraft` |
+| **U** — only military aircraft | `military=true`: aircraft in the view that a feed flags as military | `live_router.live_aircraft` |
 | **H** — home / reset map | Returns to the home view (Puerto Rico; Settings can set it) and clears selection, follow and isolate | `LiveAirspace.resetMap` |
 | **T** — all tracks | Trails for every aircraft in view | `LiveAirspace.renderMap` |
 | Replay button (▶) | Replay bar; see below | `components/live/ReplayBar.jsx` |
 | Layers button + layer menu (`»` closes it) | Same entries, groups and order as the adsb.lol menu | `components/live/LayerMenu.jsx`, `live/sourceCatalog.js` |
-| `<` — sidebar | Aircraft list for the view (sortable: callsign, type, squawk, altitude, speed, distance, heading) and selected-aircraft details: registration, type, operator, altitudes, speed, vertical rate, position, source, route, trace size | `components/live/AircraftSidebar.jsx` |
+| `<` — sidebar | Aircraft list for the view (sortable: callsign, type, squawk, altitude, speed, distance, heading) and selected-aircraft details: registration, type, operator, altitudes, speed, vertical rate, position, position type, reporting feeds, route, trace size | `components/live/AircraftSidebar.jsx` |
 | Fullscreen | Fullscreen API on the document (the map is the application backdrop, ADR-0004); CSS fallback where the API is missing (iPhone) | `LiveAirspace.toggleFullscreen` |
 | Settings cog | Units (nautical / imperial / metric), map dim, range-ring distances, refresh interval, local time zone, set home, reset | `components/live/SettingsPanel.jsx` |
 | **L** — labels | Callsign labels | `aircraftModel.labelText` |
@@ -39,7 +41,7 @@ Every function in the recording and where it lives here.
 | **R** — follow a random plane | Picks a random airborne aircraft in view, selects and follows it | `LiveAirspace.followRandom` |
 | **F** — follow | Keeps the selected aircraft centred | `LiveAirspace.renderMap` |
 | Selecting an aircraft | Loads its full-day trace and route; the trail is drawn coloured by altitude | `live_router.live_trace`, `live_router.live_routes` |
-| `+` / `−`, scale bar in NM, attribution | Zoom buttons, MapLibre scale bar following the unit setting, full attribution (Esri, OSM, adsb.lol ODbL, …) | `liveMapEngine` |
+| `+` / `−`, scale bar in NM, attribution | Zoom buttons, MapLibre scale bar following the unit setting, full attribution (Esri, OSM, the aircraft feeds, …) | `liveMapEngine` |
 | Keyboard letters in button titles | `U H T L O K M P I R F`, `Y` replay, `B` dim, `Esc` clear | `LiveAirspace` keydown handler |
 
 ### Replay bar
@@ -65,28 +67,84 @@ already known to be military.
 
 ### Aircraft data (through the backend)
 
-The browser cannot call these directly: api.adsb.lol sends no CORS headers, and
-replay chunks are ~15 MB. All aircraft data is © adsb.lol contributors under
-ODbL 1.0, credited in the map attribution and the sidebar.
+One collector in the backend (`adsb/collector.py`) polls the feeds for the
+monitored area, 250 NM around 18.25, -66.65, and every browser tab reads its
+result. More tabs cost no more requests. It polls while a page is open or the
+recorder is on, and stops a minute after neither is true.
 
-| Feed | Upstream | Backend endpoint |
+| Feed | Role | Asked every | Allowance | Terms |
+|---|---|---|---|---|
+| [adsb.fi](https://adsb.fi) | main feed | 5 s | 1 request/s | personal, non-commercial; credit with a link |
+| [OpenSky Network](https://opensky-network.org) | second network | 10 min; 60 s with an account | 400 credits a day; 4,000 with a free account | research and non-commercial |
+| [adsb.lol](https://adsb.lol) | backup, traces, replay | 5 min | 500 requests a day | ODbL 1.0 |
+| [FlyItalyADSB](https://flyitalyadsb.com) | optional, off without a key | 30 s | set by the key | see its site |
+
+Allowances are counted on disk (`adsb/providers/budget.py`), so a restart does not
+reset them, and corrected from the servers' rate-limit headers. If adsb.fi fails,
+adsb.lol takes over: every 30 s at first, then at the pace that makes the rest of
+its day's requests last. It keeps 100 for lookups, or 10 once an outage has used
+the rest. Positions older than two minutes are not shown as live, so late in a long
+outage the map can be empty between two answers; the page then says that no feed
+answered.
+
+The feeds are combined per aircraft (`adsb/fusion.py`). The newest position wins
+and the others only fill in missing fields. Each aircraft lists the feeds that
+report it. Positions that two feeds put impossibly far apart are flagged, never
+averaged. Addresses that are not ICAO addresses keep their `~` mark, so they are
+not mixed up with a real airframe.
+
+| Data | Upstream | Backend endpoint |
 |---|---|---|
-| Live aircraft for the view | `https://api.adsb.lol/v2/point/{lat}/{lon}/{radius_nm}` (radius ≤ 250 NM) | `GET /api/console/live/aircraft?bbox=` |
-| Military only (U) | `https://api.adsb.lol/v2/mil` | `GET /api/console/live/aircraft?bbox=&military=true` |
-| Selected aircraft outside the view | `https://api.adsb.lol/v2/hex/{hex}` | `…/aircraft?hex=` |
+| Aircraft in the view | the collector inside the monitored area; adsb.fi directly outside it | `GET /api/console/live/aircraft?bbox=` |
+| Military only (U) | the same answer, filtered by the feeds' military flag | `GET /api/console/live/aircraft?bbox=&military=true` |
+| Selected aircraft outside the view | the collector, then the feeds | `…/aircraft?hex=` |
 | Traces | `https://adsb.lol/data/traces/{xx}/trace_full_{hex}.json` (today), `https://adsb.lol/globe_history/YYYY/MM/DD/traces/…` (past days) | `GET /api/console/live/trace/{hex}?date=` |
 | Replay | `https://adsb.lol/globe_history/YYYY/MM/DD/heatmap/NN.bin.ttf` | `GET /api/console/live/replay?ts=&bbox=&window_s=` |
-| Routes | `POST https://api.adsb.lol/api/0/routeset` | `POST /api/console/live/routes` |
+| Routes | adsbdb, then `POST https://api.adsb.lol/api/0/routeset` | `POST /api/console/live/routes` |
+| Registration and type, when no feed has them | adsbdb, then hexdb.io | with the aircraft |
+| Feed health, allowances and the recorder | — | `GET /api/console/live/sources` |
 | Feed configuration | — | `GET /api/console/live/status` |
 
-When the view is wider than the 250 NM upstream radius, the status line says
-"zoom in for full coverage". Upstream failures come back with HTTP 200 and
-`status: "upstream_unavailable"` plus a fixed, user-safe reason, which the page
-shows; the underlying error (URLs, network details) is only written to the
-backend log. Malformed requests are HTTP 422.
+Routes and airframes are cached on disk. A route is looked up by callsign, so it
+is the usual route of that flight number, not proof of this flight's route.
 
-The adsb.lol web map's own `re-api` endpoint is behind a bot-verification
-challenge and is not used.
+Upstream failures come back with HTTP 200 and `status: "upstream_unavailable"`
+plus a fixed, user-safe reason, which the page shows; the underlying error (URLs,
+network details) is only written to the backend log. Malformed requests are
+HTTP 422. The browser cannot call the feeds itself: api.adsb.lol sends no CORS
+headers, and replay chunks are ~15 MB.
+
+Not used: the adsb.lol map's own `re-api` endpoint (behind a bot check),
+airplanes.live, ADS-B Exchange and the FR24 API (paid or feeders only), and
+AvioADSB (no aircraft within 100 NM of Puerto Rico when tested on 2026-12-29).
+
+### Sources panel and recorder
+
+The database button at the top opens **Data sources**: for each feed, whether it
+answers, when it last did, how many aircraft it sees, how many no other feed sees,
+and what is left of its allowance.
+
+**Start recording** stores positions in `adsb_state_vectors`
+(`data/skywatcher.db`), where the recorded-tracks layers of the other map views
+read them. A Guest session cannot start or stop it.
+
+- Steady flight is stored every 30 s; low, turning or climbing flight every 10 s;
+  parked aircraft every 15 min.
+- Rows are kept 30 days (`ADSB_RETENTION_DAYS`). A position takes about 300 bytes.
+  At the busy-afternoon rate measured on 2026-12-29 (110 aircraft, 4 positions a
+  second) that is about 100 MB a day, so at most about 3 GB for 30 days of
+  recording around the clock.
+- `adsb_collection_log` records when each feed was answering, so a gap in the
+  data can be told from an empty sky.
+- One recorder at a time can write to a database.
+- Rows carry their feeds' licence. `scripts/federation_export.py` refuses to
+  export them.
+- In the desktop app the recorder starts by itself in an Operator session. The
+  Launch Pad option **Record live aircraft while the app is open** turns that off.
+  Run any other way, the backend records only when told to.
+
+On a computer that stays on, `python scripts/adsb_poll.py --loop` records without
+the app. `python scripts/adsb_coverage.py` compares what each feed sees.
 
 ### Basemaps and overlays (fetched by the browser)
 
@@ -137,6 +195,12 @@ and **Range rings** (100/150/200 by default, around your position or home).
 | Variable | Default | Purpose |
 |---|---|---|
 | `OPENAIP_API_KEY` | unset | Enables the openAIP overlay (backend only; never sent to the browser) |
+| `OPENSKY_CLIENT_ID`, `OPENSKY_CLIENT_SECRET` | unset | Free OpenSky account: ten times the credits, polled every 60 s |
+| `FLYITALYADSB_API_KEY` | unset | Turns on FlyItalyADSB |
+| `ADSB_AREA_LAT`, `ADSB_AREA_LON`, `ADSB_AREA_RADIUS_NM` | `18.25`, `-66.65`, `250` | Monitored area (radius at most 250) |
+| `ADSB_COLLECTOR_AUTOSTART` | unset | `1` starts the recorder with the backend, `0` never does; unset, only a desktop Operator session starts it. A Guest session never records |
+| `ADSB_RETENTION_DAYS` | `30` | How long recorded positions are kept |
+| `ADSB_CACHE_DIR` | `data/cache/adsb` | allowance counters and looked-up routes and airframes |
 | `ADSBLOL_API_BASE` | `https://api.adsb.lol` | adsb.lol API |
 | `ADSBLOL_SITE_BASE` | `https://adsb.lol` | traces and replay chunks |
 | `ADSBLOL_CACHE_TTL_S` | `2` | identical requests within this window are answered from memory |
@@ -150,8 +214,13 @@ viewport under `skywatcher.live.viewport.v1`.
 ## Tests
 
 - Backend: `tests/test_adsb_heatmap.py`, `tests/test_adsb_lol_provider.py`,
-  `tests/test_console_live_api.py` (fake HTTP; no network).
+  `tests/test_adsb_provider.py`, `tests/test_adsb_budget.py`,
+  `tests/test_adsb_fusion.py`, `tests/test_adsb_collector.py`,
+  `tests/test_adsb_lookups.py`, `tests/test_adsb_sink.py`,
+  `tests/test_adsb_coverage.py`, `tests/test_console_live_api.py` (fake HTTP; no
+  network).
 - Frontend unit: `frontend/src/live/*.test.js`,
+  `frontend/src/components/live/SourcesPanel.test.jsx`,
   `frontend/src/components/live/LiveControls.test.jsx` — including a check that
   the layer menu lists exactly the recording's entries in order.
 - E2E: the `live airspace map …` test in `frontend/tests/gui-parity.spec.mjs`
@@ -160,7 +229,7 @@ viewport under `skywatcher.live.viewport.v1`.
 ## Known limits
 
 - openAIP needs a free API key; without it the overlay is disabled in the menu.
-- The routeset API often answers with no body; the sidebar then shows the route
-  as unknown.
+- Many callsigns, above all private and military ones, have no published route;
+  the sidebar then shows it as unknown.
 - Replay covers complete half hours only, as on adsb.lol.
 - Some IFR High chart tiles do not exist upstream (open ocean) and return 404.

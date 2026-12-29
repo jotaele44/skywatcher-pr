@@ -81,8 +81,16 @@ def _crossing(area: gq.QueryArea, a: TrackPoint, b: TrackPoint, a_inside: bool) 
     return (lo + hi) / 2
 
 
+# Two samples further apart than this are not one flight path: the aircraft landed,
+# left coverage, or nobody was recording. (Parked aircraft are sampled every 15 min.)
+MAX_GAP_S = 1200
+
+
 def time_in_area(points: Sequence[TrackPoint], area: gq.QueryArea) -> dict[str, Any]:
-    """Entry/exit intervals of one time-ordered track inside ``area``."""
+    """Entry/exit intervals of one time-ordered track inside ``area``.
+
+    Nothing is inferred across a gap longer than ``MAX_GAP_S``.
+    """
     pts = sorted(points, key=lambda p: p.t)
     flags = [contains(area, p.lon, p.lat) for p in pts]
     intervals: list[dict[str, Any]] = []
@@ -90,7 +98,11 @@ def time_in_area(points: Sequence[TrackPoint], area: gq.QueryArea) -> dict[str, 
     start: float | None = pts[0].t if pts and flags[0] else None
     for i in range(1, len(pts)):
         a, b = pts[i - 1], pts[i]
-        if flags[i - 1] != flags[i]:
+        if b.t - a.t > MAX_GAP_S:
+            if start is not None:
+                intervals.append({"enter": start, "exit": a.t, "open_at_end": True})
+            start = b.t if flags[i] else None
+        elif flags[i - 1] != flags[i]:
             at = a.t + (b.t - a.t) * _crossing(area, a, b, flags[i - 1])
             if flags[i]:
                 start = at

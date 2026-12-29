@@ -102,6 +102,9 @@ export function normalizeAircraft(raw = {}, nowMs = Date.now()) {
     rssi: num(raw.rssi),
     messages: num(raw.messages),
     outside_view: Boolean(raw.outside_view),
+    sources: Array.isArray(raw.sources) ? raw.sources : [],
+    position_conflict: Boolean(raw.position_conflict),
+    identity_source: raw.identity_source || null,
     updated_ms: nowMs - (num(raw.seen_pos) ?? 0) * 1000,
     shape: shapeFor(raw),
   };

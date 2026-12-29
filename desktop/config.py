@@ -136,6 +136,8 @@ LAUNCHPAD = {
          "description": "Overview of observations, readiness and recent activity."},
         {"route": "/console", "label": "Interactive Console",
          "description": "Query aircraft profiles, flights and the review queue."},
+        {"route": "/live", "label": "Live Airspace",
+         "description": "Live aircraft around Puerto Rico, replay and recorder."},
         {"route": "/observations", "label": "Airspace Observations"},
         {"route": "/aircraft", "label": "Aircraft Profiles"},
         {"route": "/fr24", "label": "FR24 Intake"},
@@ -159,8 +161,8 @@ LAUNCHPAD = {
         "label": "Guest",
         "description": (
             "Read-only. Browse, query, map and export everything; archiving "
-            "snapshots, editing records, screenshot intake runs and camera "
-            "submissions or decisions are refused."
+            "snapshots, editing records, screenshot intake runs, recording live "
+            "aircraft and camera submissions or decisions are refused."
         ),
     },
     # No token_env: with PRII_WRITE_TOKEN unset the backend already accepts
@@ -168,7 +170,7 @@ LAUNCHPAD = {
     "operator": {
         "label": "Operator",
         "description": (
-            "Full access from this computer: archive flight-corpus snapshots, "
+            "Full access from this computer: record live aircraft, archive flight-corpus snapshots, "
             "edit records, run screenshot intake, and accept or decide "
             "sky-camera submissions."
         ),
@@ -201,6 +203,20 @@ LAUNCHPAD = {
         ]
     },
     "options": [
+        {
+            "id": "adsb_recorder_autostart",
+            "label": "Record live aircraft while the app is open",
+            "kind": "choice",
+            "env": "ADSB_COLLECTOR_AUTOSTART",
+            "default": "1",
+            "choices": [["1", "On (default)"], ["0", "Off"]],
+            "operator_only": True,
+            "help": (
+                "Stores aircraft positions within 250 NM of Puerto Rico in the local "
+                "database for 30 days, up to about 100 MB a day. It can also be started and stopped in the "
+                "Data sources panel of the Live Airspace page."
+            ),
+        },
         {
             "id": "camera_submissions_per_hour",
             "label": "Sky-camera submissions per hour",

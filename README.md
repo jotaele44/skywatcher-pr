@@ -57,22 +57,25 @@ python scripts/skywatcher_query.py --deterministic "what recurring routes are ne
 See [docs/CRAFT_PROFILES_AND_QUERY.md](docs/CRAFT_PROFILES_AND_QUERY.md) for the data
 flow, confidence grading, and the `POST /api/query` endpoint.
 
-## Live airspace map (adsb.lol equivalent)
+## Live airspace map
 
-The dashboard's **Live Airspace** page (`/live`) reproduces the adsb.lol web map:
+The dashboard's **Live Airspace** page (`/live`) combines free ADS-B
+networks on one map with the controls of the adsb.lol web map:
 live aircraft, the U/H/T/replay and L/O/K/M/P/I/R/F controls, the full layer menu
 (Esri, OpenStreetMap, OpenFreeMap, NASA GIBS, FAA VFR/IFR charts, TFRs, Special Use
 Airspace, NEXRAD, NOAA infrared/radar, RainViewer, openAIP, DWD RADOLAN and the
 military airspace layers), the aircraft sidebar and half-hour replay. Aircraft
-data comes from adsb.lol (ODbL 1.0) through `/api/console/live/*`
-(`server/backend/console/live_router.py`, `adsb/providers/adsblol.py`,
-`adsb/heatmap.py`). Nothing on the page is persisted; to store positions run
-`python scripts/adsb_poll.py --provider adsblol`. The openAIP overlay needs
-`OPENAIP_API_KEY` on the backend.
+data comes from adsb.fi, OpenSky and adsb.lol through `/api/console/live/*`
+(`server/backend/console/live_router.py`, `adsb/collector.py`); personal,
+non-commercial use only. The page's **Data sources** panel shows each feed's health
+and starts and stops the recorder, which stores positions in `data/skywatcher.db`.
+Without the app, `python scripts/adsb_poll.py --loop` records the same way. The
+openAIP overlay needs `OPENAIP_API_KEY` on the backend.
 
 See [docs/console/LIVE_AIRSPACE.md](docs/console/LIVE_AIRSPACE.md) for the
 function-by-function map and every data source, and
-[ADR-0003](docs/adr/0003-live-public-feed-map.md) for the decision.
+[ADR-0003](docs/adr/0003-live-public-feed-map.md) and
+[ADR-0005](docs/adr/0005-multi-feed-collector-and-recorder.md) for the decisions.
 
 ## One map, six views
 

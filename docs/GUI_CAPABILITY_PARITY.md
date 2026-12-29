@@ -88,8 +88,8 @@ What the spec observes, per dimension:
 
 The run uses no outside network, so CI and a local run observe the same thing.
 The spec aborts every browser request to a host other than the frontend and the
-backend (map tiles, video embeds). The config points the backend's one outside
-feed, adsb.lol behind `/live`, at a closed local port, so the backend answers as
+backend (map tiles, video embeds). The config points the backend's outside
+feeds, the ones behind `/live`, at a closed local port, so the backend answers as
 it does offline (HTTP 200, status `upstream_unavailable`) and the data check
 asserts that `/live` says so.
 

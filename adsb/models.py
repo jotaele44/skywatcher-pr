@@ -13,7 +13,10 @@ from typing import Any
 
 @dataclass
 class StateVector:
-    """A single aircraft state observation (OpenSky ``/states/all`` record)."""
+    """A single aircraft state observation (OpenSky ``/states/all`` units).
+
+    ``icao24`` keeps readsb's leading ``~`` on addresses that are not ICAO ones.
+    """
 
     icao24: str
     callsign: str | None
@@ -31,6 +34,13 @@ class StateVector:
     squawk: str | None
     position_source: int | None
     provider: str = "opensky"
+    registration: str | None = None
+    aircraft_type: str | None = None
+    db_flags: int | None = None  # readsb: 1 military, 2 interesting, 4 PIA, 8 LADD
+    source_type: str | None = None  # readsb: adsb_icao, mlat, tisb_other, ...
+    sources: list[str] | None = None  # every feed that reported this aircraft
+    license: str | None = None
+    position_conflict: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -50,4 +60,11 @@ class StateVector:
             "geo_altitude": self.geo_altitude,
             "squawk": self.squawk,
             "position_source": self.position_source,
+            "registration": self.registration,
+            "aircraft_type": self.aircraft_type,
+            "db_flags": self.db_flags,
+            "source_type": self.source_type,
+            "sources": self.sources,
+            "license": self.license,
+            "position_conflict": self.position_conflict,
         }

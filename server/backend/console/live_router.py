@@ -1,30 +1,38 @@
 """Live public-feed endpoints for the /live airspace map.
 
-These endpoints proxy the keyless adsb.lol community aggregator (ODbL-1.0
-data) and the key-gated openAIP tile service for the browser. The browser
-cannot call those services directly: api.adsb.lol sends no CORS headers, the
-replay chunks are ~15 MB each and are cut down here to the viewport, and the
+Live aircraft come from one shared collector (``adsb/collector.py``) that fuses
+adsb.fi, OpenSky and adsb.lol, so several map tabs cost no extra upstream
+requests. Traces and replay come from adsb.lol, routes from adsbdb and then
+adsb.lol, tiles from the key-gated openAIP. The browser cannot call these
+services directly: they send no CORS headers or share one per-address allowance,
+the replay chunks are ~15 MB each and are cut down here to the viewport, and the
 openAIP key must not ship in the frontend bundle.
 
 Upstream failures are reported in-band (``status`` plus ``reason``) with HTTP
 200, because the backend itself is healthy; the GUI renders them as offline or
-stale states. Malformed requests are HTTP 422. Nothing here is persisted:
-``scripts/adsb_poll.py --provider adsblol`` is the persistence path.
+stale states. Malformed requests are HTTP 422. Nothing is stored unless the
+recorder is running; ``POST /recorder/start`` and ``/stop`` are the only writes
+and need the backend's write guard.
 """
 
 from __future__ import annotations
 
 import logging
 import os
+import threading
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response
 
 from adsb import config as adsb_config
+from adsb.collector import Collector, RecorderError
 from adsb.heatmap import HeatmapFormatError, chunk_index, decode_heatmap
+from adsb.providers import get_provider
 from adsb.providers.adsblol import (
     ATTRIBUTION,
     LICENSE,
@@ -44,29 +52,75 @@ logger = logging.getLogger(__name__)
 # network errors) is logged server-side only.
 UPSTREAM_REASON = "adsb.lol could not be reached or returned an error; details are in the backend log."
 NOT_FOUND_REASONS = {
-    "adsblol.aircraft": "adsb.lol returned no data for this request.",
-    "adsblol.military": "adsb.lol returned no data for this request.",
     "adsblol.trace": "adsb.lol has no trace for this aircraft on this day.",
     "adsblol.replay": "adsb.lol has no replay data for this time.",
-    "adsblol.routes": "adsb.lol returned no route data.",
+    "live.routes": "No route data was returned.",
 }
+LIVE_REASON = "No live aircraft feed could be reached; see Sources. Details are in the backend log."
+ROUTES_REASON = "The route services could not be reached; details are in the backend log."
+# One adsbdb request per callsign, so only this many per call; the rest go to
+# adsb.lol, which takes up to 100 in one request.
+MAX_ADSBDB_ROUTES = 10
 DECODE_REASON = "The adsb.lol replay chunk could not be decoded."
 
 OPENAIP_TILE_URL = os.getenv(
     "OPENAIP_TILE_URL", "https://api.tiles.openaip.net/api/data/openaip/{z}/{x}/{y}.png"
 )
 REPLAY_FIELDS = ["hex", "lat", "lon", "alt_baro", "gs", "source_type", "flight", "squawk"]
-_PROVIDER: AdsbLolProvider | None = None
+_COLLECTOR: Collector | None = None
+_COLLECTOR_GUARD = threading.Lock()
+_recorder_db: Callable[[], Path] | None = None
+
+
+def bind_recorder_db(path: Callable[[], Path]) -> None:
+    """Where the recorder writes; ``server/backend/main.py`` supplies its ADS-B database."""
+
+    global _recorder_db
+    _recorder_db = path
 
 
 def get_live_provider() -> AdsbLolProvider:
-    global _PROVIDER
-    if _PROVIDER is None:
-        _PROVIDER = AdsbLolProvider()
-    return _PROVIDER
+    # The registry's instance: it shares one daily allowance with the collector.
+    provider = get_provider("adsblol")
+    assert isinstance(provider, AdsbLolProvider)
+    return provider
+
+
+def get_live_collector() -> Collector:
+    global _COLLECTOR
+    with _COLLECTOR_GUARD:
+        if _COLLECTOR is None:
+            _COLLECTOR = Collector(db_path=_recorder_db)
+        return _COLLECTOR
+
+
+def start_recorder_if_configured() -> None:
+    """Called once when the backend starts (see ``adsb.config.recorder_autostart``)."""
+
+    if not adsb_config.recorder_autostart():
+        return
+    try:
+        get_live_collector().start_recording()
+    except RecorderError as exc:
+        logger.warning("ADS-B recorder not started: %s", exc)
+
+
+def shutdown_collector() -> None:
+    global _COLLECTOR
+    with _COLLECTOR_GUARD:
+        collector, _COLLECTOR = _COLLECTOR, None
+    if collector is not None:
+        collector.shutdown()
+
+
+def require_recorder_access() -> None:
+    """Placeholder for the write guard; fails closed until main.py binds it."""
+
+    raise HTTPException(status_code=503, detail="Recorder access is not configured")
 
 
 LiveProvider = Annotated[AdsbLolProvider, Depends(get_live_provider)]
+LiveCollector = Annotated[Collector, Depends(get_live_collector)]
 
 
 def _openaip_key() -> str:
@@ -96,6 +150,22 @@ def _source(feed: str, url: str | None = None) -> dict[str, Any]:
     }
 
 
+def _fused_source(feed: str, used: list[dict[str, Any]], recording: bool) -> dict[str, Any]:
+    """Provenance of a fused answer: every feed that contributed, with its terms."""
+
+    return {
+        "provider": ", ".join(item["label"] for item in used),
+        "feed": feed,
+        "feeds": [{key: item[key] for key in ("id", "label", "url", "license", "attribution")} for item in used],
+        "license": "; ".join(dict.fromkeys(item["license"] for item in used)),
+        "attribution": ", ".join(item["attribution"] for item in used),
+        "redistributable": bool(used) and all(item["redistributable"] for item in used),
+        "source_family": "operational_position",
+        "source_method": "public_aggregator_api",
+        "persisted": recording,
+    }
+
+
 def _log_safe(value: object) -> str:
     """Single-line text for logs, so upstream or request text cannot forge log lines."""
 
@@ -109,7 +179,7 @@ def _unavailable(feed: str, exc: Exception, **extra: Any) -> dict[str, Any]:
     elif isinstance(exc, HeatmapFormatError):
         reason = DECODE_REASON
     else:
-        reason = UPSTREAM_REASON
+        reason = {"live.routes": ROUTES_REASON}.get(feed, UPSTREAM_REASON)
     return {
         "feed": feed,
         "status": "upstream_unavailable",
@@ -139,11 +209,11 @@ def live_status() -> dict[str, Any]:
         "generated_at_utc": _now_iso(),
         "network_required": True,
         "feeds": [
-            {"id": "adsblol.aircraft", "label": "Live aircraft (adsb.lol /v2/point)", "status": "configured", "endpoint": "/api/console/live/aircraft"},
-            {"id": "adsblol.military", "label": "Military aircraft (adsb.lol /v2/mil)", "status": "configured", "endpoint": "/api/console/live/aircraft?military=true"},
+            {"id": "live.aircraft", "label": "Live aircraft (adsb.fi, OpenSky, adsb.lol)", "status": "configured", "endpoint": "/api/console/live/aircraft"},
+            {"id": "live.military", "label": "Military aircraft (same feeds, military flag)", "status": "configured", "endpoint": "/api/console/live/aircraft?military=true"},
             {"id": "adsblol.trace", "label": "Aircraft traces (adsb.lol traces / globe_history)", "status": "configured", "endpoint": "/api/console/live/trace/{hex}"},
             {"id": "adsblol.replay", "label": "Replay (adsb.lol globe_history heatmap chunks)", "status": "configured", "endpoint": "/api/console/live/replay"},
-            {"id": "adsblol.routes", "label": "Flight routes (adsb.lol routeset)", "status": "configured", "endpoint": "/api/console/live/routes"},
+            {"id": "live.routes", "label": "Flight routes (adsbdb, then adsb.lol)", "status": "configured", "endpoint": "/api/console/live/routes"},
             {
                 "id": "openaip.tiles",
                 "label": "openAIP aeronautical tiles",
@@ -161,7 +231,7 @@ def live_status() -> dict[str, Any]:
         },
         "openaip": {"configured": openaip_ready},
         "policy": {
-            "persisted": False,
+            "persisted": "only while the recorder runs; see /api/console/live/sources",
             "bot_protected_endpoints_used": False,
             "fr24_scraping": False,
             "upstream_errors_in_band": True,
@@ -171,22 +241,32 @@ def live_status() -> dict[str, Any]:
 
 @router.get("/aircraft")
 def live_aircraft(
-    provider: LiveProvider,
+    collector: LiveCollector,
     bbox: str = Query(..., description="west,south,east,north"),
-    military: bool = Query(False, description="Only military aircraft (adsb.lol /v2/mil)"),
+    military: bool = Query(False, description="Only aircraft flagged military by the feeds"),
     hex: str | None = Query(None, description="Comma-separated ICAO addresses to include even outside the view"),
 ) -> dict[str, Any]:
     box = _bbox(bbox)
     hexes = [part for part in (hex or "").split(",") if part.strip()]
-    feed = "adsblol.military" if military else "adsblol.aircraft"
+    feed = "live.military" if military else "live.aircraft"
     try:
         hexes = [normalize_hex(part) for part in hexes]
     except ProviderError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     try:
-        result = provider.fetch_aircraft(box, military=military, hexes=hexes)
+        result = collector.live_aircraft(box, military=military, hexes=hexes)
     except ProviderError as exc:
-        return _unavailable(feed, exc, aircraft=[], bbox=box)
+        logger.warning("live feed %s unavailable: %s", feed, _log_safe(exc))
+        return {
+            "feed": feed,
+            "status": "upstream_unavailable",
+            "reason": LIVE_REASON,
+            "fetched_at_utc": _now_iso(),
+            "source": _fused_source(feed, [], False),
+            "aircraft": [],
+            "bbox": box,
+        }
+    used = [item for item in collector.feed_status() if item["id"] in result["feeds"]]
     return {
         "feed": feed,
         "status": "available",
@@ -199,8 +279,52 @@ def live_aircraft(
         "coverage": result["coverage"],
         "count": len(result["aircraft"]),
         "aircraft": result["aircraft"],
-        "source": _source(feed, result.get("upstream_url")),
+        "source": _fused_source(feed, used, bool(collector.recorder_status()["recording"])),
     }
+
+
+@router.get("/sources")
+def live_sources(collector: LiveCollector) -> dict[str, Any]:
+    """Every feed's health, remaining allowance and contribution, plus the recorder."""
+
+    recorder = collector.recorder_status()
+    return {
+        "generated_at_utc": _now_iso(),
+        "area": {"lat": collector.lat, "lon": collector.lon, "radius_nm": collector.radius_nm},
+        "sources": [
+            {
+                **{key: value for key, value in row.items() if key not in ("last_success", "retry_at", "allowance")},
+                "last_success_utc": _iso(row["last_success"]),
+                "retry_at_utc": _iso(row["retry_at"]),
+                "allowance": {
+                    "limit": row["allowance"]["limit"],
+                    "remaining": row["allowance"]["remaining"],
+                    "resets_at_utc": _iso(row["allowance"]["resets_at"]),
+                },
+            }
+            for row in collector.feed_status()
+        ],
+        "recorder": {
+            **{key: value for key, value in recorder.items() if key != "since"},
+            "since_utc": _iso(recorder["since"]),
+        },
+        "note": "Volunteer receivers cannot see everything. An aircraft missing here was not received; it may still be there.",
+    }
+
+
+@router.post("/recorder/start", dependencies=[Depends(require_recorder_access)])
+def start_recorder(collector: LiveCollector) -> dict[str, Any]:
+    try:
+        collector.start_recording()
+    except RecorderError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return live_sources(collector)
+
+
+@router.post("/recorder/stop", dependencies=[Depends(require_recorder_access)])
+def stop_recorder(collector: LiveCollector) -> dict[str, Any]:
+    collector.stop_recording()
+    return live_sources(collector)
 
 
 @router.get("/trace/{hex_id}")
@@ -292,27 +416,67 @@ def live_replay(
     }
 
 
+def _routes_source(services: list[str]) -> dict[str, Any]:
+    return {
+        "provider": ", ".join(services),
+        "feed": "live.routes",
+        "source_family": "schedule_lookup",
+        "source_method": "public_aggregator_api",
+        "caution": "A scheduled route for the callsign, not proof of where this flight is going.",
+        "persisted": False,
+    }
+
+
 @router.post("/routes")
 def live_routes(
     payload: Annotated[dict[str, Any], Body(description='{"planes": [{"callsign", "lat", "lng"}]}')],
     provider: LiveProvider,
+    collector: LiveCollector,
 ) -> dict[str, Any]:
     planes = payload.get("planes")
     if not isinstance(planes, list) or not all(isinstance(plane, dict) for plane in planes):
         raise HTTPException(status_code=422, detail="planes must be a list of objects")
     try:
-        routes = provider.fetch_routes(planes)
+        cleaned = [
+            {
+                "callsign": str(plane.get("callsign") or "").strip().upper(),
+                "lat": float(plane.get("lat") or 0),
+                "lng": float(plane.get("lng") or 0),
+            }
+            for plane in planes[:100]
+        ]
     except (TypeError, ValueError) as exc:
         raise HTTPException(status_code=422, detail="planes need a callsign and numeric lat/lng") from exc
-    except ProviderError as exc:
-        return _unavailable("adsblol.routes", exc, routes=[])
+    found: dict[str, dict[str, Any]] = {}
+    failure: ProviderError | None = None
+    for plane in cleaned[:MAX_ADSBDB_ROUTES]:
+        try:
+            route = collector.lookups.route(plane["callsign"], plane["lat"], plane["lng"])
+        except ProviderError as exc:
+            failure = exc
+            break  # the service is down; do not wait for it once per callsign
+        if route:
+            found[plane["callsign"]] = route
+    # adsb.lol fills the unknown ones, and those whose schedule the aircraft is nowhere near.
+    rest = [plane for plane in cleaned if found.get(plane["callsign"], {}).get("plausible", False) is False]
+    if rest:
+        try:
+            for route in provider.fetch_routes(rest):
+                known = found.get(route["callsign"])
+                if known is None or route.get("plausible"):
+                    found[route["callsign"]] = {**route, "source": "adsb.lol"}
+            failure = None
+        except ProviderError as exc:
+            failure = exc
+    if failure is not None and not found:
+        return {**_unavailable("live.routes", failure, routes=[]), "source": _routes_source([])}
     return {
-        "feed": "adsblol.routes",
+        "feed": "live.routes",
         "status": "available",
         "reason": None,
         "fetched_at_utc": _now_iso(),
-        "routes": routes,
-        "source": _source("adsblol.routes", f"{provider.api_base}/api/0/routeset"),
+        "routes": list(found.values()),
+        "source": _routes_source(sorted({route["source"] for route in found.values()})),
     }
 
 
