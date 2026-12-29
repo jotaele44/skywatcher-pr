@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "source_commit": "e6da057f3a6815d052cdc625d18f3e8758d5159b",
+  "source_commit": "1c5b643c36e577d84dba472e3437008d54690cf7",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -661,7 +661,7 @@
       "rationale": "Moves the shared map to the selected vessel with the map store's flyTo.",
       "evidence": [
         "frontend/src/pages/OceanWatcher.jsx:132",
-        "frontend/src/pages/OceanWatcher.jsx:268"
+        "frontend/src/pages/OceanWatcher.jsx:279"
       ]
     },
     {
@@ -669,8 +669,8 @@
       "classification": "CLIENT_STATE",
       "rationale": "Fits the shared map to the area of the last vessel answer with the map store's fitBounds.",
       "evidence": [
-        "frontend/src/pages/OceanWatcher.jsx:330",
-        "frontend/src/pages/OceanWatcher.jsx:272"
+        "frontend/src/pages/OceanWatcher.jsx:341",
+        "frontend/src/pages/OceanWatcher.jsx:283"
       ]
     }
   ],
