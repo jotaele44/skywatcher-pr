@@ -256,7 +256,7 @@ An operator uploads CSV, KML, KMZ or GPX track files; FPIM parses them, the inge
 | ID | Component | Kind | Stages | Paths | Plan |
 |---|---|---|---|---|---|
 | ECO-CORR-01 | **GIS intelligence layer** — Puerto Rico infrastructure graph, corridor analysis, heatmaps and anomaly detection: the CORRIM tier that may combine SATIM imagery findings with FPIM flight and POI evidence. Root gis_intelligence.py is its re-export shim. | MODULE | Correlate | `src/skywatcher/corrim/gis_intelligence.py`<br>`gis_intelligence.py` | `KEEP` |
-| ECO-CORR-02 | **Scene context and review page** — Pairs a checked scene sweep with flight track, logged captures and utility records, ranks sites for review, and serves the Scene Sweep page. Includes the diagnostic, non-production model runner. | PACKAGE | Correlate, Review and export | `src/skywatcher/corrim/scene_context.py`<br>`server/backend/satim_scene_sweep_router.py`<br>`server/backend/scene_sweep_executor.py`<br>`frontend/src/pages/SceneSweep.jsx` | `KEEP` |
+| ECO-CORR-02 | **Scene context and review page** — Pairs a checked scene sweep with flight track, logged captures and utility records, ranks sites for review, and serves the Scene Sweep page. Includes the diagnostic, non-production model runner. | PACKAGE | Correlate, Review and export | `src/skywatcher/corrim/scene_context.py`<br>`src/skywatcher/corrim/map_position.py`<br>`server/backend/satim_scene_sweep_router.py`<br>`server/backend/scene_sweep_executor.py`<br>`frontend/src/pages/SceneSweep.jsx` | `KEEP` |
 
 ### AI imagery (ADR 0006)
 

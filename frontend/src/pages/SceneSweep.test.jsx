@@ -19,6 +19,7 @@ const RESPONSE = {
   saved_result: { schema_version: "v", frames: [{}] },
   report: {
     screen: { width_px: 100, height_px: 200, viewport_px: [0, 10, 100, 150] },
+    map_position: { status: "NOT_SET" },
     panel: { reading: { barometric_altitude_ft: "1,550" }, applies_to_visible_ground: false, reason: "The aircraft icon is not confirmed in the visible map area." },
     sites: [{ site_id: "S-001", salience: 4, feature_ids: ["F-001", "F-002"], cues: [{ cue: "PAIRED_STRUCTURES", weight: 1, feature_ids: ["F-001"] }], flight_track: { relation: "CROSSES", counted: false } }],
     features: [feature("F-001", "West tank", "CHECK_SUPPORTS"), feature("F-002", "Lane", "MODEL_ONLY", { path_px: [[1, 20], [50, 60]] }), feature("F-003", "Map pin", "REJECTED_BY_CHECK")],
@@ -86,6 +87,43 @@ describe("SceneSweep", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     expect(sweepScene).toHaveBeenCalledTimes(3);
+  });
+
+  it("positions an image from two points by replaying its own result", async () => {
+    render(<SceneSweep />);
+    await screen.findByTestId("sweep-mode");
+    add("a.png");
+    fireEvent.click(screen.getByRole("button", { name: "Sweep 1 image" }));
+    const panel = await screen.findByRole("group", { name: "Map position" });
+    const apply = within(panel).getByRole("button", { name: "Apply position" });
+    const type = (label, value) => fireEvent.change(within(panel).getByLabelText(label), { target: { value } });
+    type("Point 1 x pixel", "10");
+    type("Point 1 y pixel", "20");
+    type("Point 1 coordinates", "18.1, -66.2");
+    expect(apply).toHaveProperty("disabled", true);
+    type("Point 2 x pixel", "90");
+    type("Point 2 y pixel", "140");
+    type("Point 2 coordinates", "18.0, -66.1");
+
+    sweepScene.mockRejectedValueOnce({ data: { detail: "The two points do not fit a north-up map." } });
+    fireEvent.click(apply);
+    expect((await within(panel).findByRole("alert")).textContent).toMatch(/north-up/);
+
+    const report = {
+      ...RESPONSE.report,
+      map_position: { status: "SET_FROM_TWO_POINTS", metres_per_px: 0.5, point_error_m: 2 },
+      features: [feature("F-001", "West tank", "CHECK_SUPPORTS", { infrastructure: { status: "MATCH", detail: "2 records of this kind within 250 m." } })],
+    };
+    sweepScene.mockResolvedValueOnce({ ...RESPONSE, report });
+    fireEvent.click(apply);
+    expect((await within(panel).findByRole("list", { name: "Utility record results" })).textContent).toMatch(/West tank: match: 2 records/);
+    const body = sweepScene.mock.calls.at(-1)[0];
+    expect(body.get("result")).not.toBeNull(); // a replay, so no model is called
+    expect(JSON.parse(body.get("control_points"))[1]).toEqual({ x: 90, y: 140, lat: 18, lon: -66.1 });
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Remove position" }));
+    await waitFor(() => expect(within(panel).getByLabelText("Point 1 x pixel")).toHaveProperty("value", ""));
+    expect(sweepScene.mock.calls.at(-1)[0].get("control_points")).toBeNull();
   });
 
   it("skips files that are not images", async () => {

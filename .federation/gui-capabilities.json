@@ -1302,7 +1302,7 @@
       "classification": "analysis",
       "status": "active",
       "requires_terminal": false,
-      "rationale": "Scene Sweep: upload map screenshots or tiles and get a ranked list of sites to review, without saying what to look for. A vision model proposes features from a fixed prompt; code then checks position, overlays and shape, computes relations, and adds flight-track, logged-history and utility-record context. The page shows progress and failure per image with retry and stop, the overlay, evidence, ordinary explanations, checks and limits, a redacted export and a private replay file. The model runner is diagnostic and off unless configured (TheHub ADR 0006 owns production execution); a saved result works without it. Nothing is stored. The endpoint sits behind the app write guard because a live sweep costs money.",
+      "rationale": "Scene Sweep: upload map screenshots or tiles and get a ranked list of sites to review, without saying what to look for. A vision model proposes features from a fixed prompt; code then checks position, overlays and shape, computes relations, and adds flight-track, logged-history and utility-record context. Two points a person recognises position an image, by replaying its saved result, so features can be compared with recorded assets. The page shows progress and failure per image with retry and stop, the overlay, evidence, ordinary explanations, checks and limits, a redacted export and a private replay file. The model runner is diagnostic and off unless configured (TheHub ADR 0006 owns production execution); a saved result works without it. Nothing is stored. The endpoint sits behind the app write guard because a live sweep costs money.",
       "backend": {
         "files": [
           "server/backend/satim_scene_sweep_router.py",
@@ -1326,6 +1326,7 @@
         "files": [
           "fr24/rlsm_playhead.py",
           "src/skywatcher/core/resource_root.py",
+          "src/skywatcher/corrim/map_position.py",
           "src/skywatcher/corrim/scene_context.py",
           "src/skywatcher/satim/scene_sweep/__init__.py",
           "src/skywatcher/satim/scene_sweep/checks.py",
@@ -1341,6 +1342,9 @@
           "fr24/rlsm_playhead.py:parse_panel_text",
           "fr24/rlsm_playhead.py:read_screen_state",
           "src/skywatcher/core/resource_root.py:resource_root",
+          "src/skywatcher/corrim/map_position.py:MapPosition",
+          "src/skywatcher/corrim/map_position.py:MapPositionError",
+          "src/skywatcher/corrim/map_position.py:position_from_points",
           "src/skywatcher/corrim/scene_context.py:aircraft_history",
           "src/skywatcher/corrim/scene_context.py:infrastructure_lookup",
           "src/skywatcher/corrim/scene_context.py:rank_sites",
@@ -1381,6 +1385,7 @@
         ],
         "components": [
           "frontend/src/pages/SceneSweep.jsx",
+          "frontend/src/components/skywatcher/MapPosition.jsx",
           "frontend/src/lib/sceneSweep.js",
           "frontend/src/api/federationClient.js"
         ],

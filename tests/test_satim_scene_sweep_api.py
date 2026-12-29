@@ -96,6 +96,45 @@ def test_live_run_then_replay_gives_the_same_report(client, png, monkeypatch):
     assert again.json()["replayed"] is True and again.json()["report"] == body["report"]
 
 
+def test_control_points_position_a_replay_and_are_not_kept(client, png, monkeypatch, tmp_path):
+    (tmp_path / "hydro").mkdir()
+    # 1 px = 1 m around the first synthetic tank, whose centre is (370, 770).
+    lat, lon, metre = 18.123456, -66.123456, 1 / 111_320
+    (tmp_path / "hydro" / "features_tank.jsonl").write_text(
+        json.dumps({"feature_id": "TANK:TEST", "feature_type": "tank", "lat": lat, "lon": lon})
+    )
+    (tmp_path / "utility_assets.jsonl").write_text("")
+    monkeypatch.setenv("AGUAYLUZ_UTILITY_ASSETS", str(tmp_path / "utility_assets.jsonl"))
+    calls = []
+    fake = FakeClient(answer(), PANEL_TEXT)
+    monkeypatch.setenv("SKYWATCHER_SCENE_SWEEP_MODEL", "test-model")
+    real_run = executor.run
+    monkeypatch.setattr(executor, "run", lambda *args: calls.append(1) or real_run(*args, client_factory=lambda: fake))
+
+    def post(points, **files):
+        return client.post(URL, files={"file": ("a.png", png), **files}, data={"control_points": json.dumps(points)})
+
+    good = [
+        {"x": 370, "y": 770, "lat": lat, "lon": lon},
+        {"x": 970, "y": 370, "lat": lat + 400 * metre, "lon": lon + 600 * metre / 0.9504},
+    ]
+    refused = post([good[0], {**good[1], "lat": 99}])
+    assert refused.status_code == 422 and "Puerto Rico" in refused.json()["detail"]
+    assert calls == []  # a bad position costs nothing
+
+    plain = client.post(URL, files={"file": ("a.png", png)}).json()
+    assert {f["infrastructure"]["status"] for f in plain["report"]["features"]} == {"UNLOCATED"}
+    saved = {"result": ("r.json", json.dumps(plain["saved_result"]))}
+    placed = post(good, **saved)
+    body = placed.json()
+    assert placed.status_code == 200 and calls == [1] and body["replayed"] is True
+    assert body["report"]["features"][0]["infrastructure"]["distance_m"] < 5
+    assert body["saved_result"] == plain["saved_result"]
+    assert "18.123" not in placed.text and "66.123" not in placed.text
+    assert "TANK:TEST" not in json.dumps([body["export"], body["saved_result"]])
+    assert client.post(URL, files={"file": ("a.png", png)}, data={"control_points": "1" * 1001}).status_code == 422
+
+
 def test_the_request_holds_only_the_prompt_and_images(monkeypatch):
     monkeypatch.setenv("SKYWATCHER_SCENE_SWEEP_MODEL", "test-model")
     image = frame()

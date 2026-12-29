@@ -644,6 +644,29 @@ test("scene sweep opens a saved result and shows checked, ranked sites through t
   await page.getByLabel("Show rejected (1)").check();
   await expect(overlay.locator("[data-feature-id]")).toHaveCount(4);
 
+  // Two known points place the image, so the pair can be compared with recorded tanks.
+  const position = page.getByRole("group", { name: "Map position" });
+  await expect(page.getByRole("region", { name: "Feature detail" })).toContainText("unlocated");
+  const tank = await overlay.locator("[data-feature-id] rect").first().boundingBox();
+  await position.getByRole("button", { name: "Pick point 1" }).click();
+  await page.getByTestId("place-point").scrollIntoViewIfNeeded();
+  const drawn = await overlay.locator("[data-feature-id] rect").first().boundingBox();
+  expect(drawn.width).toBeCloseTo(tank.width, 0);
+  await page.mouse.click(drawn.x + drawn.width / 2, drawn.y + drawn.height / 2);
+  await expect(overlay.locator('[data-control-point="1"]')).toBeVisible();
+  const picked = Number(await position.getByLabel("Point 1 x pixel").inputValue());
+  expect(Math.abs(picked - 185)).toBeLessThanOrEqual(3);
+  await position.getByLabel("Point 1 coordinates").fill("18.6, -66.5");
+  await position.getByLabel("Point 2 x pixel").fill("485");
+  await position.getByLabel("Point 2 y pixel").fill("185");
+  await position.getByLabel("Point 2 coordinates").fill("18.6, -66.5");
+  await position.getByRole("button", { name: "Apply position" }).click();
+  await expect(position.getByRole("alert")).toContainText("north-up");
+  await position.getByLabel("Point 2 coordinates").fill("18.601797, -66.497157");
+  await position.getByRole("button", { name: "Apply position" }).click();
+  await expect(position.getByRole("list", { name: "Utility record results" })).toContainText("match: 2 records of this kind within 250 m");
+  await expect(position).toContainText("m per pixel");
+
   const download = page.waitForEvent("download");
   await sites.getByRole("button", { name: "Export (homes redacted)" }).click();
   expect((await download).suggestedFilename()).toBe("scene-sweep.export.json");

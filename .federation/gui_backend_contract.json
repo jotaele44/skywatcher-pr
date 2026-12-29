@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "source_commit": "b04df0e76d392ba93d8bff178b1cba8e1ac0cf45",
+  "source_commit": "9f94038a59b657abdf1cf5195c9764751d672547",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -643,8 +643,8 @@
       "classification": "CLIENT_STATE",
       "rationale": "Sets an in-memory flag that the sweep loop reads before it sends the next image, so no further request starts. The request in flight finishes and its result is kept. No backend call.",
       "evidence": [
-        "frontend/src/pages/SceneSweep.jsx:283",
-        "frontend/src/pages/SceneSweep.jsx:173"
+        "frontend/src/pages/SceneSweep.jsx:331",
+        "frontend/src/pages/SceneSweep.jsx:203"
       ]
     }
   ],

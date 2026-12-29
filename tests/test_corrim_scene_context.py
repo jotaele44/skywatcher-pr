@@ -3,6 +3,7 @@ import json
 import pytest
 
 from skywatcher.corrim import scene_context as sc
+from skywatcher.corrim.map_position import MapPosition, MapPositionError, position_from_points
 from tests.scene_sweep_fixtures import PANEL_TEXT, POOL, TANKS, TRACK, frame, in_view, raw
 
 
@@ -80,9 +81,81 @@ def test_infrastructure_lookup_states(tmp_path):
     assert look("VAE-INF-004", (18.0005, -66.0), path)["status"] == "MATCH"
     assert look("VAE-INF-004", (18.1, -66.0), path)["status"] == "NO_MATCH"
     assert look("VAE-INF-004", None, path)["status"] == "UNLOCATED"
-    assert look("VAE-INF-009", (18.0, -66.0), path)["status"] == "NO_COVERAGE"  # no tank records
+    assert look("VAE-INF-009", (18.0, -66.0), path)["status"] == "NO_COVERAGE"  # no tank file beside it
     assert look("VAE-INF-009", None, None)["status"] == "NO_COVERAGE"
     assert look("VAE-VEG-008", None, path) is None
+
+
+def write_tanks(tmp_path, *spots):
+    (tmp_path / "hydro").mkdir()
+    rows = [{"feature_id": f"T{i}", "feature_type": "tank", "lat": lat, "lon": lon} for i, (lat, lon) in enumerate(spots)]
+    rows.append({"feature_id": "NOWHERE", "feature_type": "tank", "lat": None, "lon": None})
+    (tmp_path / "hydro" / "features_tank.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    path = tmp_path / "utility_assets.jsonl"
+    path.write_text("")
+    return path
+
+
+def test_tanks_come_from_the_hydro_inventory_and_are_counted(tmp_path):
+    path = write_tanks(tmp_path, (18.0, -66.0), (18.0003, -66.0), (18.2, -66.0))
+    pair = sc.infrastructure_lookup("VAE-INF-009", (18.0, -66.0), path)
+    assert (pair["status"], pair["records_within_radius"], pair["asset_id"], pair["distance_m"]) == ("MATCH", 2, "T0", 0)
+    assert "2 records" in pair["detail"] and "does not confirm identity" in pair["detail"]
+    one = sc.infrastructure_lookup("VAE-INF-009", (18.2005, -66.0), path)
+    assert one["records_within_radius"] == 1 and "1 record of" in one["detail"]
+    none = sc.infrastructure_lookup("VAE-INF-009", (18.1, -66.0), path)
+    assert none["status"] == "NO_MATCH" and "private" in none["detail"]
+    assert sc.infrastructure_lookup("VAE-INF-009", None, path)["status"] == "UNLOCATED"
+
+
+VIEW = (0, 100, 1000, 1100)
+
+
+def points(*rows):
+    return json.dumps([dict(zip(("x", "y", "lat", "lon"), row, strict=True)) for row in rows])
+
+
+def test_two_points_position_the_whole_image():
+    # 1 px = 1 m: 800 px apart both ways.
+    east = 800 / (111_320 * 0.951057)
+    north = 800 / 111_320
+    fit = position_from_points(points((100, 1000, 18.0, -66.0), (900, 200, 18.0 + north, -66.0 + east)), VIEW)
+    assert fit.metres_per_px == pytest.approx(1.0, abs=0.001) and fit.point_error_m < 1
+    assert fit.locate(100, 1000) == pytest.approx((18.0, -66.0), abs=1e-5)
+    assert fit.locate(500, 600) == pytest.approx((18.0 + north / 2, -66.0 + east / 2), abs=1e-5)
+    assert set(fit.to_dict()) == {"status", "metres_per_px", "point_error_m"}
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("[", "two points"),
+        ("[1, 2]", "two points"),
+        (points((100, 1000, 18.0, -66.0)), "two points"),
+        (points((100, 1000, float("nan"), -66.0), (900, 200, 18.1, -65.9)), "two points"),
+        (points((100, 50, 18.0, -66.0), (900, 200, 18.1, -65.9)), "visible map"),
+        (points((100, 1000, -66.0, 18.0), (900, 200, -65.9, 18.1)), "Puerto Rico"),
+        (points((100, 1000, 18.0, -66.0), (120, 980, 18.001, -65.999)), "too close"),
+        (points((900, 200, 18.0, -66.0), (100, 1000, 18.1, -65.9)), "north-up"),  # swapped
+        (points((100, 1000, 18.0, -66.0), (900, 200, 18.0, -66.0)), "north-up"),  # same place twice
+        (points((100, 1000, 18.0, -66.0), (900, 200, 18.1, -65.95)), "north-up"),  # wrong digit
+    ],
+)
+def test_points_that_cannot_position_an_image_are_refused(text, message):
+    with pytest.raises(MapPositionError, match=message):
+        position_from_points(text, VIEW)
+
+
+def test_an_export_of_a_matched_tank_does_not_give_the_place_away(setup, tmp_path):
+    path = write_tanks(tmp_path, (18.12345, -66.54321))
+    position = MapPosition(lambda x, y: (18.12345, -66.54321), 1.0, 0.0)
+    out = report(setup, raw(in_view(setup[2], TANKS[0])), assets_path=path, position=position)
+    assert out["features"][0]["infrastructure"]["status"] == "MATCH"
+    assert out["map_position"]["status"] == "SET_FROM_TWO_POINTS"
+    assert "18.123" not in json.dumps(out) and "66.543" not in json.dumps(out)
+    export = sc.redact_for_export(out)
+    assert export["features"][0]["infrastructure"] == {"status": "MATCH"}
+    assert "T0" not in json.dumps(export)
 
 
 def test_export_redacts_anything_not_clearly_non_residential(setup, tmp_path):
@@ -95,7 +168,7 @@ def test_export_redacts_anything_not_clearly_non_residential(setup, tmp_path):
             ordinary_explanations=[secret], ruled_out=[secret], setting="UNCLEAR"),
         raw(in_view(setup[2], TANKS[1]), "VAE-INF-004", label="Yard", setting="RESIDENTIAL", shape="RECTANGULAR"),
         raw(in_view(setup[2], TANKS[0]), label="Tank"),
-        assets_path=path, locate=lambda x, y: (18.0, -66.0),
+        assets_path=path, position=MapPosition(lambda x, y: (18.0, -66.0), 1.0, 0.0),
     )
     export = sc.redact_for_export(out)
     text = json.dumps(export)

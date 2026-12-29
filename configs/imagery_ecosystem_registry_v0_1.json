@@ -1600,6 +1600,7 @@
       ],
       "paths": [
         "src/skywatcher/corrim/scene_context.py",
+        "src/skywatcher/corrim/map_position.py",
         "server/backend/satim_scene_sweep_router.py",
         "server/backend/scene_sweep_executor.py",
         "frontend/src/pages/SceneSweep.jsx"

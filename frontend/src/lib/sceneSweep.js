@@ -93,3 +93,17 @@ export function replayBundle(items) {
   const done = items.filter((item) => item.response).map((item) => item.response.saved_result);
   return done.length ? { schema_version: done[0].schema_version, frames: done.flatMap((saved) => saved.frames) } : null;
 }
+
+export function utilityText(infrastructure) {
+  return `${infrastructure.status.replace(/_/g, " ").toLowerCase()}: ${infrastructure.detail}`;
+}
+
+// Two typed rows ({ x, y, place: "latitude, longitude" }) as request points, or null while incomplete.
+export function controlPoints(rows) {
+  const points = rows.map((row) => {
+    const place = /^\s*(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(row.place);
+    if (!place || row.x === "" || row.y === "") return null;
+    return { x: Number(row.x), y: Number(row.y), lat: Number(place[1]), lon: Number(place[2]) };
+  });
+  return points.length === 2 && points.every(Boolean) ? points : null;
+}
