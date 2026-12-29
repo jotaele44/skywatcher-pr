@@ -482,6 +482,73 @@ test("live airspace map exposes the adsb.lol-equivalent controls, layers, replay
   expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
 });
 
+test("OceanWatcher lists last known vessels, shows a track, and keeps old positions when the source fails", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(`page error: ${error.message}`));
+  await page.route(/^https:\/\//, (route) => route.fulfill({ status: 204 }));
+  const json = (route, body) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    headers: {
+      "access-control-allow-origin": route.request().headers().origin || "*",
+      "access-control-allow-credentials": "true",
+    },
+    body: JSON.stringify(body),
+  });
+  const source = { provider: "Open Waters", attribution: ["Open Waters AIS (https://openwaters.io/ais/)"], persisted: false };
+  const now = new Date().toISOString();
+  const vessel = (mmsi, name, extra) => ({
+    record_id: `vessel_${mmsi}`, mmsi, vessel_name: name, observed_at: now, lat: 18.5, lon: -66.1, sog_kn: 12, cog_deg: 90,
+    heading_deg: 90, nav_status: 0, ship_type: 70, imo: null, call_sign: null, flag: null, destination: null,
+    length_m: null, beam_m: null, draught_m: null, ...extra,
+  });
+  let down = false;
+  await page.route(/\/api\/ocean\/vessels$/, (route) => json(route, down
+    ? { status: "upstream_unavailable", reason: "Open Waters could not be reached.", vessels: [], source }
+    : {
+      status: "available", reason: null, fetched_at_utc: now, count: 2, rejected: 0, truncated: false, source, bbox: [-68.5, 17.3, -64.4, 19.2],
+      vessels: [
+        vessel("338000001", "SYNTHETIC ONE", {}),
+        vessel("338000002", "SYNTHETIC TWO", { sog_kn: 0, ship_type: 37, lon: -66.4, observed_at: "2026-01-01T00:00:00Z" }),
+      ],
+    }));
+  await page.route(/\/api\/ocean\/vessels\/338000001\/track/, (route) => json(route, {
+    status: "available", reason: null, hours: 24, count: 2, source,
+    points: [{ lat: 18.5, lon: -66.3, new_leg: true }, { lat: 18.5, lon: -66.1, new_leg: false }],
+  }));
+
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.locator('a[href="/ocean"]').first().click();
+  await expect(page.getByRole("heading", { name: "OceanWatcher", exact: true })).toBeVisible();
+  const rendered = (layer) => page.evaluate((id) => {
+    const map = globalThis.__skywatcherMaps?.shared;
+    return map?.getLayer(id) ? map.queryRenderedFeatures({ layers: [id] }).map((f) => f.properties.mmsi) : null;
+  }, layer);
+  await expect.poll(() => rendered("ocean-vessel-arrows")).toEqual(["338000001"]);
+  await expect.poll(() => rendered("ocean-vessel-dots")).toEqual(["338000002"]);
+
+  await page.getByRole("button", { name: "Fit the whole watched area" }).click();
+  await expect.poll(() => page.evaluate(() => {
+    const bounds = globalThis.__skywatcherMaps.shared.getBounds();
+    return bounds.contains([-68.5, 17.3]) && bounds.contains([-64.4, 19.2]);
+  })).toBe(true);
+
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  await page.getByRole("button", { name: "SYNTHETIC ONE" }).click();
+  await page.getByRole("button", { name: "Show track" }).click();
+  await expect(page.getByText(/2 positions in the last 24 hours/)).toBeVisible();
+
+  down = true;
+  await page.getByRole("button", { name: "Refresh vessel positions" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "not updating" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "SYNTHETIC ONE" })).toBeVisible();
+
+  // Leaving the view takes its layers off the shared map.
+  await page.locator('a[href="/observations"]').first().click();
+  await expect.poll(() => page.evaluate(() => (globalThis.__skywatcherMaps.shared.getStyle()?.layers || []).filter((l) => l.id.startsWith("ocean-")).length)).toBe(0);
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
 test("Sky Cameras lists public cameras, switches to links only, and queues contributions for review", async ({ page }) => {
   const headers = {
     "access-control-allow-origin": "http://127.0.0.1:5173",
@@ -724,7 +791,7 @@ test("Flight Archive track files import a KML through the real backend and draw 
 
 // ADR-0004: the map is the backdrop. These are the properties the standard
 // names; a layout change that breaks one of them fails here.
-const MAP_VIEWS = ["/observations", "/routes", "/airports", "/spatial-truth", "/console", "/live"];
+const MAP_VIEWS = ["/observations", "/routes", "/airports", "/spatial-truth", "/console", "/live", "/ocean"];
 
 async function mapBox(page) {
   return page.evaluate(() => {

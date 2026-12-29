@@ -4,7 +4,9 @@
 
 Correlation scoring and evidence fusion only. CORRIM is the *only* module
 permitted to combine SATIM's (terrain/imagery) and FPIM's (flight-path/
-behavior/POI) outputs. It imports Core, SATIM, and FPIM.
+behavior/POI) outputs, and the watcher components' records
+([ADR-0008](adr/ADR-0008-watcher-components.md)). It imports Core, SATIM, FPIM and
+`ocean`.
 
 ## In scope
 
@@ -14,10 +16,10 @@ behavior/POI) outputs. It imports Core, SATIM, and FPIM.
 | `src/skywatcher/corrim/ilap_airspace_bridge.py` | Exports POI/corridor candidates as GeoJSON for ILAP/Spiderweb, scored against infrastructure alignment. |
 | `src/skywatcher/corrim/aasb_airspace_bridge.py` | Airport-node edge export for AASB/UGCN integration. |
 | `src/skywatcher/corrim/scene_context.py` | Pairs a checked SATIM scene sweep with the drawn flight track, logged captures of the aircraft and AguaYLuz utility records. Groups related features into sites and orders them by review salience, which is not a probability; a flight track alone adds zero. Redacts exports for anything not clearly non-residential. There is no owner or resident lookup. Known limit: uploaded images are not positioned, so the Scene Sweep page reports `UNLOCATED` or `NO_COVERAGE` for utility records, never `MATCH` or `NO_MATCH`. |
-| `src/skywatcher/fusion/anomaly_scoring.py` | Scores current vs. historical baselines; explicitly `operator_action: review_context_only`, `live_tracking: False`, `operational_cueing: False`. |
-| `src/skywatcher/fusion/historical_baselines.py` | Historical baseline data for anomaly scoring. |
-| `src/skywatcher/fusion/cross_domain_overlap.py` | Finds overlaps across data domains. |
-| `src/skywatcher/fusion/coastal_corridor_index.py` | Coastal corridor indexing for correlation. |
+| `src/skywatcher/fusion/anomaly_scoring.py` | Scores current vs. historical baselines, by daily rate when both sides give their time span and by raw count otherwise (`ratio_basis` says which); explicitly `operator_action: review_context_only`, `live_tracking: False`, `operational_cueing: False`. |
+| `src/skywatcher/fusion/historical_baselines.py` | Counts per corridor and domain, with the days they cover and a daily rate. |
+| `src/skywatcher/fusion/cross_domain_overlap.py` | Finds air and maritime records close in time and place. Confidence runs from 0 at the limits of the window to 1; the weights are unvalidated review weights. |
+| `src/skywatcher/fusion/coastal_corridor_index.py` | Attaches the nearest corridor that contains a point. A record without a usable position gets none. |
 
 ## Out of scope
 

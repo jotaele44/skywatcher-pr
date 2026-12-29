@@ -23,14 +23,14 @@
 //
 // The run uses no outside network. Every browser request to a host other than
 // the frontend and the backend is aborted (map tiles, terrain tiles, video
-// embeds); the config points the backend's one outside feed (adsb.lol, behind
-// /live) at a closed local port. So /live shows the state the backend reports
-// offline, and the data check asserts that the page says so.
+// embeds); the config points the backend's outside feeds (adsb.lol behind /live,
+// Open Waters behind /ocean) at a closed local port. So both pages show the state
+// the backend reports offline, and the data check asserts that they say so.
 //
 // The map is read through the development-only handle frontend/src/map/testHandle.js
-// (globalThis.__skywatcherMaps.shared). /live and /console also show the map,
-// but draw no backend geometry in this run: /live draws only adsb.lol aircraft,
-// which the backend cannot reach here, and /console draws a fixed frontend
+// (globalThis.__skywatcherMaps.shared). /live, /ocean and /console also show the
+// map, but draw no backend geometry in this run: the first two draw only aircraft
+// and vessels from feeds the backend cannot reach here, and /console draws a fixed frontend
 // extent and capability-gated layers. They have no geometry check.
 import fs from "node:fs";
 import path from "node:path";
@@ -78,6 +78,12 @@ const ROUTE_STATES = {
     expected: (body) =>
       body.status === "available" ? /\d+ aircraft/ : /Live feed unavailable/,
     describe: (body) => `live feed ${body.status}`,
+  },
+  "/ocean": {
+    endpoint: "/api/ocean/vessels",
+    expected: (body) =>
+      body.status === "available" ? /Heard ≤ 30 min/ : /Vessel positions are not updating/,
+    describe: (body) => `vessel feed ${body.status}`,
   },
 };
 

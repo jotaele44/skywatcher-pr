@@ -84,7 +84,7 @@
         "evidence": [
           "server/backend/gis_api.py:108-148",
           "server/backend/gis_api.py:256-260",
-          "server/backend/main.py:126"
+          "server/backend/main.py:128"
         ]
       },
       {
@@ -92,7 +92,7 @@
         "rationale": "Serialises the matching features of PUBLIC layers as GeoJSON or CSV in the response body; no file or database is written. Served at POST /api/gis/export through the same /api mount as /gis/query.",
         "evidence": [
           "server/backend/gis_api.py:262-327",
-          "server/backend/main.py:126"
+          "server/backend/main.py:128"
         ]
       },
       {
@@ -223,7 +223,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:894"
+        "server/backend/main.py:896"
       ]
     },
     {
@@ -231,7 +231,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:934"
+        "server/backend/main.py:936"
       ]
     },
     {
@@ -239,7 +239,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:987"
+        "server/backend/main.py:989"
       ]
     }
   ],
@@ -253,7 +253,7 @@
         "frontend/src/components/programActivityEvent.js:5",
         "frontend/src/components/programActivityEvent.js:28",
         "frontend/src/pages/Dashboard.jsx:28",
-        "frontend/src/App.jsx:65"
+        "frontend/src/App.jsx:67"
       ]
     },
     {
@@ -272,10 +272,10 @@
       "evidence": [
         "frontend/src/pages/Dashboard.jsx:147",
         "frontend/src/pages/Dashboard.jsx:152",
-        "frontend/src/App.jsx:64",
-        "frontend/src/App.jsx:67",
-        "frontend/src/App.jsx:68",
-        "frontend/src/App.jsx:69"
+        "frontend/src/App.jsx:66",
+        "frontend/src/App.jsx:69",
+        "frontend/src/App.jsx:70",
+        "frontend/src/App.jsx:71"
       ]
     },
     {
@@ -556,7 +556,7 @@
       "evidence": [
         "frontend/src/pages/Login.jsx:32",
         "frontend/src/api/federationClient.js:127",
-        "frontend/src/App.jsx:86",
+        "frontend/src/App.jsx:88",
         "docs/GUI_AUDIT.md:50"
       ]
     },
@@ -565,7 +565,7 @@
       "classification": "INTERNAL_NAVIGATION",
       "rationale": "App.jsx route for the AnalysisLenses page, which reads lens data from loaded entities.",
       "evidence": [
-        "frontend/src/App.jsx:76"
+        "frontend/src/App.jsx:78"
       ]
     },
     {
@@ -573,7 +573,7 @@
       "classification": "INTERNAL_NAVIGATION",
       "rationale": "Auth page routes. They mount only when the backend reports requires_auth=true and otherwise redirect to /.",
       "evidence": [
-        "frontend/src/App.jsx:86",
+        "frontend/src/App.jsx:88",
         "docs/GUI_AUDIT.md:50"
       ]
     },
@@ -658,7 +658,7 @@
         "frontend/src/components/skywatcher/Sidebar.jsx:28",
         "frontend/src/pages/LiveAirspace.jsx:639",
         "frontend/src/api/liveClient.js:26",
-        "server/backend/console/live_router.py:172"
+        "server/backend/console/live_router.py:143"
       ]
     },
     {
@@ -667,7 +667,7 @@
       "backend_predicate": "Shown only while the last GET /api/console/live/aircraft returned status 'available'; a failed or unavailable response shows 'Live feed unavailable' instead, and replay mode shows REPLAY.",
       "evidence": [
         "frontend/src/pages/LiveAirspace.jsx:614",
-        "server/backend/console/live_router.py:192"
+        "server/backend/console/live_router.py:163"
       ]
     },
     {
@@ -860,7 +860,7 @@
       "evidence": [
         "frontend/src/pages/FlightArchive.jsx:430",
         "src/skywatcher/fr24/flight_coverage.py:485",
-        "server/backend/main.py:464"
+        "server/backend/main.py:466"
       ]
     }
   ],

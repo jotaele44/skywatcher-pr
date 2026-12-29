@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard, Map, Plane, IdCard, Camera, Route as RouteIcon,
+  Anchor, LayoutDashboard, Map, Plane, IdCard, Camera, Route as RouteIcon,
   Building2, TowerControl, ClipboardCheck, Share2, GaugeCircle,
   Crosshair, ScanSearch, ScanEye, ScanLine, Archive, Satellite, Telescope, Video, Radar, Settings, X, Footprints,
 } from "lucide-react";
@@ -32,6 +32,13 @@ const NAV_GROUPS = [
       { to: "/flight-archive", label: "Flight Archive", icon: Archive },
       { to: "/spatial-truth", label: "Aircraft Spatial Truth", icon: Crosshair },
       { to: "/routes", label: "Route-Line Mining", icon: RouteIcon },
+    ],
+  },
+  {
+    id: "ocean",
+    label: "Ocean",
+    items: [
+      { to: "/ocean", label: "OceanWatcher", icon: Anchor },
     ],
   },
   {

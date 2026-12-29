@@ -7,9 +7,9 @@
 //
 // The run uses no outside network, so CI and a local run observe the same
 // thing. The spec blocks every request the browser makes to another host (map
-// tiles, video embeds). The backend's only outside feed is adsb.lol, behind
-// the /live map; it is pointed at a closed local port, so the backend answers
-// the way it does offline (HTTP 200 with status "upstream_unavailable"), and
+// tiles, video embeds). The backend's outside feeds are adsb.lol, behind the
+// /live map, and Open Waters, behind /ocean; both are pointed at a closed local
+// port, so the backend answers the way it does offline (HTTP 200 with status "upstream_unavailable"), and
 // the openAIP key is cleared so no tile request leaves the machine.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -83,6 +83,9 @@ export default defineConfig({
         ...process.env,
         ADSBLOL_API_BASE: offlineUpstream,
         ADSBLOL_SITE_BASE: offlineUpstream,
+        // Open Waters (/ocean) only accepts an https base; the port is just as closed.
+        OPENWATERS_API_BASE: offlineUpstream.replace("http:", "https:"),
+        OPENWATERS_TOKEN: "",
         OPENAIP_API_KEY: "",
         PYTHONPATH: [path.join(repositoryRoot, "src"), repositoryRoot, process.env.PYTHONPATH]
           .filter(Boolean)

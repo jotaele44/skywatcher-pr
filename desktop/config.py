@@ -136,6 +136,8 @@ LAUNCHPAD = {
          "description": "Overview of observations, readiness and recent activity."},
         {"route": "/console", "label": "Interactive Console",
          "description": "Query aircraft profiles, flights and the review queue."},
+        {"route": "/ocean", "label": "OceanWatcher",
+         "description": "Last known vessel positions around Puerto Rico."},
         {"route": "/observations", "label": "Airspace Observations"},
         {"route": "/aircraft", "label": "Aircraft Profiles"},
         {"route": "/fr24", "label": "FR24 Intake"},

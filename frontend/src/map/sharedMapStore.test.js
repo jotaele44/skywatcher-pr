@@ -138,6 +138,7 @@ describe("map views", () => {
     expect(mapViewForPath("/live")?.id).toBe("live");
     expect(mapViewForPath("/console")?.id).toBe("console");
     expect(mapViewForPath("/observations")?.id).toBe("observations");
+    expect(mapViewForPath("/ocean")?.id).toBe("ocean");
     expect(mapViewForPath("/")).toBeFalsy();
     expect(mapViewForPath("/readiness")).toBeFalsy();
   });

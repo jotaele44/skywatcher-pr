@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
+from datetime import datetime, timezone
 from statistics import mean, pstdev
 
 
@@ -13,12 +14,42 @@ def _key(record: Mapping[str, object]) -> tuple[str, str]:
     return corridor, domain
 
 
-def build_historical_baselines(records: Iterable[Mapping[str, object]]) -> list[dict[str, object]]:
+def _window_days(records: Sequence[Mapping[str, object]]) -> int | None:
+    """UTC calendar days from the first to the last record, or None if any has no usable time.
+
+    The span is taken over the whole input rather than one corridor: a corridor
+    that was quiet for nine of ten days was still observed for ten.
+    """
+
+    days = []
+    for record in records:
+        try:
+            when = datetime.fromisoformat(str(record.get("observed_at")).replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if when.tzinfo is not None:
+            when = when.astimezone(timezone.utc)
+        days.append(when.date())
+    return (max(days) - min(days)).days + 1 if days else None
+
+
+def build_historical_baselines(
+    records: Iterable[Mapping[str, object]], *, window_days: float | None = None
+) -> list[dict[str, object]]:
     """Build aggregate historical baselines by corridor and domain.
 
     Baselines are statistical summaries for analytical review. They are not live
     tracking surfaces and do not emit operational recommendations.
+
+    ``window_days`` is how long the source was observed. Pass it when known: the
+    span derived from the records misses quiet days before the first record and
+    after the last. ``daily_rate`` is None when no span can be established.
     """
+
+    if window_days is not None and window_days <= 0:
+        raise ValueError("window_days must be greater than zero")
+    records = list(records)
+    span = window_days if window_days is not None else _window_days(records)
 
     groups: dict[tuple[str, str], list[Mapping[str, object]]] = defaultdict(list)
     for record in records:
@@ -35,6 +66,8 @@ def build_historical_baselines(records: Iterable[Mapping[str, object]]) -> list[
             "corridor_id": corridor_id,
             "domain": domain,
             "historical_count": int(baseline_count) if baseline_count.is_integer() else round(baseline_count, 3),
+            "window_days": span,
+            "daily_rate": round(baseline_count / span, 6) if span else None,
             "mean_confidence": round(confidence_mean, 3),
             "count_stddev": round(count_stddev, 3),
             "baseline_type": "historical_aggregate",

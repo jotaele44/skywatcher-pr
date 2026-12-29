@@ -18,7 +18,7 @@ import logging
 import os
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response
@@ -33,8 +33,12 @@ from adsb.providers.adsblol import (
     normalize_hex,
 )
 from adsb.providers.base import ProviderError
+from server.backend.feed_envelope import iso as _iso
+from server.backend.feed_envelope import log_safe as _log_safe
+from server.backend.feed_envelope import now_iso as _now_iso
+from server.backend.feed_envelope import required_bbox as _bbox
+from server.backend.feed_envelope import unavailable
 
-from .query import QueryValidationError, parse_bbox
 from .time import UTCValidationError, parse_utc_datetime
 
 router = APIRouter(prefix="/api/console/live", tags=["console-live"])
@@ -73,16 +77,6 @@ def _openaip_key() -> str:
     return os.getenv("OPENAIP_API_KEY", "").strip()
 
 
-def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-
-
-def _iso(epoch: float | None) -> str | None:
-    if epoch is None:
-        return None
-    return datetime.fromtimestamp(epoch, timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-
-
 def _source(feed: str, url: str | None = None) -> dict[str, Any]:
     return {
         "provider": "adsb.lol",
@@ -96,12 +90,6 @@ def _source(feed: str, url: str | None = None) -> dict[str, Any]:
     }
 
 
-def _log_safe(value: object) -> str:
-    """Single-line text for logs, so upstream or request text cannot forge log lines."""
-
-    return str(value).replace("\r", " ").replace("\n", " ")
-
-
 def _unavailable(feed: str, exc: Exception, **extra: Any) -> dict[str, Any]:
     logger.warning("live feed %s unavailable: %s", feed, _log_safe(exc))
     if isinstance(exc, UpstreamNotFound):
@@ -110,24 +98,7 @@ def _unavailable(feed: str, exc: Exception, **extra: Any) -> dict[str, Any]:
         reason = DECODE_REASON
     else:
         reason = UPSTREAM_REASON
-    return {
-        "feed": feed,
-        "status": "upstream_unavailable",
-        "reason": reason,
-        "fetched_at_utc": _now_iso(),
-        "source": _source(feed),
-        **extra,
-    }
-
-
-def _bbox(value: str) -> list[float]:
-    try:
-        parsed = parse_bbox(value)
-    except QueryValidationError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    if parsed is None:
-        raise HTTPException(status_code=422, detail="bbox is required (west,south,east,north)")
-    return list(parsed)
+    return unavailable(feed, reason, _source(feed), **extra)
 
 
 @router.get("/status")

@@ -14,8 +14,11 @@ tests/test_module_boundaries.py:
              Imports core only; every analytical bucket may import it.
     satim  : imports core + rlsm + stdlib/third-party. MUST NOT import fpim or corrim.
     fpim   : imports core + rlsm + stdlib/third-party. MUST NOT import satim or corrim.
-    corrim : imports core + rlsm + satim + fpim + stdlib/third-party. The ONLY
-             bucket permitted to import from both satim and fpim.
+    corrim : imports core + rlsm + satim + fpim + ocean + stdlib/third-party. The
+             ONLY bucket permitted to combine satim, fpim and watcher components.
+    ocean  : vessel (WATER.MARITIME) providers and records. Imports core +
+             stdlib/third-party only. Each watcher component is such a bucket;
+             CORRIM is where components are combined (docs/adr/ADR-0008).
     legacy : quarantine. Not importable by core/satim/fpim/corrim — only by its
              own backward-compat shims/orchestrators.
 
@@ -82,6 +85,10 @@ MODULE_BOUNDARIES: dict[str, list[str]] = {
     "corrim": [
         "src/skywatcher/corrim/**/*.py",
         "src/skywatcher/fusion/**/*.py",
+    ],
+    # OceanWatcher: the first watcher component package. See ADR-0008.
+    "ocean": [
+        "src/skywatcher/ocean/**/*.py",
     ],
     # FR24 screenshot-ingest ownership package (repository-boundary correction:
     # FR24 screenshot processing is owned by skywatcher-pr). It consolidates the
@@ -189,7 +196,8 @@ ALLOWED_IMPORTS: dict[str, set[str]] = {
     "rlsm": {"core", "rlsm"},
     "satim": {"core", "rlsm", "satim"},
     "fpim": {"core", "rlsm", "fpim"},
-    "corrim": {"core", "rlsm", "satim", "fpim", "corrim"},
+    "corrim": {"core", "rlsm", "satim", "fpim", "ocean", "corrim"},
+    "ocean": {"core", "ocean"},
     # fr24_ingest may consume Core utilities plus the SATIM/FPIM fr24 helpers it
     # orchestrates (OCR + flight reconstruction). Like CORRIM it is an
     # integration tier, but for ingestion rather than correlation scoring.

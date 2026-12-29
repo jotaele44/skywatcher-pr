@@ -69,6 +69,22 @@
       ],
       "on": ["delete", "rename"],
       "why": "'Layers', 'Endpoints' and 'Contracts' name these files and the three mirrored schemas."
+    },
+    {
+      "doc": "docs/OCEAN_WATCHER.md",
+      "covers": [
+        "src/skywatcher/ocean/**/*.py",
+        "server/backend/ocean_router.py",
+        "schemas/vessel_position.schema.json"
+      ],
+      "on": ["add", "delete", "rename"],
+      "why": "'Source', 'API' and 'Not built yet' say which source, endpoints and record exist."
+    },
+    {
+      "doc": "docs/adr/ADR-0008-watcher-components.md",
+      "covers": ["src/skywatcher/core/components.py"],
+      "on": ["modify", "delete", "rename"],
+      "why": "The decision's table repeats the component registry."
     }
   ]
 }
