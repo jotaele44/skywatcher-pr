@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "source_commit": "601425a8138c00577bd72a665963d7d21de8f0d8",
+  "source_commit": "d4e838e39843ba4e2b063e5a6ba5f2d336ae8abf",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -76,7 +76,7 @@
         "evidence": [
           "server/backend/console/live_router.py:430-480",
           "adsb/providers/lookups.py:114-143",
-          "adsb/providers/adsblol.py:227-247"
+          "adsb/providers/adsblol.py:227-246"
         ]
       },
       {
