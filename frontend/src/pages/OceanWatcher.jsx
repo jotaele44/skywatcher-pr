@@ -141,12 +141,19 @@ function VesselPanel({ vessel, missing, nowMs, track, hours, onHours, onShowTrac
       </div>
       <div className="text-xs text-muted-foreground" role="status">
         {track.status === "loading" && "Loading track…"}
-        {track.status === "ready" && `${track.points.length} positions in the last ${track.hours} hours. Gaps mean the vessel was not heard.`}
+        {track.status === "ready" && `${track.points.length} positions in the ${track.hours} hours before ${utc(track.fetchedAt)}. Gaps mean the vessel was not heard.`}
         {track.status === "message" && track.message}
         {track.status === "ready" && (
           <button type="button" onClick={onHideTrack} className="ml-2 underline hover:text-primary">Hide track</button>
         )}
       </div>
+      {/* A track can hold sources that the current positions do not. */}
+      {track.status === "ready" && track.credits?.length > 0 && (
+        <div className="text-xs text-muted-foreground">
+          <p className="font-semibold text-foreground">Track source</p>
+          <Credits lines={track.credits} />
+        </div>
+      )}
     </div>
   );
 }
@@ -213,7 +220,7 @@ export default function OceanWatcher() {
   const [filters, setFilters] = useState({ query: "", classId: "all", activity: "all" });
   const [selected, setSelected] = useState(/** @type {string | null} */ (null));
   const [hours, setHours] = useState(24);
-  const [track, setTrack] = useState(/** @type {{status: string, points: any[], hours?: number, message?: string}} */ ({ status: "idle", points: [] }));
+  const [track, setTrack] = useState(/** @type {{status: string, points: any[], hours?: number, fetchedAt?: string, credits?: string[], message?: string}} */ ({ status: "idle", points: [] }));
   const trackRequest = useRef(/** @type {AbortController | null} */ (null));
   const loadRequest = useRef(/** @type {AbortController | null} */ (null));
 
@@ -285,7 +292,7 @@ export default function OceanWatcher() {
       const body = await oceanClient.track(selected, { hours, signal: controller.signal });
       if (controller.signal.aborted) return;
       setTrack(body.status === "available"
-        ? { status: "ready", points: body.points, hours: body.hours }
+        ? { status: "ready", points: body.points, hours: body.hours, fetchedAt: body.fetched_at_utc, credits: body.source?.attribution }
         : { status: "message", points: [], message: body.reason });
     } catch (error) {
       if (!controller.signal.aborted) setTrack({ status: "message", points: [], message: `Track could not be loaded: ${error.message}` });

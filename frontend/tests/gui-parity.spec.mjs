@@ -513,7 +513,7 @@ test("OceanWatcher lists last known vessels, shows a track, and keeps old positi
       ],
     }));
   await page.route(/\/api\/ocean\/vessels\/338000001\/track/, (route) => json(route, {
-    status: "available", reason: null, hours: 24, count: 2, source,
+    status: "available", reason: null, hours: 24, count: 2, source, fetched_at_utc: now,
     points: [{ lat: 18.5, lon: -66.3, new_leg: true }, { lat: 18.5, lon: -66.1, new_leg: false }],
   }));
 
@@ -536,7 +536,7 @@ test("OceanWatcher lists last known vessels, shows a track, and keeps old positi
   await page.getByRole("button", { name: "List", exact: true }).click();
   await page.getByRole("button", { name: "SYNTHETIC ONE" }).click();
   await page.getByRole("button", { name: "Show track" }).click();
-  await expect(page.getByText(/2 positions in the last 24 hours/)).toBeVisible();
+  await expect(page.getByText(/2 positions in the 24 hours before/)).toBeVisible();
 
   down = true;
   await page.getByRole("button", { name: "Refresh vessel positions" }).click();

@@ -60,15 +60,17 @@ describe("OceanWatcher", () => {
     fireEvent.click(await screen.findByRole("button", { name: "SYNTHETIC 1" }));
     expect(track).not.toHaveBeenCalled();
 
-    track.mockResolvedValueOnce({ status: "available", hours: 72, points: [{ lat: 1, lon: 1, new_leg: true }, { lat: 1, lon: 2, new_leg: false }] });
+    track.mockResolvedValueOnce({ status: "available", hours: 72, fetched_at_utc: "2026-12-29T20:55:00Z", source: { attribution: ["Track-only credit (https://example.org/)"] }, points: [{ lat: 1, lon: 1, new_leg: true }, { lat: 1, lon: 2, new_leg: false }] });
     fireEvent.change(screen.getByRole("combobox", { name: "Track period" }), { target: { value: "72" } });
     fireEvent.click(screen.getByRole("button", { name: "Show track" }));
-    expect(await screen.findByText(/2 positions in the last 72 hours/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 positions in the 72 hours before 2026-12-29 20:55 UTC/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Track-only credit" })).toBeInTheDocument();
     expect(track).toHaveBeenCalledWith("338000001", expect.objectContaining({ hours: 72 }));
 
     track.mockResolvedValueOnce({ status: "upstream_unavailable", reason: "Limit reached.", points: [] });
     fireEvent.click(screen.getByRole("button", { name: "Show track" }));
     expect(await screen.findByText("Limit reached.")).toBeInTheDocument();
+    expect(screen.queryByText("Track source")).not.toBeInTheDocument();
 
     // Another vessel must not inherit this one's track.
     fireEvent.click(screen.getByRole("button", { name: "SYNTHETIC 2" }));

@@ -20,7 +20,8 @@ Rico: longitude -68.5 to -64.4, latitude 17.3 to 19.2.
   source's credit lines.
 - **Vessel panel:** the selected vessel's reported details, and its track over the
   last 6 hours to 7 days on request. A break in the line means the vessel was not
-  heard.
+  heard. The track shows its own fetch time and credit, because it can come from
+  sources that the current positions do not.
 - **List panel:** search and filters. They filter the map too.
 
 Positions refresh every minute while the tab is visible. If the source fails, the
