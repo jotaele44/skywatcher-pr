@@ -610,6 +610,46 @@ test("dirt-path tracer traces an uploaded image through the real backend", async
   expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
 });
 
+test("scene sweep opens a saved result and shows checked, ranked sites through the real backend", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+  page.on("response", (response) => {
+    if (response.status() >= 500) runtimeFailures.push(`${response.status()} ${response.url()}`);
+  });
+
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("link", { name: "Scene Sweep", exact: true }).click();
+  await expect(page).toHaveURL(/\/satim\/scene-sweep\/?$/);
+  await expect(page.getByTestId("sweep-mode")).toBeVisible();
+
+  // A synthetic frame and a saved answer for it: no model is called.
+  await page.getByLabel("Images to sweep").setInputFiles(path.join(here, "fixtures", "synthetic-scene-sweep.jpg"));
+  await page.getByLabel("Saved sweep result").setInputFiles(path.join(here, "fixtures", "synthetic-scene-sweep.result.json"));
+  await expect(page.getByTestId("sweep-mode")).toContainText("Nothing is sent");
+  const response = page.waitForResponse((r) => r.url().endsWith("/api/satim/scene-sweep"));
+  await page.getByRole("button", { name: "Sweep 1 image" }).click();
+  expect((await response).status()).toBe(200);
+
+  const sites = page.getByRole("region", { name: "Sites to review" });
+  await expect(sites).toContainText("Paired structures +1");
+  await expect(sites).toContainText("not a probability");
+  await expect(page.getByRole("button", { name: "All images swept" })).toBeDisabled();
+  await sites.getByRole("listitem").first().getByRole("button").click();
+  await expect(page.getByRole("region", { name: "Image detail" })).toBeInViewport();
+  await expect(page.getByRole("region", { name: "Feature detail" })).toContainText("Municipal water tank");
+  await expect(page.getByRole("group", { name: "Flight context" })).toContainText("not confirmed in the visible map area");
+
+  const overlay = page.getByRole("img", { name: "Features found in the image" });
+  await expect(overlay.locator("[data-feature-id]")).toHaveCount(3);
+  await page.getByLabel("Show rejected (1)").check();
+  await expect(overlay.locator("[data-feature-id]")).toHaveCount(4);
+
+  const download = page.waitForEvent("download");
+  await sites.getByRole("button", { name: "Export (homes redacted)" }).click();
+  expect((await download).suggestedFilename()).toBe("scene-sweep.export.json");
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
 test("Flight Archive track files import a KML through the real backend and draw it on the shared map", async ({ page }) => {
   const runtimeFailures = [];
   page.on("pageerror", (error) => runtimeFailures.push(error.message));

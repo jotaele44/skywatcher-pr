@@ -35,6 +35,7 @@ plan](IMAGERY_ECOSYSTEM.md#reorganization-plan)).
 | `fr24/rlsm_extractors.py`, `fr24/rlsm_extractors_certified.py`, `fr24/rlsm_provenance.py` | Structured extraction from stored OCR, with field-level provenance. |
 | `fr24/rlsm_icons.py`, `fr24/rlsm_icons_certified.py`, `fr24/rlsm_standalone_icons.py`, `fr24/rlsm_standalone_icons_certified.py` | Adjacent and standalone map/GUI icon detection. |
 | `fr24/rlsm_aircraft_markers.py` | Fail-closed selected-aircraft glyph localization ([spatial truth contract](RLSM_AIRCRAFT_SPATIAL_TRUTH.md)). |
+| `fr24/rlsm_playhead.py` | Per-image map boundary, flight-track mask and aircraft-icon test, and the playhead guard: panel altitude, speed and clock attach to the visible ground only when the icon is confirmed there, otherwise `PANEL_NOT_AT_VIEWPORT`. |
 | `fr24/rlsm_gazetteer.py`, `fr24/zone_label_harvest.py`, `fr24/rlsm_geo_anchors.py`, `fr24/rlsm_anchors.py` | GNIS gazetteer for map labels, endpoint place-name harvest, geo-anchors and calibration anchors. |
 | `fr24/rlsm_georeference.py`, `fr24/rlsm_spatial_schema.py` | Evidence-gated screenshot and aircraft georeferencing and the spatial-truth schema. |
 | `fr24/rlsm_pipeline.py`, `fr24/rlsm_intelligence_pipeline.py`, `fr24/rlsm_intelligence_pipeline_v2.py`, `fr24/rlsm_intelligence_audit.py`, `fr24/rlsm_intelligence_audit_v2.py`, `fr24/rlsm_intelligence_export.py` | The corpus pipeline (`./run-rlsm.sh`), screenshot-intelligence pipeline and certification, deterministic export. |

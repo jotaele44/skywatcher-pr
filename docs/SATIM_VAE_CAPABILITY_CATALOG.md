@@ -20,10 +20,10 @@ Authority: `docs/architecture/VISUAL_REASONING_CANONICAL_SPEC_v0_2.md`. Schema: 
 | Status | Elements | Meaning |
 |---|---:|---|
 | `PIXEL_DETECTOR_PROVISIONAL` | 17 | Reads pixels and emits this element today; thresholds are uncalibrated or provisional. |
-| `SCORING_ENGINE_ONLY` | 38 | Scores signals for this element supplied upstream (by a person or another detector); no pixel detector yet. |
+| `SCORING_ENGINE_ONLY` | 43 | Scores signals for this element supplied upstream (by a person or another detector); no pixel detector yet. |
 | `UPSTREAM_EXTRACTION` | 6 | Pixel extraction exists in another grouping (RLSM screen mining or FPIM track extraction); SATIM consumes it as a mask or input. |
-| `DECLARED_IN_SPEC` | 34 | Named with rules in the canonical visual-reasoning spec; no implementation yet. |
-| `PROPOSED` | 67 | Added by this catalog; no specification or implementation yet. |
+| `DECLARED_IN_SPEC` | 33 | Named with rules in the canonical visual-reasoning spec; no implementation yet. |
+| `PROPOSED` | 63 | Added by this catalog; no specification or implementation yet. |
 | **Total** | **162** | |
 
 | Priority | Elements | Meaning |
@@ -210,8 +210,8 @@ Authority: `docs/architecture/VISUAL_REASONING_CANONICAL_SPEC_v0_2.md`. Schema: 
 | VAE-BLD-004 | **Building under construction** — Incomplete structure with formwork, rebar or open floors. | `PROPOSED` | P2 | POLYGON | ruins; demolition | occupancy, ownership or use; facility purpose | — |
 | VAE-BLD-005 | **Ruin and abandoned structure** — Roofless, collapsed or overgrown building. | `PROPOSED` | P2 | POLYGON | construction; courtyards | occupancy, ownership or use; facility purpose | — |
 | VAE-BLD-006 | **Shed and outbuilding** — Small accessory structure. | `PROPOSED` | P2 | POLYGON | vehicles; containers; water tanks | occupancy, ownership or use; facility purpose | — |
-| VAE-BLD-007 | **Rooftop water tank and cistern** — Cylindrical or rectangular water storage on or near buildings. | `PROPOSED` | P2 | POINT | satellite dishes; AC units; tree crowns | occupancy, ownership or use; facility purpose | — |
-| VAE-BLD-008 | **Swimming pool** — Built pool with bright blue or green water. | `PROPOSED` | P2 | POLYGON | ponds; tarps; blue roofs | occupancy, ownership or use; facility purpose | — |
+| VAE-BLD-007 | **Rooftop water tank and cistern** — Cylindrical or rectangular water storage on or near buildings. | `SCORING_ENGINE_ONLY` | P2 | POINT | satellite dishes; AC units; tree crowns | occupancy, ownership or use; facility purpose | `src/skywatcher/satim/scene_sweep/checks.py` |
+| VAE-BLD-008 | **Swimming pool** — Built pool with bright blue or green water. | `SCORING_ENGINE_ONLY` | P2 | POLYGON | ponds; tarps; blue roofs | occupancy, ownership or use; facility purpose | `src/skywatcher/satim/scene_sweep/checks.py` |
 | VAE-BLD-009 | **Wall and perimeter fence** — Solid walls or security fencing around a compound. | `PROPOSED` | P2 | LINE | field boundaries; seams | occupancy, ownership or use; facility purpose | — |
 | VAE-BLD-010 | **Compound and enclosed lot** — Walled or fenced group of structures sharing access. | `SCORING_ENGINE_ONLY` | P2 | POLYGON | farms; neighbourhoods | occupancy, ownership or use; facility purpose | `satim_patchwork.py` |
 | VAE-BLD-011 | **Sports field and court** — Marked play surfaces (fields, courts, tracks). | `PROPOSED` | P2 | POLYGON | lawns; helipads; parking | occupancy, ownership or use; facility purpose | — |
@@ -228,9 +228,9 @@ Authority: `docs/architecture/VISUAL_REASONING_CANONICAL_SPEC_v0_2.md`. Schema: 
 | VAE-INF-004 | **Electrical substation** — Fenced yard of transformers and switchgear. | `PROPOSED` | P2 | POLYGON | industrial yards; parking | operator, owner or operational status; facility purpose | — |
 | VAE-INF-005 | **Wind turbine** — Tower with three-blade rotor. | `PROPOSED` | P3 | POINT | telecom towers; light poles | operator, owner or operational status; facility purpose | — |
 | VAE-INF-006 | **Telecommunication tower and mast** — Lattice or monopole communications tower. | `PROPOSED` | P1 | POINT | power pylons; trees | operator, owner or operational status; facility purpose | — |
-| VAE-INF-007 | **Fuel and storage tank farm** — Cylindrical tanks with containment berms. | `PROPOSED` | P2 | POLYGON | water tanks; silos | operator, owner or operational status; facility purpose | — |
+| VAE-INF-007 | **Fuel and storage tank farm** — Cylindrical tanks with containment berms. | `SCORING_ENGINE_ONLY` | P2 | POLYGON | water tanks; silos | operator, owner or operational status; facility purpose | `src/skywatcher/satim/scene_sweep/checks.py` |
 | VAE-INF-008 | **Water and wastewater treatment plant** — Clarifiers, aeration basins and process tanks. | `PROPOSED` | P2 | POLYGON | pools; tank farms | operator, owner or operational status; facility purpose | — |
-| VAE-INF-009 | **Water storage tank (municipal)** — Large ground or elevated water tank. | `PROPOSED` | P2 | POINT | fuel tanks; silos | operator, owner or operational status; facility purpose | — |
+| VAE-INF-009 | **Water storage tank (municipal)** — Large ground or elevated water tank. | `SCORING_ENGINE_ONLY` | P2 | POINT | fuel tanks; silos | operator, owner or operational status; facility purpose | `src/skywatcher/satim/scene_sweep/checks.py` |
 | VAE-INF-010 | **Industrial facility and warehouse** — Large-span roofs, yards and loading areas. | `PROPOSED` | P2 | POLYGON | malls; greenhouses | operator, owner or operational status; facility purpose | — |
 | VAE-INF-011 | **Port, pier and marina** — Docks, piers, breakwaters and berthed vessels. | `PROPOSED` | P2 | POLYGON | bridges; natural spits | operator, owner or operational status; facility purpose | — |
 | VAE-INF-012 | **Retaining wall and slope protection** — Engineered walls, gabions or shotcrete holding slopes. | `PROPOSED` | P2 | LINE | cliffs; fences | operator, owner or operational status; facility purpose | — |
@@ -269,7 +269,7 @@ Authority: `docs/architecture/VISUAL_REASONING_CANONICAL_SPEC_v0_2.md`. Schema: 
 
 | ID | Element | Status | Pri | Geometry | Must rule out | Never implies | Code |
 |---|---|---|---|---|---|---|---|
-| VAE-REL-001 | **Scene relationship graph** — Typed spatial relations between detected features (adjacent, connects, contains, crosses). | `DECLARED_IN_SPEC` | P1 | SCENE | relations to artifact regions | exact location without control points; identity from proximity | — |
+| VAE-REL-001 | **Scene relationship graph** — Typed spatial relations between detected features (adjacent, connects, contains, crosses). | `SCORING_ENGINE_ONLY` | P1 | SCENE | relations to artifact regions | exact location without control points; identity from proximity | `src/skywatcher/satim/scene_sweep/relations.py` |
 | VAE-REL-002 | **Landmark detection** — Distinctive, stable features usable for localization. | `DECLARED_IN_SPEC` | P1 | SCENE | artifact-classified regions | exact location without control points; identity from proximity | — |
 | VAE-REL-003 | **Scene locator** — Constraint-solving location of the scene from text, roads, water, terrain, buildings and landmarks. | `DECLARED_IN_SPEC` | P1 | SCENE | text-only, POI-only, nearest-only matches | exact location without control points; identity from proximity | — |
 | VAE-REL-004 | **Image-to-reference registration** — Control points and transform from image pixels to ground coordinates, with error radius. | `DECLARED_IN_SPEC` | P1 | SCENE | control points on artifacts or moving objects | exact location without control points; identity from proximity | — |
