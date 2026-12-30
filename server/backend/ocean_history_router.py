@@ -32,7 +32,13 @@ from skywatcher.fusion.coastal_corridor_index import DEFAULT_CORRIDORS, attach_c
 from skywatcher.fusion.historical_baselines import build_historical_baselines, index_baselines
 from skywatcher.ocean import config
 from skywatcher.ocean.history_jobs import HistoryJobs
-from skywatcher.ocean.marinecadastre import ATTRIBUTION, ArchiveError, ArchiveIndex, days_between
+from skywatcher.ocean.marinecadastre import (
+    ATTRIBUTION,
+    ArchiveError,
+    ArchiveIndex,
+    archive_years,
+    days_between,
+)
 from skywatcher.ocean.models import InvalidPosition, normalize_mmsi
 from skywatcher.ocean.store import OUTSIDE, OceanStore
 
@@ -116,12 +122,15 @@ def ocean_history_status() -> dict[str, Any]:
 
 
 @router.get("/available")
-def ocean_history_available(year: int = Query(..., ge=2009, le=2100)) -> dict[str, Any]:
+def ocean_history_available(year: int = Query(...)) -> dict[str, Any]:
+    if year not in archive_years():
+        raise HTTPException(status_code=422, detail="Files of this year cannot be imported.")
     try:
         days = _index.days(year)
     except ArchiveError as exc:
-        logger.warning("ocean history listing for %d unavailable: %s", year, log_safe(exc.__cause__ or exc))
-        return unavailable("ocean.history.available", str(exc), _source(), year=year, days={})
+        logger.warning("ocean history listing unavailable: %s", log_safe(exc.__cause__ or exc))
+        reason = "NOAA's list of published days could not be loaded; details are in the backend log."
+        return unavailable("ocean.history.available", reason, _source(), year=year, days={})
     return {
         "feed": "ocean.history.available",
         "status": "available" if days else "empty",

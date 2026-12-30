@@ -110,7 +110,7 @@ one.
 | `GET /api/ocean/vessels/{mmsi}/track` | One vessel's positions. `hours`, 1 to 168, default 24. |
 
 | `GET /api/ocean/history/status` | Stored days with their receipts, imports, storage used. |
-| `GET /api/ocean/history/available` | Days NOAA has published in a `year`, with sizes. |
+| `GET /api/ocean/history/available` | Days NOAA has published in a `year` (2025 to the current one), with sizes. |
 | `GET /api/ocean/history/days/{day}/vessels` | Each vessel's last position up to minute `until` (0 to 1440), at most `window` minutes earlier. |
 | `GET /api/ocean/history/vessels/{mmsi}/track` | Stored positions from `start` to `end`, at most 31 days. |
 | `GET /api/ocean/history/corridors` | Vessels per corridor on a `day`, against the other stored days. |

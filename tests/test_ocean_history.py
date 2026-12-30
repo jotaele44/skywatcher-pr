@@ -254,8 +254,10 @@ def test_reads_do_not_create_the_database(api):
     assert client.get("/api/ocean/history/days/2026-09-15/vessels").status_code == 404
     assert client.get("/api/ocean/history/corridors?day=2026-09-15").status_code == 404
     assert client.get("/api/ocean/history/vessels/338000001/track?start=2026-09-15&end=2026-09-15").json()["count"] == 0
-    assert client.post("/api/ocean/history/imports/cancel").status_code == 200
-    assert client.delete("/api/ocean/history/days/2026-09-15").status_code == 404
+    answer = client.post("/api/ocean/history/imports/cancel")
+    assert answer.status_code == 200
+    answer = client.delete("/api/ocean/history/days/2026-09-15")
+    assert answer.status_code == 404
     assert not path.exists()
 
 
@@ -263,9 +265,12 @@ def test_every_write_is_guarded(api, monkeypatch):
     client, path = api
     monkeypatch.setattr(main, "_WRITE_TOKEN", "synthetic")
     body = {"start": "2026-09-15", "end": "2026-09-15"}
-    assert client.post("/api/ocean/history/imports", json=body).status_code == 401
-    assert client.post("/api/ocean/history/imports/cancel").status_code == 401
-    assert client.delete("/api/ocean/history/days/2026-09-15").status_code == 401
+    answer = client.post("/api/ocean/history/imports", json=body)
+    assert answer.status_code == 401
+    answer = client.post("/api/ocean/history/imports/cancel")
+    assert answer.status_code == 401
+    answer = client.delete("/api/ocean/history/days/2026-09-15")
+    assert answer.status_code == 401
     assert not path.exists()
     routes = [r for r in ocean_history_router.router.routes if r.methods - {"GET", "HEAD"}]
     assert len(routes) == 3
@@ -278,7 +283,8 @@ def test_every_write_is_guarded(api, monkeypatch):
 )
 def test_import_refuses_bad_ranges(api, start, end):
     client, path = api
-    assert client.post("/api/ocean/history/imports", json={"start": start, "end": end}).status_code == 422
+    answer = client.post("/api/ocean/history/imports", json={"start": start, "end": end})
+    assert answer.status_code == 422
     assert not path.exists()
 
 
@@ -287,14 +293,16 @@ def test_import_then_browse_then_remove(api, monkeypatch):
     monkeypatch.setattr("skywatcher.ocean.history_jobs.read_day", None)
     jobs = ocean_history_router.get_history_jobs()
     jobs._reader = lambda day, **kwargs: read(row(vessel_name="SYNTHETIC ONE"), **kwargs)
-    assert client.post("/api/ocean/history/imports", json={"start": "2026-09-15", "end": "2026-09-15"}).status_code == 202
+    answer = client.post("/api/ocean/history/imports", json={"start": "2026-09-15", "end": "2026-09-15"})
+    assert answer.status_code == 202
     jobs.join(10)
     status = client.get("/api/ocean/history/status").json()
     assert (status["imports"][0]["status"], status["days"][0]["vessels"]) == ("DONE", 1)
     answer = client.get("/api/ocean/history/days/2026-09-15/vessels?until=30&window=30").json()
     assert (answer["vessels"][0]["vessel_name"], answer["vessels"][0]["mode"]) == ("SYNTHETIC ONE", "archive")
     assert client.get("/api/ocean/history/vessels/338000001/track?start=2026-09-15&end=2026-10-16").status_code == 422
-    assert client.delete("/api/ocean/history/days/2026-09-15").json()["days"] == []
+    answer = client.delete("/api/ocean/history/days/2026-09-15")
+    assert answer.json()["days"] == []
     with jobs.store.read() as conn:
         assert [conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("positions", "vessels", "corridor_days")] == [0, 0, 0]
 
@@ -323,5 +331,15 @@ def test_available_reports_a_failure_in_band(api, monkeypatch):
 
     monkeypatch.setattr(ocean_history_router, "_index", ArchiveIndex(down))
     body = client.get("/api/ocean/history/available?year=2026").json()
-    assert (body["status"], body["reason"]) == ("upstream_unavailable", "The NOAA archive could not be reached.")
-    assert client.get("/api/ocean/history/available?year=2024").json()["status"] == "upstream_unavailable"
+    assert (body["status"], body["reason"]) == (
+        "upstream_unavailable", "NOAA's list of published days could not be loaded; details are in the backend log.",
+    )
+
+
+@pytest.mark.parametrize("year", ["2024", "2199", "x"])
+def test_available_refuses_other_years(api, year):
+    client, _ = api
+    assert client.get(f"/api/ocean/history/available?year={year}").status_code == 422
+    if year != "x":
+        with pytest.raises(ArchiveError, match="this year"):
+            ArchiveIndex(lambda url: pytest.fail("network")).days(int(year))

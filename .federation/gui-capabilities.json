@@ -1263,6 +1263,7 @@
           "src/skywatcher/ocean/marinecadastre.py:ArchiveError",
           "src/skywatcher/ocean/marinecadastre.py:ImportCancelled",
           "src/skywatcher/ocean/marinecadastre.py:DayImport",
+          "src/skywatcher/ocean/marinecadastre.py:archive_years",
           "src/skywatcher/ocean/marinecadastre.py:day_url",
           "src/skywatcher/ocean/marinecadastre.py:ArchiveIndex",
           "src/skywatcher/ocean/marinecadastre.py:read_day",

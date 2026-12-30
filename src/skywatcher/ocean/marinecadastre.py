@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 from xml.etree.ElementTree import ParseError
 
@@ -83,6 +83,12 @@ def _open(url: str):
         raise ArchiveError("The NOAA archive could not be reached.") from exc
 
 
+def archive_years() -> range:
+    """Years whose files can be imported."""
+
+    return range(config.MARINECADASTRE_FIRST_YEAR, datetime.now(timezone.utc).year + 1)
+
+
 class ArchiveIndex:
     """Published days and their sizes, by year."""
 
@@ -95,13 +101,15 @@ class ArchiveIndex:
     def days(self, year: int) -> dict[str, int]:
         """``{"2026-09-15": 289933242, ...}`` for one year; empty when none is published."""
 
-        if year < config.MARINECADASTRE_FIRST_YEAR:
-            raise ArchiveError(f"Only files from {config.MARINECADASTRE_FIRST_YEAR} on can be imported.")
+        # The caller's value only selects a year; the address is built from ours.
+        listed = next((known for known in archive_years() if known == year), None)
+        if listed is None:
+            raise ArchiveError("Files of this year cannot be imported.")
         with self._lock:
-            cached = self._years.get(year)
+            cached = self._years.get(listed)
             if cached and self._clock() - cached[0] < LISTING_TTL_S:
                 return cached[1]
-            url = f"{config.MARINECADASTRE_BASE}?restype=container&comp=list&prefix=csv2/csv{year}/&maxresults=5000"
+            url = f"{config.MARINECADASTRE_BASE}?restype=container&comp=list&prefix=csv2/csv{listed}/&maxresults=5000"
             try:
                 with self._opener(url) as response:
                     root = fromstring(response.read(8 << 20).decode("utf-8-sig"))
@@ -117,7 +125,7 @@ class ArchiveIndex:
                         found[date.fromisoformat(stem[4:14]).isoformat()] = int(size)
                     except ValueError:
                         continue
-            self._years[year] = (self._clock(), found)
+            self._years[listed] = (self._clock(), found)
             return found
 
 
