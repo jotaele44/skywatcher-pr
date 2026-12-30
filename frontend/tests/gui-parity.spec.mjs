@@ -572,6 +572,87 @@ test("OceanWatcher lists last known vessels, shows a track, and keeps old positi
   expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
 });
 
+test("OceanWatcher imports a past day and shows it at the selected time", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(`page error: ${error.message}`));
+  await page.route(/^https:\/\//, (route) => route.fulfill({ status: 204 }));
+  const json = (route, body, status = 200) => route.fulfill({
+    status,
+    contentType: "application/json",
+    headers: {
+      "access-control-allow-origin": route.request().headers().origin || "*",
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "*",
+      "access-control-allow-methods": "GET, POST, DELETE",
+    },
+    body: JSON.stringify(body),
+  });
+  const year = new Date().getUTCFullYear() - 1;
+  const day = `${year}-09-15`;
+  const source = { attribution: ["NOAA MarineCadastre (https://hub.marinecadastre.gov/pages/vesseltraffic)"] };
+  const receipt = { day, vessels: 2, area_rows: 40, kept_rows: 20, rejected_rows: 0, thin_minutes: 5, imported_at: `${year}-12-30T00:00:00Z` };
+  let imported = false;
+  let running = 0;
+  const status = () => {
+    // One answer while it runs, then done.
+    if (running > 0 && (running -= 1) === 0) imported = true;
+    return {
+      days: imported ? [receipt] : [], storage_bytes: 3e6, first_year: 2025, max_import_days: 31, coverage_note: "Received vessels only.", source,
+      imports: running > 0 ? [{ day, status: "RUNNING", bytes_done: 145, bytes_total: 290, message: null }] : [],
+    };
+  };
+  await page.route(/\/api\/ocean\/vessels$/, (route) => json(route, { status: "empty", reason: null, vessels: [], count: 0, rejected: 0, fetched_at_utc: new Date().toISOString(), source }));
+  await page.route(/\/api\/ocean\/history\/status$/, (route) => json(route, status()));
+  await page.route(/\/api\/ocean\/history\/available/, (route) => json(route, { status: "available", days: route.request().url().includes(`year=${year}`) ? { [day]: 290e6 } : {} }));
+  await page.route(/\/api\/ocean\/history\/imports$/, (route) => {
+    if (route.request().method() !== "POST") return json(route, {});
+    expect(route.request().postDataJSON()).toEqual({ start: day, end: day });
+    running = 3;
+    return json(route, status(), 202);
+  });
+  await page.route(/\/api\/ocean\/history\/corridors/, (route) => json(route, { day, baseline_days: 0, min_baseline_days: 7, corridors: [{ corridor_id: "sj_corridor", name: "San Juan regional corridor", vessels: 2, average: null, lowest: null, highest: null, outside_range: null }] }));
+  await page.route(/\/api\/ocean\/history\/days\/[^/]+\/vessels/, (route) => {
+    const until = Number(new URL(route.request().url()).searchParams.get("until"));
+    const vessel = (mmsi, minute) => ({
+      record_id: `vessel_${mmsi}`, mmsi, vessel_name: `PAST ${mmsi.slice(-1)}`, lat: 18.5, lon: mmsi.endsWith("1") ? -66.1 : -66.4, sog_kn: 9, cog_deg: 90,
+      observed_at: `${day}T${String(Math.floor(minute / 60)).padStart(2, "0")}:00:00Z`, heading_deg: null, nav_status: 0, ship_type: 70,
+      imo: null, call_sign: null, flag: null, destination: null, length_m: null, beam_m: null, draught_m: null,
+    });
+    // One is heard at 12:00, the other only at 01:00.
+    return json(route, { day, until, count: 2, vessels: [vessel("338000001", until === 720 ? 720 : 60), vessel("338000002", 60)] });
+  });
+
+  await page.goto("/ocean", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "History", exact: true }).click();
+  await expect(page.getByText(/1 day, 290 MB to download/)).toBeVisible();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(page.getByText("Importing 50 %")).toBeVisible();
+  await expect(page.getByLabel("Imported day")).toHaveValue(day, { timeout: 15_000 });
+
+  const rendered = (layer) => page.evaluate((id) => {
+    const map = globalThis.__skywatcherMaps?.shared;
+    return map?.getLayer(id) ? map.queryRenderedFeatures({ layers: [id] }).map((f) => f.properties.mmsi) : null;
+  }, layer);
+  await expect.poll(() => rendered("ocean-vessel-arrows")).toEqual(["338000001"]);
+  await expect.poll(() => rendered("ocean-vessel-dots")).toEqual(["338000002"]);
+  await expect(page.getByText("Import more days to compare this one with.")).toBeVisible();
+
+  // Phones have the switch in the first panel, which is the one that opens.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/ocean", { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "History", exact: true }).click();
+  await expect(page.getByLabel("Imported day")).toHaveValue(day);
+  await expect.poll(() => rendered("ocean-vessel-arrows")).toEqual(["338000001"]);
+
+  // Back in Live, nothing from the past day stays on the map.
+  await page.getByRole("button", { name: "Live", exact: true }).click();
+  await expect.poll(() => rendered("ocean-vessel-arrows")).toEqual([]);
+  await expect.poll(() => rendered("ocean-vessel-dots")).toEqual([]);
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
 test("Sky Cameras lists public cameras, switches to links only, and queues contributions for review", async ({ page }) => {
   const headers = {
     "access-control-allow-origin": "http://127.0.0.1:5173",

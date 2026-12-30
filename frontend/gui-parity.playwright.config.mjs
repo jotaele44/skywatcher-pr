@@ -67,6 +67,7 @@ export default defineConfig({
         // /ocean answers are stubbed where they are under test; opening the route
         // must not query a volunteer-run service on every CI run.
         OPENWATERS_API_BASE: "https://127.0.0.1:9",
+        MARINECADASTRE_BASE: "https://127.0.0.1:9",
         PYTHONPATH: [
           path.join(repositoryRoot, "src"),
           repositoryRoot,

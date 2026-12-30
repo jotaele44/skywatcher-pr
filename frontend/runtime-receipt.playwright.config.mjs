@@ -96,6 +96,7 @@ export default defineConfig({
         ADSBLOL_CACHE_DIR: path.join(os.tmpdir(), "skywatcher-receipt-adsblol"),
         // Open Waters (/ocean) only accepts an https base; the port is just as closed.
         OPENWATERS_API_BASE: offlineUpstream.replace("http:", "https:"),
+        MARINECADASTRE_BASE: offlineUpstream.replace("http:", "https:"),
         OPENWATERS_TOKEN: "",
         OPENAIP_API_KEY: "",
         PYTHONPATH: [path.join(repositoryRoot, "src"), repositoryRoot, process.env.PYTHONPATH]
