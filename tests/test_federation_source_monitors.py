@@ -38,7 +38,9 @@ NOW = "2026-11-13T18:00:00Z"
 # cadence, cadence_window_seconds); its declared status is "unknown" for all. The
 # Hub reads this producer only from the stream once it emits it, so none may change.
 HUB_READER = {
-    "adsb_exchange": ("aircraft event ingestion", "airspace", "T1", "realtime", 3600),
+    "adsbfi": ("live aircraft positions, primary feed (personal use, not exported)", "airspace", "T1", "realtime", 3600),
+    "adsblol": ("live aircraft backup, traces and replay (ODbL, not exported)", "airspace", "T1", "realtime", 3600),
+    "opensky": ("live aircraft positions, second network (research use, not exported)", "airspace", "T1", "realtime", 3600),
     "fr24_exports": ("aircraft pattern enrichment", "airspace", "T2", "event", None),
     "noaa_marinecadastre_baseline": ("maritime baseline context", "maritime", "T1", "static", None),
     "public_port_authority_updates": ("port context enrichment", "maritime", "T2", "unknown", None),
@@ -151,12 +153,12 @@ def test_the_newest_real_mapped_retrieval_wins(tmp_path):
         {"source_type": "screenshot", "retrieved_at": "2026-11-01T00:00:00Z", "provenance_status": "synthetic_fixture"},
         {"source_type": "screenshot", "retrieved_at": "not a time", "provenance_status": "operator_capture"},
         {"source_type": "screenshot", "provenance_status": "operator_capture"},
-        # Not mapped to a registry id: ADS-B rows may come from OpenSky, not ADS-B Exchange.
+        # Not mapped to a registry id: a bare "adsb" type does not say which feed.
         {"source_type": "adsb", "retrieved_at": "2026-11-02T00:00:00Z", "provenance_status": "operator_capture"},
     ]
     rows = _rows(tmp_path, sources)
     assert rows["fr24_exports"]["last_success_at"] == "2026-08-27T21:15:00Z"
-    assert rows["adsb_exchange"]["last_success_basis"] == "NOT_RECORDED"
+    assert rows["opensky"]["last_success_basis"] == "NOT_RECORDED"
 
 
 def test_run_receipts_and_outputs_resolve_by_recency(tmp_path):
@@ -164,15 +166,15 @@ def test_run_receipts_and_outputs_resolve_by_recency(tmp_path):
 
     state = tmp_path / "source_run_state.json"
     record_run(state, "fr24_exports", "success", at="2026-07-10T00:00:00Z")
-    record_run(state, "adsb_exchange", "success", at="2026-11-12T10:00:00Z")
-    record_run(state, "adsb_exchange", "failure", at="2026-11-13T10:00:00Z")
+    record_run(state, "opensky", "success", at="2026-11-12T10:00:00Z")
+    record_run(state, "opensky", "failure", at="2026-11-13T10:00:00Z")
     rows = _rows(tmp_path, _sources(SCALED_PACKAGE), state_path=state)
     # The receipt (07-10) is newer than the package's retrieval (07-06).
     fr24 = rows["fr24_exports"]
     assert (fr24["last_success_at"], fr24["last_success_basis"]) == ("2026-07-10T00:00:00Z", "RUN_RECEIPT")
     assert (fr24["last_attempt_at"], fr24["last_attempt_status"]) == ("2026-07-10T00:00:00Z", "success")
     # A failed latest attempt keeps the last success.
-    adsb = rows["adsb_exchange"]
+    adsb = rows["opensky"]
     assert (adsb["last_success_at"], adsb["last_success_basis"]) == ("2026-11-12T10:00:00Z", "RUN_RECEIPT")
     assert (adsb["last_attempt_at"], adsb["last_attempt_status"]) == ("2026-11-13T10:00:00Z", "failure")
 

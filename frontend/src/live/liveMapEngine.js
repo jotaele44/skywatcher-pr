@@ -14,7 +14,7 @@ const EMPTY = Object.freeze({ type: "FeatureCollection", features: [] });
 const WORLD = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]] } }] };
 const TOP_LAYER = "sw-rings-line";
 const AIRCRAFT_LAYERS = ["sw-aircraft", "sw-aircraft-dots"];
-const AIRCRAFT_ATTRIBUTION = 'Aircraft: <a href="https://adsb.lol">adsb.lol</a> contributors (ODbL 1.0)';
+const AIRCRAFT_ATTRIBUTION = 'Aircraft: <a href="https://adsb.fi">adsb.fi</a>, <a href="https://opensky-network.org">OpenSky</a>, <a href="https://adsb.lol">adsb.lol</a> (ODbL 1.0)';
 const SHAPE_SCALE =["match", ["get", "shape"], "heavy", 1.15, "prop", 0.8, "helicopter", 0.9, "glider", 0.9, "ground", 0.6, "balloon", 0.8, 1];
 
 function rasterSource(entry, apiBase, now = new Date()) {
@@ -136,9 +136,10 @@ export class LiveMapEngine {
       const sourceId = event?.sourceId || event?.source?.id || null;
       this.onSourceError(sourceId, event?.error?.message || "map error");
     });
-    // A shared map already has its style: install now instead of waiting for
-    // an event that has fired.
-    if (map && map.isStyleLoaded?.()) this.installLayers();
+    // A shared map is handed over after its "style.load" (SharedMapStore.ready),
+    // so install now. isStyleLoaded() is no test for that: it stays false while
+    // tiles download, and the event it would leave us waiting for has fired.
+    if (map) this.installLayers();
   }
 
   bind(eventName, handler, layer) {

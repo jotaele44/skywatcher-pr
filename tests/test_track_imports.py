@@ -89,7 +89,7 @@ def test_migration_0004_creates_track_tables(tmp_path):
         conn.close()
 
 
-def test_upgrade_from_0003_applies_only_0004(tmp_path):
+def test_upgrade_from_0003_applies_only_later_migrations(tmp_path):
     dbp = tmp_path / "s.db"
     conn = db.connect(dbp)
     try:
@@ -98,7 +98,7 @@ def test_upgrade_from_0003_applies_only_0004(tmp_path):
     finally:
         conn.close()
     upgraded = migrations.initialize_database(dbp)
-    assert upgraded.applied == [4]
+    assert upgraded.applied == [4, 5]
     assert upgraded.ok
 
 

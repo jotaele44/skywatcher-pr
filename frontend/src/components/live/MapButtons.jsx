@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronLeft, ChevronRight, Expand, Layers, Minus, Play, Plus, Settings, Shrink } from "lucide-react";
+import { ChevronLeft, ChevronRight, Database, Expand, Layers, Minus, Play, Plus, Settings, Shrink } from "lucide-react";
 
 // Letter buttons with the same keys and meanings as the adsb.lol map.
 export const TOP_BUTTONS = Object.freeze([
@@ -51,7 +51,7 @@ export function MapButton({ label, title, active = false, onClick, children, cla
   );
 }
 
-export function TopButtons({ active, onPress, replayOpen, onReplay, layersOpen, onLayers }) {
+export function TopButtons({ active, onPress, replayOpen, onReplay, layersOpen, onLayers, sourcesOpen, onSources }) {
   return (
     <div className="pointer-events-auto absolute right-14 top-2 z-20 flex items-center gap-2">
       {TOP_BUTTONS.map((button) => (
@@ -62,6 +62,9 @@ export function TopButtons({ active, onPress, replayOpen, onReplay, layersOpen, 
       </MapButton>
       <MapButton title="Map layers" active={layersOpen} onClick={onLayers} className="ml-2">
         <Layers className="h-4 w-4" />
+      </MapButton>
+      <MapButton title="Data sources and recorder" active={sourcesOpen} onClick={onSources}>
+        <Database className="h-4 w-4" />
       </MapButton>
     </div>
   );

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T23:56:37Z",
+  "created_at": "2026-12-29T21:15:32Z",
   "export_contract_version": "1.0.0",
-  "extracted_at": "2026-12-20T23:56:37Z",
+  "extracted_at": "2026-12-29T21:15:32Z",
   "federation": {
     "hub_parent": "thehub-pr",
     "producer_repo": "skywatcher-pr"
@@ -11,39 +11,39 @@
       "filename": "sources.jsonl",
       "record_count": 3,
       "schema_id": "federation_source.schema.json",
-      "sha256": "3e1483e4e693b6e10b1f0cedc9fb5709beabaf479ee8136a6f7eabc8a63c00a2",
+      "sha256": "90635b01c15c76086d8ac7c6abb1381107cc7757da3514dd7f6186afe733b668",
       "stream": "sources"
     },
     {
       "filename": "entities.jsonl",
       "record_count": 6,
       "schema_id": "federation_entity.schema.json",
-      "sha256": "f39dd26e490ba8388af32acda8ec278566b783c6dfb2462cde8fc3871799460b",
+      "sha256": "b7ef1760c47a737bb1c16c30d5e87e6651d49a2ef184a0f77fbf48e0f46840b6",
       "stream": "entities"
     },
     {
       "filename": "relationships.jsonl",
       "record_count": 3,
       "schema_id": "federation_relationship.schema.json",
-      "sha256": "33d464c86ce16c09701a6c7ca0aa4c5a3523fd252aa368a2a99e95110bcc15f9",
+      "sha256": "19305dd936e40fe456d896daceaa3722d703522e38262a76cad633d625bd1d6a",
       "stream": "relationships"
     },
     {
       "filename": "observations.jsonl",
       "record_count": 3,
       "schema_id": "federation_observation.schema.json",
-      "sha256": "dbcef3263d549fd34655801121fb6875b5bd10554b75df5905d39a7a94154922",
+      "sha256": "3ae022ee6dee6c2e5a7bae1dd83735c34a3288538fc0b3ba24d54a1a4fc48519",
       "stream": "observations"
     },
     {
       "filename": "source_monitors.jsonl",
-      "record_count": 4,
+      "record_count": 6,
       "schema_id": "federation_source_monitor.schema.json",
-      "sha256": "09e4f235f1eff626057da86e6e6ca9c1e2bf3d7ee8238bca2f412b29544a2c71",
+      "sha256": "06b7ed8ded8c15c627a596bd16a9bd3d9eb9070cc1a2728056b052307e1a3498",
       "stream": "source_monitors"
     }
   ],
   "mode": "test",
-  "package_id": "pkg_85f26018568924dbb5f333965bf7d40f",
+  "package_id": "pkg_fa7abbe22a87238fb9228549d42789cc",
   "producer": "skywatcher-pr"
 }

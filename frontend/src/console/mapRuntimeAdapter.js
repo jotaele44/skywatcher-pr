@@ -77,9 +77,10 @@ export function createMapRuntime({
     onLoad({ map, basemap, capabilityIndex });
   };
 
-  // A shared map has already loaded its style, so "load" will not fire again.
-  if (sharedMap && map.isStyleLoaded?.()) install();
-  else bind(sharedMap ? "style.load" : "load", install);
+  // A shared map is handed over after its style loaded, so neither "load" nor
+  // "style.load" will fire again; isStyleLoaded() is false while tiles download.
+  if (sharedMap) install();
+  else bind("load", install);
   bind("moveend", () => onViewportChange(viewportFromMap(map)));
   bind("click", (event) => {
     const coordinate = [event.lngLat.lng, event.lngLat.lat];

@@ -1048,7 +1048,7 @@
       "classification": "user",
       "status": "active",
       "requires_terminal": false,
-      "rationale": "adsb.lol-equivalent live map: live, military, trace, replay and route feeds from adsb.lol (ODbL-1.0) plus every basemap and overlay of the adsb.lol layer menu. See docs/console/LIVE_AIRSPACE.md.",
+      "rationale": "Live map of the monitored area: aircraft fused from adsb.fi, OpenSky and adsb.lol, traces and replay from adsb.lol, routes from adsbdb and adsb.lol, every basemap and overlay of the adsb.lol layer menu, and a Sources panel with each feed's health and the recorder's start and stop. See docs/console/LIVE_AIRSPACE.md.",
       "backend": {
         "files": [
           "server/backend/console/live_router.py"
@@ -1056,6 +1056,9 @@
         "endpoints": [
           "GET /status",
           "GET /aircraft",
+          "GET /sources",
+          "POST /recorder/start",
+          "POST /recorder/stop",
           "GET /trace/{hex_id}",
           "GET /replay",
           "POST /routes",
@@ -1068,7 +1071,15 @@
           "server/backend/console/live_router.py:live_trace",
           "server/backend/console/live_router.py:live_replay",
           "server/backend/console/live_router.py:live_routes",
-          "server/backend/console/live_router.py:openaip_tile"
+          "server/backend/console/live_router.py:openaip_tile",
+          "server/backend/console/live_router.py:bind_recorder_db",
+          "server/backend/console/live_router.py:get_live_collector",
+          "server/backend/console/live_router.py:live_sources",
+          "server/backend/console/live_router.py:require_recorder_access",
+          "server/backend/console/live_router.py:shutdown_collector",
+          "server/backend/console/live_router.py:start_recorder",
+          "server/backend/console/live_router.py:start_recorder_if_configured",
+          "server/backend/console/live_router.py:stop_recorder"
         ]
       },
       "frontend": {
@@ -1086,7 +1097,8 @@
           "frontend/src/components/live/LayerMenu.jsx",
           "frontend/src/components/live/ReplayBar.jsx",
           "frontend/src/components/live/SettingsPanel.jsx",
-          "frontend/src/components/live/AircraftSidebar.jsx"
+          "frontend/src/components/live/AircraftSidebar.jsx",
+          "frontend/src/components/live/SourcesPanel.jsx"
         ],
         "discoverability": [
           "frontend/src/components/skywatcher/Sidebar.jsx"
@@ -1096,7 +1108,13 @@
         "backend": [
           "tests/test_console_live_api.py",
           "tests/test_adsb_lol_provider.py",
-          "tests/test_adsb_heatmap.py"
+          "tests/test_adsb_heatmap.py",
+          "tests/test_adsb_provider.py",
+          "tests/test_adsb_budget.py",
+          "tests/test_adsb_fusion.py",
+          "tests/test_adsb_collector.py",
+          "tests/test_adsb_lookups.py",
+          "tests/test_adsb_sink.py"
         ],
         "contract": [
           "tests/test_gui_parity.py"
@@ -1107,10 +1125,74 @@
           "frontend/src/live/replayModel.test.js",
           "frontend/src/live/geoSettingsIcons.test.js",
           "frontend/src/live/liveMapEngine.test.js",
-          "frontend/src/components/live/LiveControls.test.jsx"
+          "frontend/src/components/live/LiveControls.test.jsx",
+          "frontend/src/components/live/SourcesPanel.test.jsx"
         ],
         "e2e": [
           "frontend/tests/gui-parity.spec.mjs"
+        ]
+      }
+    },
+    {
+      "id": "live-feed-export-refusal",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Refuses a federation package that names a live ADS-B feed, whose terms allow personal or research use only. It is a guard inside the exporter, with no operator choice to surface.",
+      "analysis": {
+        "files": [
+          "scripts/federation_export.py"
+        ],
+        "symbols": [
+          "scripts/federation_export.py:LiveFeedExportError",
+          "scripts/federation_export.py:refuse_live_feed_rows"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_federation_live_feed_refusal.py"
+        ]
+      }
+    },
+    {
+      "id": "adsb-recorder-headless",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Runs the recorder of the /live Sources panel without the app, for a computer that stays on. The operator path is the panel's Start recording button (capability live-airspace-map); this entry point adds no capability of its own.",
+      "analysis": {
+        "files": [
+          "scripts/adsb_poll.py"
+        ],
+        "symbols": [
+          "scripts/adsb_poll.py:record_until_stopped"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_adsb_collector.py"
+        ]
+      }
+    },
+    {
+      "id": "adsb-feed-coverage-measurement",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Maintainer measurement that compares the configured ADS-B feeds over several minutes to decide which stay enabled. The operator sees the current counts, including aircraft only one feed reports, in the /live Sources panel.",
+      "analysis": {
+        "files": [
+          "scripts/adsb_coverage.py"
+        ],
+        "symbols": [
+          "scripts/adsb_coverage.py:main",
+          "scripts/adsb_coverage.py:sample",
+          "scripts/adsb_coverage.py:summarize"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_adsb_coverage.py"
         ]
       }
     },
@@ -1531,7 +1613,9 @@
           "src/skywatcher/gis_query.py:query_layer",
           "src/skywatcher/gis_query.py:search_features",
           "src/skywatcher/gis_query.py:segments_intersect",
-          "src/skywatcher/gis_query.py:summarize"
+          "src/skywatcher/gis_query.py:summarize",
+          "server/backend/gis_wiring.py:TrackSamples",
+          "server/backend/gis_wiring.py:adsb_samples"
         ]
       },
       "frontend": {

@@ -52,6 +52,13 @@ datas += [
 # skywatcher.core.resource_root.
 for resource in (
     "schemas/satim_scene_sweep_v0_1.schema.json",
+    # Run by the migrations when a database is created or upgraded (flight
+    # archive, imported tracks, ADS-B recorder).
+    "schemas/database_schema.sql",
+    "schemas/adsb_state_vectors.sql",
+    "schemas/flight_corpus.sql",
+    "schemas/imported_tracks.sql",
+    "schemas/adsb_recorder.sql",
     "configs/visual_reasoning/satim_vae_capability_catalog_v0_1.json",
 ):
     datas.append((str(REPO_ROOT / resource), str(Path(resource).parent)))

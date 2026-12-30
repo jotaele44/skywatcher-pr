@@ -185,3 +185,44 @@ def test_relations_link_the_aircraft_to_its_nearest_airport(client, adsb):
     features = client.get("/api/gis/layers/aircraft_relations.geojson").json()["features"]
     nearest = [f for f in features if f["properties"]["relation"] == "nearest_airport"]
     assert nearest and nearest[0]["properties"]["method"] == "proximity"
+
+
+def _fill(db, rows):
+    with sqlite3.connect(db) as conn:
+        conn.executemany("INSERT INTO adsb_state_vectors VALUES (?,?,?,?,?)", rows)
+
+
+def test_more_samples_than_the_limit_never_drop_an_aircraft(client, adsb, monkeypatch):
+    """The old query stopped at 200,000 rows in address order, so US aircraft (a...) vanished."""
+    per_aircraft = 6_800
+    addresses = [f"{first}0000{second}" for first in "012345678a" for second in "123"]
+    _fill(backend.ADSB_DB, (
+        (hex_id, "X", 18.0 + i / 1e5, -66.0, T0 + 10 * i) for hex_id in addresses for i in range(per_aircraft)
+    ))
+    features = client.get("/api/gis/layers/adsb_tracks.geojson").json()["features"]
+    by_id = {f["id"]: f for f in features}
+    assert set(addresses) <= set(by_id) and adsb in by_id
+    last = by_id["a00003"]
+    assert last["geometry"]["coordinates"][-1] == [-66.0, 18.0 + (per_aircraft - 1) / 1e5]  # newest point kept
+    assert last["properties"]["point_count"] == per_aircraft > last["properties"]["points_drawn"]
+    body = client.post("/api/gis/tracks/aoi", json={"geometry": SQUARE}).json()
+    assert body["aircraft_considered"] == len(addresses) + 1
+    assert body["sampling"]["one_in"] == 2 and body["sampling"]["samples_recorded"] == len(addresses) * per_aircraft + 11
+    index = client.get("/api/geo/tracks").json()
+    assert {row["icao24"] for row in index} == set(addresses) | {adsb}
+
+
+def test_without_a_time_range_only_the_last_recorded_day_is_used(client, adsb):
+    _fill(backend.ADSB_DB, [("old001", None, 18.44, -66.0, T0 - 90_000 + 60 * i) for i in range(5)])
+    body = client.post("/api/gis/tracks/aoi", json={"geometry": SQUARE}).json()
+    assert body["sampling"]["window_defaulted"] is True and body["aircraft_considered"] == 1
+    scenario = client.post("/api/gis/scenario", json={"geometry": SQUARE}).json()
+    assert any("last 24 recorded hours" in note for note in scenario["notes"])
+    asked = client.post("/api/gis/tracks/aoi", json={
+        "geometry": SQUARE, "time_range": {"start": "2025-12-30T00:00:00", "end": "2026-01-02T00:00:00"}}).json()
+    assert asked["aircraft_considered"] == 2 and asked["sampling"]["window_defaulted"] is False
+    # One aircraft's history is complete; its map track is its own last day.
+    history = client.get("/api/gis/features/adsb_tracks/old001/history").json()
+    assert history["event_count"] == 5
+    track = client.get("/api/geo/tracks/old001.geojson").json()["features"][0]
+    assert track["properties"]["point_count"] == 5
