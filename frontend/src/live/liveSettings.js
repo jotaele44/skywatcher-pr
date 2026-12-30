@@ -2,10 +2,34 @@
 // state, stored in localStorage like the console viewport).
 import { DEFAULT_BASE_LAYER, OVERLAYS, findBaseLayer, validateCustomTemplate } from "./sourceCatalog.js";
 import { UNIT_SYSTEMS } from "./aircraftModel.js";
+import { NO_FILTERS, normalizeFilters } from "./filters.js";
 
 export const SETTINGS_STORAGE_KEY = "skywatcher.live.settings.v1";
 
 export const PUERTO_RICO_HOME = Object.freeze({ center: [-66.45, 18.22], zoom: 7.4 });
+
+// Every part laid over the map, in the order the Panels menu lists them.
+export const PANELS = Object.freeze([
+  { id: "strip", label: "Status strip", open: true },
+  { id: "list", label: "Aircraft list", open: false },
+  { id: "card", label: "Selected aircraft", open: true },
+  { id: "filters", label: "Filters", open: false },
+  { id: "timeline", label: "Timeline", open: false },
+  { id: "layers", label: "Map layers", open: false },
+  { id: "sources", label: "Data sources", open: false },
+  { id: "cursor", label: "Cursor position", open: true },
+  { id: "tools", label: "Letter buttons", open: true },
+  { id: "settings", label: "Settings", open: false },
+]);
+const DEFAULT_PANELS = Object.freeze(Object.fromEntries(PANELS.map((panel) => [panel.id, panel.open])));
+// The panels that would cover a phone's map: opening one closes the others.
+export const SHEETS = Object.freeze(["list", "card", "filters", "timeline", "layers", "sources", "settings"]);
+
+export function togglePanel(panels, id, { compact = false, open = !panels[id] } = {}) {
+  const next = { ...panels, [id]: open };
+  if (compact && open && SHEETS.includes(id)) for (const other of SHEETS) if (other !== id) next[other] = false;
+  return next;
+}
 
 export const DEFAULT_SETTINGS = Object.freeze({
   baseLayer: DEFAULT_BASE_LAYER,
@@ -20,6 +44,11 @@ export const DEFAULT_SETTINGS = Object.freeze({
   labels: false,
   extendedLabels: false,
   trackLabels: false,
+  ageLabels: false,
+  mode3d: false,
+  exaggeration: 3,
+  panels: DEFAULT_PANELS,
+  filters: NO_FILTERS,
   customTemplate: "",
   timeZone: "",
 });
@@ -56,6 +85,11 @@ export function normalizeSettings(value = {}) {
     labels: Boolean(value.labels),
     extendedLabels: Boolean(value.extendedLabels),
     trackLabels: Boolean(value.trackLabels),
+    ageLabels: Boolean(value.ageLabels),
+    mode3d: Boolean(value.mode3d),
+    exaggeration: clampNumber(value.exaggeration, 1, 10, DEFAULT_SETTINGS.exaggeration),
+    panels: Object.fromEntries(PANELS.map(({ id, open }) => [id, typeof value.panels?.[id] === "boolean" ? value.panels[id] : open])),
+    filters: normalizeFilters(value.filters || {}),
     customTemplate,
     timeZone: typeof value.timeZone === "string" ? value.timeZone : "",
   };

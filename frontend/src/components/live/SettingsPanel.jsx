@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { X } from "lucide-react";
+import Panel from "./Panel";
 import { UNIT_SYSTEMS } from "@/live/aircraftModel";
 import { DEFAULT_SETTINGS } from "@/live/liveSettings";
 
@@ -11,11 +11,7 @@ export default function SettingsPanel({ settings, onChange, onSetHome, onReset, 
     onChange({ rangeRings: values.length ? values : DEFAULT_SETTINGS.rangeRings });
   };
   return (
-    <div role="dialog" aria-label="Map settings" className="pointer-events-auto absolute right-14 top-12 z-30 w-72 rounded-md border border-white/10 bg-[#283048]/95 p-3 text-[13px] text-slate-100 shadow-xl">
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="font-bold">Settings</h2>
-        <button type="button" onClick={onClose} aria-label="Close settings" className="rounded p-1 hover:bg-white/10"><X className="h-4 w-4" /></button>
-      </div>
+    <Panel title="Map settings" closeLabel="Close settings" className="w-72" onClose={onClose}>
       <div className="space-y-3">
         <fieldset>
           <legend className="mb-1 text-slate-300">Units</legend>
@@ -33,6 +29,14 @@ export default function SettingsPanel({ settings, onChange, onSetHome, onReset, 
             Dim map (B)
           </label>
           <input type="range" min={0} max={0.9} step={0.05} value={settings.mapDimAmount} disabled={!settings.mapDim} onChange={(e) => onChange({ mapDimAmount: Number(e.target.value) })} aria-label="Map dim amount" className="mt-1 w-full accent-indigo-400" />
+        </div>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={settings.ageLabels} onChange={(e) => onChange({ ageLabels: e.target.checked })} className="accent-indigo-400" />
+          Show position age in labels
+        </label>
+        <div>
+          <label className="text-slate-300" htmlFor="live-heights">Heights in 3D: {settings.exaggeration}× taller</label>
+          <input id="live-heights" type="range" min={1} max={10} step={1} value={settings.exaggeration} onChange={(e) => onChange({ exaggeration: Number(e.target.value) })} className="mt-1 w-full accent-indigo-400" />
         </div>
         <div>
           <label className="text-slate-300" htmlFor="live-rings">Range rings ({unit})</label>
@@ -54,6 +58,6 @@ export default function SettingsPanel({ settings, onChange, onSetHome, onReset, 
           <button type="button" onClick={onReset} className="rounded border border-white/20 px-2 py-0.5 hover:bg-white/10">Reset settings</button>
         </div>
       </div>
-    </div>
+    </Panel>
   );
 }

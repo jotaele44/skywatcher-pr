@@ -61,10 +61,13 @@ flow, confidence grading, and the `POST /api/query` endpoint.
 
 The dashboard's **Live Airspace** page (`/live`) combines free ADS-B
 networks on one map with the controls of the adsb.lol web map:
-live aircraft, the U/H/T/replay and L/O/K/M/P/I/R/F controls, the full layer menu
+live aircraft, the U/H/T and L/O/K/M/P/I/R/F controls, the full layer menu
 (Esri, OpenStreetMap, OpenFreeMap, NASA GIBS, FAA VFR/IFR charts, TFRs, Special Use
 Airspace, NEXRAD, NOAA infrared/radar, RainViewer, openAIP, DWD RADOLAN and the
-military airspace layers), the aircraft sidebar and half-hour replay. Aircraft
+military airspace layers) and the aircraft sidebar. The map turns, tilts and
+switches to 3D with aircraft at their altitude; every panel can be hidden; filters
+cover altitude, speed, type, feed and a drawn area; and a timeline plays back your
+own recording, or adsb.lol history where you have none. Aircraft
 data comes from adsb.fi, OpenSky and adsb.lol through `/api/console/live/*`
 (`server/backend/console/live_router.py`, `adsb/collector.py`); personal,
 non-commercial use only. The page's **Data sources** panel shows each feed's health
@@ -74,8 +77,9 @@ openAIP overlay needs `OPENAIP_API_KEY` on the backend.
 
 See [docs/console/LIVE_AIRSPACE.md](docs/console/LIVE_AIRSPACE.md) for the
 function-by-function map and every data source, and
-[ADR-0003](docs/adr/0003-live-public-feed-map.md) and
-[ADR-0005](docs/adr/0005-multi-feed-collector-and-recorder.md) for the decisions.
+[ADR-0003](docs/adr/0003-live-public-feed-map.md),
+[ADR-0005](docs/adr/0005-multi-feed-collector-and-recorder.md) and
+[ADR-0006](docs/adr/0006-live-workstation-view.md) for the decisions.
 
 ## One map, six views
 

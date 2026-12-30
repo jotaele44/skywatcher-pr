@@ -10,8 +10,10 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from adsb.collector import RecorderError  # noqa: E402
 from adsb.heatmap import decode_heatmap, encode_heatmap  # noqa: E402
+from adsb.models import StateVector  # noqa: E402
 from adsb.providers.adsblol import UpstreamNotFound  # noqa: E402
 from adsb.providers.base import ProviderError  # noqa: E402
+from adsb.sink import RecorderSink  # noqa: E402
 from server.backend.console import live_router  # noqa: E402
 from server.backend.main import app  # noqa: E402
 
@@ -217,6 +219,69 @@ def test_replay_clamps_future_times_and_validates(client_with):
     assert client.get("/api/console/live/replay", params={"ts": "2026-11-03T09:00:00", "bbox": "-68,17,-65,18"}).status_code == 422
     failed = client_with(FakeProvider(fail=True)).get("/api/console/live/replay", params={"ts": "2026-11-03T09:00:00Z", "bbox": "-68,17,-65,18"}).json()
     assert failed["status"] == "upstream_unavailable" and failed["frames"] == []
+
+
+def _recorded(tmp_path, monkeypatch, *, start, minutes):
+    """A recorder database that ran for ``minutes`` from ``start`` with one aircraft in it."""
+
+    path = tmp_path / "recorded.db"
+    sink = RecorderSink(path)
+    sink.open()
+    for t in range(start, start + minutes * 60 + 1, 30):
+        sink.note_state("recorder", True, t)
+        sink.write([StateVector(
+            icao24="a37f12", callsign="AAL1512", origin_country="", time_position=t, last_contact=t,
+            longitude=-66.0, latitude=18.4, baro_altitude=9144.0, on_ground=False, velocity=205.8, true_track=90.0,
+            vertical_rate=0.0, geo_altitude=None, squawk="3037", position_source=0, sources=("adsbfi",), license="personal",
+        )], t)
+    sink.close()
+    monkeypatch.setattr(live_router, "_recorder_db", lambda: path)
+    return path
+
+
+def test_replay_plays_the_recording_first_and_adsblol_where_nothing_was_recorded(client_with, tmp_path, monkeypatch):
+    start = int(datetime(2026, 11, 3, 9, 10, tzinfo=timezone.utc).timestamp())
+    _recorded(tmp_path, monkeypatch, start=start, minutes=10)
+    provider = FakeProvider()
+    client = client_with(provider)
+
+    def play(minute, window_s=300):
+        return client.get("/api/console/live/replay", params={"ts": f"2026-11-03T09:{minute:02d}:00Z", "bbox": "-68.2,17.8,-65.1,18.7", "window_s": window_s}).json()
+
+    inside = play(12)
+    assert inside["feed"] == "recording.replay" and provider.calls == []
+    row = dict(zip(inside["fields"], inside["frames"][0]["aircraft"][0], strict=True))
+    assert row["alt_baro"] == 30000 and row["gs"] == 400.0 and row["sources"] == ["adsbfi"]
+    assert inside["thinning"]["one_in"] == 1
+    # The answer ends where the recording ends ...
+    assert play(18)["window"]["end_utc"] == "2026-11-03T09:20:00Z"
+    # ... adsb.lol fills the time around it, and hands over when it starts.
+    before = play(8)
+    assert before["feed"] == "adsblol.replay" and before["window"]["end_utc"] == "2026-11-03T09:10:00Z"
+    assert play(20)["feed"] == "adsblol.replay"
+
+
+def test_recording_activity_tells_unrecorded_time_from_an_empty_sky(client_with, tmp_path, monkeypatch):
+    start = int(datetime(2026, 11, 3, 9, 0, tzinfo=timezone.utc).timestamp())
+    _recorded(tmp_path, monkeypatch, start=start, minutes=20)
+    client = client_with(FakeProvider())
+    body = client.get("/api/console/live/recording/activity", params={"start": "2026-11-03T04:00:00Z"}).json()
+    assert body["status"] == "available" and len(body["buckets"]) == 96
+    nine = body["buckets"][20]
+    assert nine["positions"] == 30 and nine["aircraft"] == 1 and nine["recorded_s"] == 900
+    assert body["buckets"][19]["recorded_s"] == 0 and body["stretches"] == [[start, start + 1200]]
+    assert client.get("/api/console/live/recording/activity", params={"start": "yesterday"}).status_code == 422
+
+
+def test_an_unreadable_recording_is_reported_not_hidden(client_with, tmp_path, monkeypatch):
+    broken = tmp_path / "broken.db"
+    broken.write_bytes(b"not a database, but long enough to be opened as one" * 40)
+    monkeypatch.setattr(live_router, "_recorder_db", lambda: broken)
+    client = client_with(FakeProvider())
+    activity = client.get("/api/console/live/recording/activity", params={"start": "2026-11-03T04:00:00Z"}).json()
+    assert activity["status"] == "unavailable" and "could not be read" in activity["reason"]
+    replay = client.get("/api/console/live/replay", params={"ts": "2026-11-03T09:12:00Z", "bbox": "-68.2,17.8,-65.1,18.7"}).json()
+    assert replay["feed"] == "adsblol.replay" and "could not be read" in replay["recording_error"]
 
 
 def test_routes_endpoint(client_with):

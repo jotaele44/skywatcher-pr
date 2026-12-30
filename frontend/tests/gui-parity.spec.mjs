@@ -400,12 +400,9 @@ test("FR24 capture edits report persistence failures and omit unsupported action
   expect(writeAttempts).toBe(1);
 });
 
-test("live airspace map exposes the adsb.lol-equivalent controls, layers, replay and aircraft list", async ({ page }) => {
-  const runtimeFailures = [];
-  page.on("pageerror", (error) => runtimeFailures.push(`page error: ${error.message}`));
-  page.on("response", (response) => {
-    if (response.status() >= 500) runtimeFailures.push(`${response.status()} ${response.url()}`);
-  });
+const LIVE_URL = /\/live\/?(\?.*)?$/;
+
+async function stubLiveFeeds(page) {
   // Upstream tile, glyph and GeoJSON hosts are not under test; the live feed
   // endpoints are stubbed so the workflow does not depend on adsb.lol uptime.
   await page.route(/^https:\/\//, (route) => route.fulfill({ status: 204 }));
@@ -447,20 +444,48 @@ test("live airspace map exposes the adsb.lol-equivalent controls, layers, replay
   await page.route("**/api/console/live/routes", (route) => json(route, {
     feed: "live.routes", status: "available", source, routes: [{ callsign: "AAL1512", route: "SJU - MIA", cities: "San Juan - Miami" }],
   }));
-  await page.route(/\/api\/console\/live\/replay\?/, (route) => json(route, {
-    feed: "adsblol.replay", status: "available", clamped_to_latest: true, ts_utc: "2026-11-03T16:01:00Z", source,
-    fields: ["hex", "lat", "lon", "alt_baro", "gs", "source_type", "flight", "squawk"],
-    frames: [
-      { t: 1793721660, interval_s: 10, aircraft: [["a37f12", 18.30, -66.30, 36000, 430, "adsb_icao", "AAL1512", "3037"]] },
-      { t: 1793721670, interval_s: 10, aircraft: [["a37f12", 18.31, -66.29, 36000, 430, "adsb_icao", "AAL1512", "3037"]] },
-    ],
-  }));
+  // The last two hours are recorded; the recording holds one aircraft that the
+  // live answer does not.
+  const nowS = Math.floor(Date.now() / 1000);
+  await page.route(/\/api\/console\/live\/recording\/activity\?/, (route) => {
+    const start = Date.parse(new URL(route.request().url()).searchParams.get("start")) / 1000;
+    return json(route, {
+      feed: "recording.activity", status: "available", reason: null, bucket_s: 900,
+      buckets: Array.from({ length: 96 }, (_, i) => {
+        const t = start + i * 900;
+        const kept = t > nowS - 7200 && t <= nowS;
+        return { t, positions: kept ? 40 : 0, aircraft: kept ? 5 : 0, recorded_s: kept ? 900 : 0 };
+      }),
+    });
+  });
+  await page.route(/\/api\/console\/live\/replay\?/, (route) => {
+    const t = Math.floor(Date.parse(new URL(route.request().url()).searchParams.get("ts")) / 1000);
+    return json(route, {
+      feed: "recording.replay", status: "available", clamped_to_latest: false, ts_utc: new Date(t * 1000).toISOString(),
+      window: { start_utc: new Date(t * 1000).toISOString(), end_utc: new Date((t + 300) * 1000).toISOString() },
+      valid_s: { air: 90, ground: 960 }, thinning: null, source: fused,
+      fields: ["hex", "lat", "lon", "alt_baro", "gs", "source_type", "flight", "squawk", "t", "track", "sources"],
+      frames: Array.from({ length: 30 }, (_, i) => ({
+        t: t + i * 10, interval_s: 10,
+        aircraft: [["a11111", 18.30 + i / 1000, -66.30, 12000, 300, "adsb_icao", "PAST01", "1200", t + i * 10, 0, ["adsbfi"]]],
+      })),
+    });
+  });
+}
+
+test("live airspace map exposes its controls, layers, filters, panels and aircraft list", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(`page error: ${error.message}`));
+  page.on("response", (response) => {
+    if (response.status() >= 500) runtimeFailures.push(`${response.status()} ${response.url()}`);
+  });
+  await stubLiveFeeds(page);
 
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.locator('a[href="/live"]').first().click();
-  await expect(page).toHaveURL(/\/live\/?$/);
+  await expect(page).toHaveURL(LIVE_URL);
 
-  for (const name of [/Only show military/i, /\(H\)ome/, /All \(T\)racks/, /Repla\(Y\)/, /^Map layers$/, /^Data sources and recorder$/,
+  for (const name of [/Only show military/i, /\(H\)ome/, /All \(T\)racks/, /Timeline and pla\(Y\)back/, /^Filters$/, /^Show or hide panels$/, /Switch to 3\(D\)/, /\(N\)orth up/, /^Map layers$/, /^Data sources and recorder$/,
     /aircraft sidebar/, /^Fullscreen$/, /^Settings$/, /\(L\)abels/, /extensi\(O\)ns/, /trac\(K\) labels/,
     /\(M\)ulti-select/, /\(P\)ersistence/, /\(I\)solate/, /\(R\)andom/, /\(F\)ollow selected/, /^Zoom in$/, /^Zoom out$/]) {
     await expect(page.getByRole("button", { name }).first()).toBeVisible();
@@ -493,16 +518,149 @@ test("live airspace map exposes the adsb.lol-equivalent controls, layers, replay
   await expect(layers.getByText("UK AWACS Orbits")).toBeVisible();
   await page.getByRole("button", { name: "Close layer menu" }).click();
 
-  await page.getByRole("button", { name: /Repla\(Y\)/ }).click();
-  const replay = page.getByRole("region", { name: "Replay controls" });
-  await expect(replay).toBeVisible();
-  await expect(replay.getByText(/UTC: 16:01:\d\d/)).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: /REPLAY/ })).toBeVisible();
-  await replay.getByRole("button", { name: "Pause replay" }).click();
-  await replay.getByRole("button", { name: /return to live/ }).click();
-  await expect(replay).toBeHidden();
+  // Filters change the list and the map together and say what they hide.
+  await page.getByRole("button", { name: /Expand aircraft sidebar/ }).click();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  const filters = page.getByRole("dialog", { name: "Filters" });
+  await list.getByRole("button", { name: "Clear selection" }).click();
+  await filters.getByRole("combobox", { name: "Military" }).selectOption("only");
+  await expect(list.getByText("Live aircraft in view: 1")).toBeVisible();
+  await expect(list.getByText("AAL1512")).toHaveCount(0);
+  await expect(page.getByText("1 hidden by filters")).toBeVisible();
+  await filters.getByRole("button", { name: "Close filters" }).click();
+  await expect(page.getByText("1 hidden by filters")).toBeVisible();
+  await page.getByRole("button", { name: "Show all", exact: true }).click();
+  await expect(list.getByText("Live aircraft in view: 2")).toBeVisible();
+
+  // Every overlay can be hidden, stays hidden after a reload, and comes back.
+  const strip = page.getByText(/1 military · 0 on the ground/);
+  await expect(strip).toBeVisible();
+  await page.getByRole("button", { name: "Show or hide panels" }).click();
+  const menu = page.getByRole("dialog", { name: "Panels" });
+  await menu.getByRole("checkbox", { name: "Status strip" }).uncheck();
+  await menu.getByRole("checkbox", { name: "Aircraft list" }).uncheck();
+  await expect(strip).toHaveCount(0);
+  await expect(list).toHaveCount(0);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("button", { name: "Show or hide panels" })).toBeVisible();
+  await expect(strip).toHaveCount(0);
+  await page.getByRole("button", { name: "Show or hide panels" }).click();
+  await menu.getByRole("checkbox", { name: "Status strip" }).check();
+  await expect(strip).toBeVisible();
+  await menu.getByRole("button", { name: "Hide everything" }).click();
+  await expect(page.getByTestId("live-panels")).toBeHidden();
+  await expect(page.locator(".maplibregl-ctrl-attrib a", { hasText: "adsb.fi" })).toBeVisible();
+  await page.keyboard.press("Alt+m");
+  await expect(strip).toBeVisible();
 
   expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
+const sharedMap = (page) => page.evaluate(() => {
+  const map = globalThis.__skywatcherMaps.shared;
+  return {
+    pitch: Math.round(map.getPitch()), bearing: Math.round(map.getBearing()), maxPitch: map.getMaxPitch(),
+    terrain: Boolean(map.getTerrain()), layer3d: Boolean(map.getLayer("sw-aircraft-3d")),
+    flat: map.getLayer("sw-aircraft") ? map.getLayoutProperty("sw-aircraft", "visibility") : null,
+    own: (map.getStyle()?.layers || []).filter((layer) => layer.id.startsWith("sw-")).length,
+  };
+});
+
+test("live airspace plays the recording apart from live aircraft, turns, tilts and leaves other views as they were", async ({ page }) => {
+  const runtimeFailures = [];
+  page.on("pageerror", (error) => runtimeFailures.push(error.message));
+  await stubLiveFeeds(page);
+  await page.goto("/observations", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".shared-map-host canvas.maplibregl-canvas")).toBeVisible();
+  const before = await sharedMap(page);
+  await page.locator('a[href="/live"]').first().click();
+  await page.getByRole("button", { name: /Expand aircraft sidebar/ }).click();
+  const list = page.getByRole("complementary", { name: "Aircraft list" });
+  await expect(list.getByText("AAL1512")).toBeVisible();
+
+  await page.getByRole("button", { name: /Timeline and pla/ }).click();
+  const timeline = page.getByRole("region", { name: "Timeline" });
+  await expect(timeline.locator('[data-state="recorded"]').first()).toBeVisible();
+  await timeline.getByRole("button", { name: "Play the last hour" }).click();
+  await expect(timeline.getByText("Your recording")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /REPLAY · 1 aircraft/ })).toBeVisible();
+  await expect(list.getByText("PAST01")).toBeVisible();
+  await expect(list.getByText("AAL1512")).toHaveCount(0);
+  await timeline.getByRole("button", { name: "Pause" }).click();
+  await expect(page).toHaveURL(/time=20/);
+  const clock = timeline.getByTestId("timeline-clock");
+  const paused = await clock.innerText();
+  await timeline.getByRole("button", { name: "One step forward" }).click();
+  await expect(clock).not.toHaveText(paused);
+  // Closing the timeline does not hide that this is the past.
+  await timeline.getByRole("button", { name: "Close timeline" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /REPLAY/ })).toBeVisible();
+  await page.getByRole("button", { name: "Back to live" }).click();
+  await expect(list.getByText("AAL1512")).toBeVisible();
+  await expect(list.getByText("PAST01")).toHaveCount(0);
+
+  // A time that cannot be played says why and does not leave live aircraft up.
+  await page.route(/\/api\/console\/live\/replay\?/, (route) => route.fulfill({
+    status: 200, contentType: "application/json",
+    headers: { "access-control-allow-origin": route.request().headers().origin || "*", "access-control-allow-credentials": "true" },
+    body: JSON.stringify({ status: "upstream_unavailable", reason: "No history for this time.", frames: [] }),
+  }));
+  await page.getByRole("button", { name: /Timeline and pla/ }).click();
+  await timeline.getByRole("button", { name: "Play the last hour" }).click();
+  await timeline.getByRole("button", { name: "Close timeline" }).click();
+  await expect(page.getByText("Playback: No history for this time.")).toBeVisible();
+  await expect(list.getByText("AAL1512")).toHaveCount(0);
+  await page.getByRole("button", { name: "Back to live" }).click();
+  await expect(list.getByText("AAL1512")).toBeVisible();
+
+  expect(await sharedMap(page)).toMatchObject({ terrain: false, layer3d: false, pitch: 0, flat: "visible" });
+  await page.getByRole("button", { name: /Switch to 3/ }).click();
+  await expect.poll(async () => (await sharedMap(page)).pitch).toBe(60);
+  expect(await sharedMap(page)).toMatchObject({ terrain: true, layer3d: true, flat: "none" });
+  await expect(page.getByText("Heights drawn 3× taller")).toBeVisible();
+  await expect(page).toHaveURL(/3d=1/);
+  await page.getByRole("button", { name: /Switch to 2/ }).click();
+  await expect.poll(async () => sharedMap(page)).toMatchObject({ terrain: false, layer3d: false, pitch: 0, flat: "visible" });
+  await page.evaluate(() => globalThis.__skywatcherMaps.shared.jumpTo({ bearing: 45, pitch: 40 }));
+  await page.getByRole("button", { name: /map turned 45°, tilted 40°/ }).click();
+  await expect.poll(async () => (await sharedMap(page)).bearing).toBe(0);
+  await page.evaluate(() => globalThis.__skywatcherMaps.shared.jumpTo({ bearing: 45, pitch: 40 }));
+
+  await page.locator('a[href="/observations"]').first().click();
+  await expect(page).toHaveURL(/\/observations/);
+  await expect.poll(async () => sharedMap(page)).toEqual({ ...before });
+  expect(new URL(page.url()).search).toBe("");
+  expect(runtimeFailures, runtimeFailures.join("\n")).toEqual([]);
+});
+
+test("a link opens the live map as it was shared, and on a phone one panel opens at a time", async ({ page }) => {
+  await stubLiveFeeds(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/live?at=18.35,-66.1,9&turn=20&map=ofm_dark&filter=%7B%22military%22%3A%22only%22%7D", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("button", { name: "Dark", exact: true })).toHaveAttribute("aria-pressed", "true");
+  // The stubbed host has no such style: the page says so and still draws the aircraft.
+  await expect(page.getByText(/Map background could not be loaded/)).toBeVisible();
+  await expect.poll(async () => (await sharedMap(page)).flat).toBe("visible");
+  await expect(page.getByRole("button", { name: "Filters: 1 on" })).toBeVisible();
+  await expect.poll(async () => (await sharedMap(page)).bearing).toBe(20);
+
+  await page.getByRole("button", { name: "Filters: 1 on" }).click();
+  await expect(page.getByRole("dialog", { name: "Filters" })).toBeVisible();
+  await page.getByRole("button", { name: "Map layers" }).click();
+  await expect(page.getByRole("dialog", { name: "Map layers" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Filters" })).toHaveCount(0);
+  await page.getByRole("button", { name: /Timeline and pla/ }).click();
+  await expect(page.getByRole("region", { name: "Timeline" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Map layers" })).toHaveCount(0);
+
+  // The feeds' credit is neither covered nor cut off.
+  const credit = page.locator(".maplibregl-ctrl-attrib a", { hasText: "adsb.fi" });
+  await expect(credit).toBeVisible();
+  expect(await credit.evaluate((link) => {
+    const box = link.getBoundingClientRect();
+    const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return link === top || link.contains(top);
+  })).toBe(true);
 });
 
 test("Sky Cameras lists public cameras, switches to links only, and queues contributions for review", async ({ page }) => {
@@ -931,7 +1089,7 @@ test("the console view makes no outside request, on direct load and after a netw
 
   recording = false;
   await page.locator('a[href="/live"]').first().click();
-  await expect(page).toHaveURL(/\/live\/?$/);
+  await expect(page).toHaveURL(LIVE_URL);
   await page.waitForTimeout(1200);
   await page.locator('a[href="/console"]').first().click();
   await expect(page).toHaveURL(/\/console\/?$/);

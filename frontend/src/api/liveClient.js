@@ -49,6 +49,16 @@ export const liveClient = {
   },
 
   /**
+   * How much this computer recorded, per quarter hour.
+   * @param {string} startIso
+   * @param {{hours?: number, signal?: AbortSignal}} [options]
+   */
+  activity(startIso, { hours = 24, signal } = {}) {
+    const params = new URLSearchParams({ start: startIso, hours: String(hours) });
+    return federation.request(`/console/live/recording/activity?${params}`, { signal });
+  },
+
+  /**
    * @param {string} tsIso
    * @param {any} bbox
    * @param {{windowS?: number, signal?: AbortSignal}} [options]

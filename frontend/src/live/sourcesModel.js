@@ -41,7 +41,8 @@ export function allowanceText(allowance) {
 }
 
 // Feeds behind the current answer, for the credit line: [{ label, url }].
-export function creditsOf(source, mode) {
+export function creditsOf(source, mode, replaySource = null) {
+  if (replaySource === "recording") return [{ label: "your recording (adsb.fi, OpenSky, adsb.lol)", url: "https://adsb.fi" }];
   if (mode === "replay" || !source?.feeds) {
     return [{ label: "adsb.lol contributors (ODbL 1.0)", url: "https://adsb.lol" }];
   }

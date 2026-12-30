@@ -46,6 +46,12 @@
 .shared-map-host .maplibregl-ctrl-bottom-left { left: var(--map-inset-left, 0px); }
 .shared-map-host .maplibregl-ctrl-top-right,
 .shared-map-host .maplibregl-ctrl-bottom-right { right: var(--map-inset-right, 0px); }
+.live-map .maplibregl-ctrl-bottom-left { margin-bottom: var(--live-credits, 0px); }
+.live-map .maplibregl-ctrl-attrib { background: rgb(15 23 42 / 0.85); font-size: 10px; line-height: 14px; }
+.live-map .maplibregl-ctrl-attrib, .live-map .maplibregl-ctrl-attrib a { color: #e2e8f0; }
+.live-map .maplibregl-ctrl-attrib a { text-decoration: underline; }
+/* The credits wrap inside the free area; the feeds and basemaps require them. */
+.shared-map-host .maplibregl-ctrl-bottom-right { max-width: calc(100vw - var(--map-inset-left, 0px) - var(--map-inset-right, 0px)); }
 .shared-map-host .maplibregl-ctrl-top-left,
 .shared-map-host .maplibregl-ctrl-top-right,
 .shared-map-host .maplibregl-ctrl-bottom-left,

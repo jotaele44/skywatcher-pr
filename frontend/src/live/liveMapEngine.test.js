@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LiveMapEngine, rasterBaseStyle } from "./liveMapEngine";
 import { BASE_LAYERS, GLYPHS_URL } from "./sourceCatalog";
 
+vi.mock("./aircraft3d.js", () => ({
+  Aircraft3DLayer: class { constructor(id) { this.id = id; this.scenes = []; } setScene(scene) { this.scenes.push(scene); } groundMoved() { return false; } pick() { return "a37f12"; } },
+}));
 vi.mock("./aircraftIcons.js", () => ({
   createAircraftImages: () => [{ id: "sw-ac-airliner", image: { width: 1, height: 1, data: new Uint8ClampedArray(4) }, options: { sdf: true } }],
 }));
@@ -23,6 +26,7 @@ class FakeMap {
     const key = handler ? `${event}:${layerOrHandler}` : event;
     (this.handlers[key] ||= []).push(handler || layerOrHandler);
   }
+  off(event, handler) { this.handlers[event] = (this.handlers[event] || []).filter((h) => h !== handler); }
   fire(event, payload) { for (const h of this.handlers[event] || []) h(payload); }
   addControl(control) { this.controls.push(control); }
   addSource(id, source) { this.sources[id] = { ...source, setData: vi.fn(), setTiles: vi.fn() }; }
@@ -43,6 +47,9 @@ class FakeMap {
   getBounds() { return { getWest: () => -68, getSouth: () => 17, getEast: () => -65, getNorth: () => 19 }; }
   getCenter() { return { lng: -66.5, lat: 18 }; }
   getZoom() { return 8; }
+  getPitch() { return this.pitch || 0; }
+  getBearing() { return this.bearing || 0; }
+  setTerrain(terrain) { this.terrain = terrain; }
   queryRenderedFeatures() { return this.hit || []; }
   getStyle() { return { sources: { ...this.sources }, layers: [...this.layers] }; }
   setStyle(style, options) { this.lastSetStyle = { style, options }; }
@@ -76,7 +83,8 @@ describe("LiveMapEngine", () => {
     const ids = engine.map.layers.map((l) => l.id);
     expect(ids.indexOf("sw-dim")).toBeLessThan(ids.indexOf("sw-rings-line"));
     expect(ids.indexOf("sw-trails")).toBeLessThan(ids.indexOf("sw-aircraft"));
-    expect(engine.map.sources["sw-aircraft"].attribution).toMatch(/adsb\.lol.*ODbL/);
+    // On the control, so that it stays while 3D hides the flat aircraft layer.
+    expect(engine.attribution.o.customAttribution).toMatch(/href="https:\/\/adsb\.fi".*adsb\.lol.*ODbL/);
   });
 
   it("adds overlays beneath aircraft and removes them cleanly", () => {
@@ -181,7 +189,7 @@ describe("LiveMapEngine on a shared map", () => {
     expect(Map).not.toHaveBeenCalled();
     expect(engine.map).toBe(map);
     expect(map.getLayer("sw-aircraft")).toBeTruthy();
-    expect(map.setMaxPitch).toHaveBeenCalledWith(0);
+    expect(map.setMaxPitch).toHaveBeenCalledWith(75);
   });
 
   it("draws aircraft although the basemap's tiles are still downloading", () => {
@@ -204,6 +212,51 @@ describe("LiveMapEngine on a shared map", () => {
     expect(map.controls).toHaveLength(0);
     expect(Object.values(map.handlers).flat()).toHaveLength(0);
     expect(map.setMaxPitch).toHaveBeenLastCalledWith(85);
+  });
+
+  it("gives the other views their camera angle back", () => {
+    const map = sharedMap();
+    Object.assign(map, { bearing: 12, pitch: 40 });
+    const engine = new LiveMapEngine({ maplibregl, map, viewport: { bearing: 90, pitch: 60 }, baseLayerId: "esri_satellite" });
+    expect(map.jumpTo).toHaveBeenCalledWith({ bearing: 90, pitch: 60 });
+    engine.set3d(true);
+    engine.destroy();
+    expect(map.jumpTo).toHaveBeenLastCalledWith({ bearing: 12, pitch: 40 });
+    expect(map.terrain).toBeNull();
+    expect(map.getSource("sw-terrain")).toBeUndefined();
+  });
+
+  it("swaps the flat aircraft for terrain and heights in 3D, and back", () => {
+    const map = sharedMap();
+    const onSelect = vi.fn();
+    const engine = new LiveMapEngine({ maplibregl, map, baseLayerId: "esri_satellite", onSelect });
+    expect(map.getSource("sw-terrain")).toBeUndefined(); // flat mode loads no elevation
+    engine.set3d(true);
+    expect(map.terrain).toEqual({ source: "sw-terrain", exaggeration: 3 });
+    expect(map.layout["sw-aircraft.visibility"]).toBe("none");
+    expect(map.lastEase.pitch).toBe(60);
+    engine.handleClick({ point: { x: 1, y: 1 } });
+    expect(onSelect).toHaveBeenCalledWith("a37f12", { additive: false });
+    // A new basemap drops custom layers; the engine puts its own back.
+    engine.setBaseLayer("osm");
+    expect(map.getLayer("sw-aircraft-3d")).toBeUndefined();
+    map.fire("style.load");
+    expect(map.getLayer("sw-aircraft-3d")).toBeTruthy();
+    engine.set3d(false);
+    expect(map.terrain).toBeNull();
+    expect(map.getLayer("sw-aircraft-3d")).toBeUndefined();
+    expect(map.layout["sw-aircraft.visibility"]).toBe("visible");
+  });
+
+  it("hands map clicks to the area tool while it is open", () => {
+    const map = sharedMap();
+    const onSelect = vi.fn();
+    const pick = vi.fn();
+    const engine = new LiveMapEngine({ maplibregl, map, baseLayerId: "esri_satellite", onSelect });
+    engine.setPickPoint(pick);
+    engine.handleClick({ point: { x: 1, y: 1 }, lngLat: { lng: -66, lat: 18 } });
+    expect(pick).toHaveBeenCalledWith([-66, 18]);
+    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it("keeps flown-to targets clear of overlays", () => {

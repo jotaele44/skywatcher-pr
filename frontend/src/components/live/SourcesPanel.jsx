@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Circle, Square, X } from "lucide-react";
+import { Circle, Square } from "lucide-react";
+import Panel from "./Panel";
 import { liveClient } from "@/api/liveClient";
 import {
   ROLE_LABELS, SOURCE_STATES, allowanceText, formatAge, formatBytes, formatInterval,
@@ -72,11 +73,7 @@ export default function SourcesPanel({ onClose }) {
   }, [recorder?.recording]);
 
   return (
-    <div role="dialog" aria-label="Data sources" className="pointer-events-auto absolute right-14 top-12 z-30 w-80 max-w-[calc(100vw-5rem)] overflow-y-auto rounded-md border border-white/10 bg-[#283048]/95 p-3 text-[13px] text-slate-100 shadow-xl scrollbar-thin" style={{ maxHeight: "calc(100% - 4rem)" }}>
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="font-bold">Data sources</h2>
-        <button type="button" onClick={onClose} aria-label="Close data sources" className="rounded p-1 hover:bg-white/10"><X className="h-4 w-4" /></button>
-      </div>
+    <Panel title="Data sources" onClose={onClose}>
       {!data && !error && <p role="status" className="text-slate-300">Loading…</p>}
       {error && <p role="alert" className="mb-2 text-red-300">Sources unavailable: {error}</p>}
       {recorder && (
@@ -108,6 +105,6 @@ export default function SourcesPanel({ onClose }) {
           </p>
         </>
       )}
-    </div>
+    </Panel>
   );
 }

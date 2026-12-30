@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ChevronsRight } from "lucide-react";
+import Panel from "./Panel";
 import {
   BASE_LAYERS, FEATURE_LAYERS, LAYER_GROUPS, OVERLAYS, layerTitle, validateCustomTemplate,
 } from "@/live/sourceCatalog";
@@ -8,13 +8,14 @@ import {
  * @param {object} props
  * @param {boolean} props.checked
  * @param {boolean} [props.disabled]
+ * @param {boolean} [props.failed] - show the hint as text, not only on hover
  * @param {(event: React.ChangeEvent<HTMLInputElement>) => void} props.onChange
  * @param {React.ReactNode} props.label
  * @param {string} [props.hint]
  * @param {string} [props.type]
  * @param {string} [props.name]
  */
-function Check({ checked, disabled, onChange, label, hint, type = "checkbox", name }) {
+function Check({ checked, disabled, failed, onChange, label, hint, type = "checkbox", name }) {
   return (
     <label className={`flex items-start gap-2 py-0.5 ${disabled ? "opacity-50" : "cursor-pointer"}`} title={hint || undefined}>
       <input
@@ -27,12 +28,13 @@ function Check({ checked, disabled, onChange, label, hint, type = "checkbox", na
       />
       <span>
         <span className="block">{label}</span>
-        {hint && disabled && <span className="block text-[10px] text-amber-300">{hint}</span>}
+        {hint && (disabled || failed) && <span className="block text-[10px] text-amber-300">{hint}</span>}
       </span>
     </label>
   );
 }
 
+/** @param {{settings: any, onChange: (patch: any) => void, onClose: () => void, openaipConfigured?: boolean, sourceErrors?: Record<string, string>, geoError?: string | null}} props */
 export default function LayerMenu({ settings, onChange, onClose, openaipConfigured, sourceErrors = {}, geoError = null }) {
   const [collapsed, setCollapsed] = useState({});
   const [customDraft, setCustomDraft] = useState(settings.customTemplate || "");
@@ -46,14 +48,10 @@ export default function LayerMenu({ settings, onChange, onClose, openaipConfigur
     onChange({ overlays: [...next] });
   };
 
-  const errorHint = (id) => (sourceErrors[`sw-ov-${id}`] || (settings.baseLayer === id && sourceErrors["sw-base"])) || null;
+  const errorHint = (id) => (sourceErrors[`sw-ov-${id}`] || (settings.baseLayer === id && (sourceErrors["sw-base"] || sourceErrors.style))) || null;
 
   return (
-    <div className="pointer-events-auto absolute right-14 top-12 z-30 flex max-h-[calc(100%-4rem)] items-start gap-1">
-      <button type="button" onClick={onClose} aria-label="Close layer menu" title="Close layer menu" className="flex h-9 w-9 items-center justify-center rounded-md border border-white/15 bg-slate-700/80 text-white shadow-md">
-        <ChevronsRight className="h-4 w-4" />
-      </button>
-      <div role="dialog" aria-label="Map layers" className="w-64 overflow-y-auto rounded-md border border-white/10 bg-[#283048]/95 px-3 py-2 text-[13px] text-slate-100 shadow-xl scrollbar-thin" style={{ maxHeight: "calc(100vh - 9rem)" }}>
+    <Panel title="Map layers" closeLabel="Close layer menu" className="w-72" onClose={onClose}>
         {FEATURE_LAYERS.map((feature) => (feature.heading ? (
           <div key={feature.id} className="mt-1">
             <Check checked={settings.features[feature.id]} onChange={(e) => onChange({ features: { ...settings.features, [feature.id]: e.target.checked } })} label={<strong>{feature.title}</strong>} />
@@ -83,9 +81,9 @@ export default function LayerMenu({ settings, onChange, onClose, openaipConfigur
                     const disabled = entry.requires === "openaip_key" && !openaipConfigured;
                     const hint = disabled ? "Needs OPENAIP_API_KEY on the backend" : errorHint(entry.id) ? `Source error: ${errorHint(entry.id)}` : entry.license;
                     return isBase ? (
-                      <Check key={entry.id} type="radio" name="live-base-layer" checked={settings.baseLayer === entry.id} onChange={() => onChange({ baseLayer: entry.id })} label={layerTitle(entry)} hint={hint} />
+                      <Check key={entry.id} failed={Boolean(errorHint(entry.id))} type="radio" name="live-base-layer" checked={settings.baseLayer === entry.id} onChange={() => onChange({ baseLayer: entry.id })} label={layerTitle(entry)} hint={hint} />
                     ) : (
-                      <Check key={entry.id} checked={overlays.has(entry.id)} disabled={disabled} onChange={(e) => toggleOverlay(entry.id, e.target.checked)} label={entry.title} hint={hint} />
+                      <Check key={entry.id} failed={Boolean(errorHint(entry.id))} checked={overlays.has(entry.id)} disabled={disabled} onChange={(e) => toggleOverlay(entry.id, e.target.checked)} label={entry.title} hint={hint} />
                     );
                   })}
                   {group.id === "custom" && (
@@ -112,7 +110,6 @@ export default function LayerMenu({ settings, onChange, onClose, openaipConfigur
             </section>
           );
         })}
-      </div>
-    </div>
+    </Panel>
   );
 }

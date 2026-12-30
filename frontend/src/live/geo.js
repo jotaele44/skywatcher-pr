@@ -39,6 +39,15 @@ export function rangeRingCollection(center, distances, units = "nautical", steps
   return { type: "FeatureCollection", features };
 }
 
+// A tilted map can see to the horizon. Ask only for the part around its centre
+// that is large enough to read, so tilting does not send worldwide requests.
+export function tiltedBounds({ bounds, center, pitch = 0 }) {
+  if (pitch < 30) return bounds;
+  const [lon, lat] = center;
+  const [west, south, east, north] = bounds;
+  return [Math.max(west, lon - 5), Math.max(south, lat - 4), Math.min(east, lon + 5), Math.min(north, lat + 4)];
+}
+
 // [west, south, east, north] request box for the backend from map bounds.
 export function requestBox(bounds) {
   let [west, south, east, north] = bounds;

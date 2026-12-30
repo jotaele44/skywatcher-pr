@@ -6,6 +6,7 @@
 // controllers (evidence layers, the live engine, the console runtime) attach
 // to the map while their view is ready and remove what they added when it is
 // not. The map itself is created once and never destroyed on navigation.
+import { plainStyleOnFailure } from "./styleFallback";
 import { assertOfflineStyle } from "../console/basemapRegistry.js";
 import { FEDERATION_NO_INSETS, federationInsetOffset } from "@pr-federation/react";
 import { exposeMap } from "./testHandle.js";
@@ -75,6 +76,7 @@ export class SharedMapStore {
       ready: this.ready,
       epoch: this.epoch,
       error: this.error,
+      styleError: this.styleError ?? null,
       insets: this.insets,
       evidence: this.evidence,
       slots: this.slots,
@@ -143,18 +145,26 @@ export class SharedMapStore {
       this.error = null;
       exposeMap("shared", this.map);
       this.styleKey = styleKey;
-      this.awaitStyle();
+      this.awaitStyle(style);
     } else if (styleKey !== this.styleKey) {
       this.styleKey = styleKey;
       this.map.setStyle(style, { diff: false });
-      this.awaitStyle();
+      this.awaitStyle(style);
     }
     this.emit();
   }
 
-  awaitStyle() {
+  awaitStyle(style) {
     this.ready = false;
     this.styleToken += 1;
+    this.styleError = null;
+    this.stopStyleFallback?.();
+    this.stopStyleFallback = typeof style === "string"
+      ? plainStyleOnFailure(this.map, (message) => {
+        this.styleError = message;
+        this.styleKey = "unavailable"; // so the next view change tries again
+      })
+      : null;
     const token = this.styleToken;
     this.map.once("style.load", () => {
       if (token !== this.styleToken) return;
@@ -183,6 +193,8 @@ export class SharedMapStore {
   // A controller that replaces the style itself (the live map's basemap menu)
   // reports the new identity so the next view change compares against it.
   noteStyle(styleKey) {
+    this.stopStyleFallback?.();
+    this.styleError = null;
     this.styleKey = styleKey;
     this.styleToken += 1;
   }
