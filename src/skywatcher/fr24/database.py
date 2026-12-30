@@ -19,6 +19,8 @@ import os
 import sqlite3
 from pathlib import Path
 
+from skywatcher.core.resource_root import resource_root
+
 __all__ = [
     "DatabaseError",
     "SchemaValidationError",
@@ -35,7 +37,7 @@ __all__ = [
     "validate_schema",
 ]
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = resource_root()
 SCHEMA_SQL_PATH = REPO_ROOT / "schemas" / "database_schema.sql"
 DEFAULT_DB_RELATIVE = Path("data") / "skywatcher.db"
 
@@ -88,6 +90,7 @@ def connect(
     *,
     create_parent: bool = True,
     readonly: bool = False,
+    check_same_thread: bool = True,
 ) -> sqlite3.Connection:
     """Open a SQLite connection with foreign keys ON.
 
@@ -96,7 +99,8 @@ def connect(
     ``mode=ro`` URI — it never creates the file and never writes WAL/SHM
     sidecars, so validation/status/export inspection paths cannot mutate disk.
     Raises :class:`DatabaseError` on failure (including a missing file in
-    read-only mode).
+    read-only mode). Pass ``check_same_thread=False`` only for a write connection
+    whose owner serialises its use across threads (the ADS-B recorder).
     """
     p = Path(db_path)
     if readonly:
@@ -115,7 +119,7 @@ def connect(
         except OSError as exc:  # noqa: BLE001
             raise DatabaseError(f"cannot create DB directory {p.parent}: {exc}") from exc
     try:
-        conn = sqlite3.connect(str(p))
+        conn = sqlite3.connect(str(p), check_same_thread=check_same_thread)
     except sqlite3.Error as exc:  # noqa: BLE001
         raise DatabaseError(f"cannot open database {p}: {exc}") from exc
     conn.row_factory = sqlite3.Row

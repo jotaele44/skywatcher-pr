@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "source_commit": "b04df0e76d392ba93d8bff178b1cba8e1ac0cf45",
+  "source_commit": "d4e838e39843ba4e2b063e5a6ba5f2d336ae8abf",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -54,6 +54,7 @@
       "write_token",
       "dependencies\\s*=",
       "_REVIEWER_GUARD",
+      "require_recorder_access",
       "require_trace_access",
       "require_sweep_access",
       "require_screenshot_access"
@@ -66,16 +67,16 @@
         "route": "POST /api/entities/{entity_name}/filter",
         "rationale": "This endpoint filters and sorts entity rows in memory; it does not mutate persisted or session state.",
         "evidence": [
-          "server/backend/main.py:972-987"
+          "server/backend/main.py:994-1009"
         ]
       },
       {
         "route": "POST /api/console/live/routes",
-        "rationale": "Looks up flight routes for at most 100 callsigns by forwarding them to the adsb.lol routeset API and returns the summaries. The only state it touches is the provider's bounded in-memory response cache (64 entries, 60 s TTL); nothing is persisted and no session state changes.",
+        "rationale": "Looks up published routes for at most 100 callsigns at adsbdb and then the adsb.lol routeset API and returns the summaries. The only state it touches is caches of those public answers (in memory, and lookups.sqlite in the ADS-B cache directory) and the count of requests sent; no Skywatcher record, recording or session state changes.",
         "evidence": [
-          "server/backend/console/live_router.py:295-316",
-          "adsb/providers/adsblol.py:205-257",
-          "adsb/providers/adsblol.py:394-414"
+          "server/backend/console/live_router.py:430-480",
+          "adsb/providers/lookups.py:114-143",
+          "adsb/providers/adsblol.py:227-246"
         ]
       },
       {
@@ -84,7 +85,7 @@
         "evidence": [
           "server/backend/gis_api.py:108-148",
           "server/backend/gis_api.py:256-260",
-          "server/backend/main.py:126"
+          "server/backend/main.py:145"
         ]
       },
       {
@@ -92,24 +93,24 @@
         "rationale": "Serialises the matching features of PUBLIC layers as GeoJSON or CSV in the response body; no file or database is written. Served at POST /api/gis/export through the same /api mount as /gis/query.",
         "evidence": [
           "server/backend/gis_api.py:262-327",
-          "server/backend/main.py:126"
+          "server/backend/main.py:145"
         ]
       },
       {
         "route": "POST /api/gis/tracks/aoi",
-        "rationale": "Computes which ADS-B tracks cross an area in a time window (evidence_state COMPUTED). The samples come from _adsb_rows, which opens the ADS-B SQLite database read-only (mode=ro); nothing is written.",
+        "rationale": "Computes which ADS-B tracks cross an area in a time window (evidence_state COMPUTED). The samples come from adsb_samples, which opens the ADS-B SQLite database read-only (mode=ro); nothing is written.",
         "evidence": [
-          "server/backend/gis_wiring.py:342-364",
-          "server/backend/gis_wiring.py:90-116",
-          "server/backend/main.py:1367-1380"
+          "server/backend/gis_wiring.py:397-422",
+          "server/backend/gis_wiring.py:114-177",
+          "server/backend/main.py:1389-1402"
         ]
       },
       {
         "route": "POST /api/gis/scenario",
         "rationale": "What-if computation for a hypothetical zone, always labelled HYPOTHESIS: it loads point layers and ADS-B samples read-only and returns what_if_zone's result; nothing is stored.",
         "evidence": [
-          "server/backend/gis_wiring.py:367-394",
-          "src/skywatcher/gis_airspace.py:136-213"
+          "server/backend/gis_wiring.py:425-453",
+          "src/skywatcher/gis_airspace.py:148-225"
         ]
       }
     ]
@@ -223,7 +224,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:894"
+        "server/backend/main.py:916"
       ]
     },
     {
@@ -231,7 +232,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:934"
+        "server/backend/main.py:956"
       ]
     },
     {
@@ -239,7 +240,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:987"
+        "server/backend/main.py:1009"
       ]
     }
   ],
@@ -335,8 +336,8 @@
       "classification": "CLIENT_STATE",
       "rationale": "Clears the selected aircraft set in LiveAirspace state (setSelected(new Set())).",
       "evidence": [
-        "frontend/src/components/live/AircraftSidebar.jsx:38",
-        "frontend/src/pages/LiveAirspace.jsx:728"
+        "frontend/src/components/live/AircraftSidebar.jsx:39",
+        "frontend/src/pages/LiveAirspace.jsx:732"
       ]
     },
     {
@@ -344,10 +345,10 @@
       "classification": "CLIENT_STATE",
       "rationale": "Toggle the follow and isolate flags in LiveAirspace state; aria-pressed reflects the flag.",
       "evidence": [
-        "frontend/src/components/live/AircraftSidebar.jsx:57",
-        "frontend/src/components/live/AircraftSidebar.jsx:58",
-        "frontend/src/pages/LiveAirspace.jsx:730",
-        "frontend/src/pages/LiveAirspace.jsx:732"
+        "frontend/src/components/live/AircraftSidebar.jsx:63",
+        "frontend/src/components/live/AircraftSidebar.jsx:64",
+        "frontend/src/pages/LiveAirspace.jsx:734",
+        "frontend/src/pages/LiveAirspace.jsx:736"
       ]
     },
     {
@@ -358,7 +359,7 @@
         "frontend/src/components/live/LayerMenu.jsx:17",
         "frontend/src/components/live/LayerMenu.jsx:59",
         "frontend/src/components/live/LayerMenu.jsx:86",
-        "frontend/src/pages/LiveAirspace.jsx:88"
+        "frontend/src/pages/LiveAirspace.jsx:89"
       ]
     },
     {
@@ -367,8 +368,8 @@
       "rationale": "MapButton is named by aria-label={title}. onPress(id) runs LiveAirspace press(), which toggles map labels, tracks, follow, isolate and military filters or flies the map home; no request.",
       "evidence": [
         "frontend/src/components/live/MapButtons.jsx:39",
-        "frontend/src/components/live/MapButtons.jsx:87",
-        "frontend/src/pages/LiveAirspace.jsx:545"
+        "frontend/src/components/live/MapButtons.jsx:90",
+        "frontend/src/pages/LiveAirspace.jsx:546"
       ]
     },
     {
@@ -376,9 +377,9 @@
       "classification": "CLIENT_STATE",
       "rationale": "onZoom calls the map engine's zoomBy(\u00b11).",
       "evidence": [
-        "frontend/src/components/live/MapButtons.jsx:91",
         "frontend/src/components/live/MapButtons.jsx:94",
-        "frontend/src/pages/LiveAirspace.jsx:674"
+        "frontend/src/components/live/MapButtons.jsx:97",
+        "frontend/src/pages/LiveAirspace.jsx:677"
       ]
     },
     {
@@ -541,9 +542,28 @@
       ]
     },
     {
-      "pattern": "^frontend/src/live/liveMapEngine\\.js:[0-9]+:adsb\\.lol$",
+      "pattern": "^frontend/src/components/live/(?:SourcesPanel|AircraftSidebar)\\.jsx:[0-9]+:(?:\\}|unlabeled\\-control)?$",
       "classification": "EXTERNAL_NAVIGATION",
-      "rationale": "The aircraft layer's attribution string credits adsb.lol contributors (ODbL 1.0) with a link.",
+      "rationale": "Credit links to the feeds' own sites, opened in a new tab. The name and address come from GET /api/console/live/sources and from the source block of GET /api/console/live/aircraft.",
+      "evidence": [
+        "frontend/src/components/live/SourcesPanel.jsx:16",
+        "frontend/src/components/live/AircraftSidebar.jsx:87",
+        "frontend/src/live/sourcesModel.js:44"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/components/live/SourcesPanel\\.jsx:[0-9]+:Close\\ data\\ sources$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Closes the panel in LiveAirspace state (setPanel(null)). The panel's other button starts and stops the recorder through POST /api/console/live/recorder/start and /stop.",
+      "evidence": [
+        "frontend/src/components/live/SourcesPanel.jsx:78",
+        "frontend/src/pages/LiveAirspace.jsx:690"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/live/liveMapEngine\\.js:[0-9]+:(?:adsb\\.fi|OpenSky|adsb\\.lol)$",
+      "classification": "EXTERNAL_NAVIGATION",
+      "rationale": "The aircraft layer's attribution string credits adsb.fi, OpenSky and adsb.lol (ODbL 1.0) with a link each, as adsb.fi's terms require.",
       "evidence": [
         "frontend/src/live/liveMapEngine.js:17",
         "frontend/src/live/liveMapEngine.js:121"
@@ -652,13 +672,13 @@
     {
       "claim_id": "skywatcher-pr-claim-001",
       "frontend_pattern": "^Live Airspace$",
-      "backend_predicate": "Names the /live page, whose aircraft come from GET /api/console/live/aircraft (adsb.lol via the console live router).",
+      "backend_predicate": "Names the /live page, whose aircraft come from GET /api/console/live/aircraft (adsb.fi, OpenSky and adsb.lol through the console live router).",
       "evidence": [
         "frontend/src/map/views.js:34",
         "frontend/src/components/skywatcher/Sidebar.jsx:28",
-        "frontend/src/pages/LiveAirspace.jsx:639",
-        "frontend/src/api/liveClient.js:26",
-        "server/backend/console/live_router.py:172"
+        "frontend/src/pages/LiveAirspace.jsx:640",
+        "frontend/src/api/liveClient.js:39",
+        "server/backend/console/live_router.py:242"
       ]
     },
     {
@@ -666,8 +686,8 @@
       "frontend_pattern": "^LIVE\\$\\{\u2026\\} \u00b7 \\$\\{\u2026\\} aircraft\\$\\{\u2026\\}$",
       "backend_predicate": "Shown only while the last GET /api/console/live/aircraft returned status 'available'; a failed or unavailable response shows 'Live feed unavailable' instead, and replay mode shows REPLAY.",
       "evidence": [
-        "frontend/src/pages/LiveAirspace.jsx:614",
-        "server/backend/console/live_router.py:192"
+        "frontend/src/pages/LiveAirspace.jsx:615",
+        "server/backend/console/live_router.py:272"
       ]
     },
     {
@@ -675,8 +695,8 @@
       "frontend_pattern": "^(?:Live feed unavailable: \\$\\{\u2026\\}|Live feed request failed)$",
       "backend_predicate": "Error states of the live feed: shown when GET /api/console/live/aircraft fails or does not report status 'available'.",
       "evidence": [
-        "frontend/src/pages/LiveAirspace.jsx:345",
-        "frontend/src/pages/LiveAirspace.jsx:619"
+        "frontend/src/pages/LiveAirspace.jsx:346",
+        "frontend/src/pages/LiveAirspace.jsx:620"
       ]
     },
     {
@@ -684,8 +704,8 @@
       "frontend_pattern": "still updates from the live feed around the home position",
       "backend_predicate": "WebGL fallback text: the aircraft list keeps polling GET /api/console/live/aircraft when the map cannot start.",
       "evidence": [
-        "frontend/src/pages/LiveAirspace.jsx:648",
-        "frontend/src/pages/LiveAirspace.jsx:347"
+        "frontend/src/pages/LiveAirspace.jsx:649",
+        "frontend/src/pages/LiveAirspace.jsx:348"
       ]
     },
     {
@@ -693,7 +713,7 @@
       "frontend_pattern": "^(?-i:Live|Close replay and return to live)$",
       "backend_predicate": "Mode labels for the live map: 'Live' marks the polling view and returns from replay (GET /api/console/live/replay) to it; the sidebar header reads Live or Replay from that mode. SyntheticDataBadge shows 'Live' only for records whose synthetic flag is false.",
       "evidence": [
-        "frontend/src/components/live/AircraftSidebar.jsx:76",
+        "frontend/src/components/live/AircraftSidebar.jsx:83",
         "frontend/src/components/live/ReplayBar.jsx:37",
         "frontend/src/components/skywatcher/SyntheticDataBadge.jsx:5"
       ]
@@ -704,7 +724,7 @@
       "backend_predicate": "Labels settings.refreshS, the delay between polls of GET /api/console/live/aircraft.",
       "evidence": [
         "frontend/src/components/live/SettingsPanel.jsx:45",
-        "frontend/src/pages/LiveAirspace.jsx:347"
+        "frontend/src/pages/LiveAirspace.jsx:348"
       ]
     },
     {
@@ -713,7 +733,7 @@
       "backend_predicate": "'Current view' is the map viewport held in LiveAirspace viewRef; the button saves it as the home position in browser settings. No backend state is claimed.",
       "evidence": [
         "frontend/src/components/live/SettingsPanel.jsx:53",
-        "frontend/src/pages/LiveAirspace.jsx:693"
+        "frontend/src/pages/LiveAirspace.jsx:697"
       ]
     },
     {
@@ -860,7 +880,7 @@
       "evidence": [
         "frontend/src/pages/FlightArchive.jsx:430",
         "src/skywatcher/fr24/flight_coverage.py:485",
-        "server/backend/main.py:464"
+        "server/backend/main.py:486"
       ]
     }
   ],

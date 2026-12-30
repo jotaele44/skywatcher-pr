@@ -5,8 +5,10 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 pytest.importorskip("fastapi")
+from fastapi import HTTPException  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
+from adsb.collector import RecorderError  # noqa: E402
 from adsb.heatmap import decode_heatmap, encode_heatmap  # noqa: E402
 from adsb.providers.adsblol import UpstreamNotFound  # noqa: E402
 from adsb.providers.base import ProviderError  # noqa: E402
@@ -28,12 +30,6 @@ class FakeProvider:
     def _maybe_fail(self):
         if self.fail:
             raise self.error
-
-    def fetch_aircraft(self, bbox, military=False, hexes=None):
-        self.calls.append(("aircraft", bbox, military, hexes))
-        self._maybe_fail()
-        return {"now": 1, "aircraft": [{"hex": "a37f12", "lat": 18.4, "lon": -66.0}],
-                "coverage": {"mode": "point_radius", "complete": False}, "upstream_url": "https://api.test/v2/point/x"}
 
     def fetch_trace(self, hex_id, day=None):
         self.calls.append(("trace", hex_id, day))
@@ -61,23 +57,74 @@ class FakeProvider:
         return [{"callsign": planes[0]["callsign"]}]
 
 
+class FakeLookups:
+    def __init__(self, routes=None, fail=False):
+        self.routes, self.fail, self.asked = routes or {}, fail, []
+
+    def route(self, callsign, lat=None, lon=None):
+        self.asked.append(callsign)
+        if self.fail:
+            raise ProviderError("adsbdb down at https://internal.example/secret-path")
+        return self.routes.get(callsign)
+
+
+class FakeCollector:
+    lat, lon, radius_nm = 18.25, -66.65, 250.0
+
+    def __init__(self, fail=False, lookups=None):
+        self.fail = fail
+        self.calls = []
+        self.recording = False
+        self.busy = False
+        self.lookups = lookups or FakeLookups()
+
+    def live_aircraft(self, bbox, *, military=False, hexes=None):
+        self.calls.append((bbox, military, hexes))
+        if self.fail:
+            raise ProviderError("upstream down at https://internal.example/secret-path")
+        return {"now": 1, "aircraft": [{"hex": "a37f12", "lat": 18.4, "lon": -66.0, "sources": ["adsbfi"]}],
+                "coverage": {"mode": "point_radius", "complete": False}, "feeds": ["adsbfi"]}
+
+    def feed_status(self):
+        def row(name, label, license_id, redistributable):
+            return {"id": name, "label": label, "role": "primary", "state": "up", "reason": None,
+                    "last_success": 1_700_000_000.0, "interval_s": 5, "retry_at": None, "aircraft": 3, "only_here": 1,
+                    "allowance": {"limit": 500, "remaining": 42, "resets_at": 1_700_003_600.0},
+                    "license": license_id, "attribution": label, "url": f"https://{label}", "redistributable": redistributable}
+        return [row("adsbfi", "adsb.fi", "personal", False), row("adsblol", "adsb.lol", "ODbL-1.0", True)]
+
+    def recorder_status(self):
+        return {"recording": self.recording, "since": 1_700_000_000.0 if self.recording else None, "rows_written": 7,
+                "error": None, "retention_days": 30, "database_bytes": 4096}
+
+    def start_recording(self):
+        if self.busy:
+            raise RecorderError("Another Skywatcher window or poller is already recording to this database.")
+        self.recording = True
+
+    def stop_recording(self):
+        self.recording = False
+
+
 @pytest.fixture
 def client_with():
-    def make(provider):
-        app.dependency_overrides[live_router.get_live_provider] = lambda: provider
-        return TestClient(app)
+    def make(provider=None, collector=None):
+        app.dependency_overrides[live_router.get_live_provider] = lambda: provider or FakeProvider()
+        app.dependency_overrides[live_router.get_live_collector] = lambda: collector or FakeCollector()
+        return TestClient(app, client=("127.0.0.1", 50000))
 
     yield make
-    # Remove only our override: main.py wires other routes (e.g. the Sky Cameras
+    # Remove only our overrides: main.py wires other routes (e.g. the Sky Cameras
     # reviewer guard) through app.dependency_overrides too.
     app.dependency_overrides.pop(live_router.get_live_provider, None)
+    app.dependency_overrides.pop(live_router.get_live_collector, None)
 
 
 def test_status_reports_feeds_and_openaip_credentials(client_with, monkeypatch):
     monkeypatch.delenv("OPENAIP_API_KEY", raising=False)
     body = client_with(FakeProvider()).get("/api/console/live/status").json()
     feeds = {feed["id"]: feed for feed in body["feeds"]}
-    assert set(feeds) == {"adsblol.aircraft", "adsblol.military", "adsblol.trace", "adsblol.replay", "adsblol.routes", "openaip.tiles"}
+    assert set(feeds) == {"live.aircraft", "live.military", "adsblol.trace", "adsblol.replay", "live.routes", "openaip.tiles"}
     assert feeds["openaip.tiles"]["status"] == "missing_credentials"
     assert body["policy"]["bot_protected_endpoints_used"] is False
     monkeypatch.setenv("OPENAIP_API_KEY", "k")
@@ -86,28 +133,31 @@ def test_status_reports_feeds_and_openaip_credentials(client_with, monkeypatch):
 
 
 def test_aircraft_envelope_carries_provenance_and_coverage(client_with):
-    provider = FakeProvider()
-    response = client_with(provider).get("/api/console/live/aircraft", params={"bbox": "-68.2,17.8,-65.1,18.7", "hex": "A37F12", "military": "true"})
+    collector = FakeCollector()
+    response = client_with(collector=collector).get("/api/console/live/aircraft", params={"bbox": "-68.2,17.8,-65.1,18.7", "hex": "A37F12", "military": "true"})
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "available" and body["count"] == 1
-    assert body["feed"] == "adsblol.military"
-    assert body["source"]["license"] == "ODbL-1.0" and body["source"]["persisted"] is False
+    assert body["feed"] == "live.military"
+    source = body["source"]
+    assert source["license"] == "personal" and source["persisted"] is False and source["redistributable"] is False
+    assert source["feeds"] == [{"id": "adsbfi", "label": "adsb.fi", "url": "https://adsb.fi",
+                                "license": "personal", "attribution": "adsb.fi"}]
     assert "250 NM" in body["reason"]
-    assert provider.calls[0] == ("aircraft", [-68.2, 17.8, -65.1, 18.7], True, ["a37f12"])
+    assert collector.calls[0] == ([-68.2, 17.8, -65.1, 18.7], True, ["a37f12"])
 
 
 def test_aircraft_validation_and_upstream_failure(client_with):
-    client = client_with(FakeProvider(fail=True))
+    client = client_with(collector=FakeCollector(fail=True))
     assert client.get("/api/console/live/aircraft", params={"bbox": "1,2,3"}).status_code == 422
     assert client.get("/api/console/live/aircraft", params={"bbox": "-68,17,-65,18", "hex": "nothex"}).status_code == 422
     body = client.get("/api/console/live/aircraft", params={"bbox": "-68,17,-65,18"}).json()
     assert body["status"] == "upstream_unavailable" and body["aircraft"] == []
-    assert body["reason"] == live_router.UPSTREAM_REASON
+    assert body["reason"] == live_router.LIVE_REASON
 
 
 def test_upstream_exception_text_never_reaches_clients(client_with):
-    client = client_with(FakeProvider(fail=True))
+    client = client_with(FakeProvider(fail=True), FakeCollector(fail=True, lookups=FakeLookups(fail=True)))
     responses = [
         client.get("/api/console/live/aircraft", params={"bbox": "-68,17,-65,18"}),
         client.get("/api/console/live/trace/a37f12"),
@@ -174,7 +224,80 @@ def test_routes_endpoint(client_with):
     assert client.post("/api/console/live/routes", json={"planes": "x"}).status_code == 422
     assert client.post("/api/console/live/routes", json={"planes": ["x"]}).status_code == 422
     body = client.post("/api/console/live/routes", json={"planes": [{"callsign": "AAL1512"}]}).json()
-    assert body["status"] == "available" and body["routes"] == [{"callsign": "AAL1512"}]
+    assert body["status"] == "available" and [r["callsign"] for r in body["routes"]] == ["AAL1512"]
+    assert body["routes"][0]["source"] == "adsb.lol"
+    assert client.post("/api/console/live/routes", json={"planes": [{"callsign": "A", "lat": "x"}]}).status_code == 422
+
+
+def test_routes_ask_adsbdb_first_and_adsblol_for_the_rest(client_with):
+    class Lol(FakeProvider):
+        def fetch_routes(self, planes):
+            self.calls.append([p["callsign"] for p in planes])
+            self._maybe_fail()
+            return [{"callsign": "FAR1", "route": "SJU - STT", "plausible": True}]
+
+    known = {"AAL1": {"callsign": "AAL1", "route": "SJU - MIA", "plausible": True, "source": "adsbdb"},
+             "FAR1": {"callsign": "FAR1", "route": "?? GEO - MIA", "plausible": False, "source": "adsbdb"}}
+    planes = {"planes": [{"callsign": "AAL1"}, {"callsign": "FAR1"}, {"callsign": "NEW1"}]}
+    lol = Lol()
+    body = client_with(lol, FakeCollector(lookups=FakeLookups(known))).post("/api/console/live/routes", json=planes).json()
+    routes = {r["callsign"]: r for r in body["routes"]}
+    assert lol.calls == [["FAR1", "NEW1"]]
+    assert routes["AAL1"]["route"] == "SJU - MIA" and routes["FAR1"]["route"] == "SJU - STT" and "NEW1" not in routes
+    # One service down: what the other knows is still shown.
+    partial = client_with(Lol(fail=True), FakeCollector(lookups=FakeLookups(known))).post("/api/console/live/routes", json=planes).json()
+    assert partial["status"] == "available" and {r["callsign"] for r in partial["routes"]} == {"AAL1", "FAR1"}
+    # adsbdb down: it is asked once, not once per callsign.
+    lookups = FakeLookups(fail=True)
+    client_with(Lol(), FakeCollector(lookups=lookups)).post("/api/console/live/routes", json=planes)
+    assert lookups.asked == ["AAL1"]
+
+
+def test_sources_report_health_allowance_and_recorder(client_with):
+    body = client_with().get("/api/console/live/sources").json()
+    first = body["sources"][0]
+    assert first["id"] == "adsbfi" and first["last_success_utc"] == "2023-11-14T22:13:20Z"
+    assert first["allowance"] == {"limit": 500, "remaining": 42, "resets_at_utc": "2023-11-14T23:13:20Z"}
+    assert body["recorder"]["recording"] is False and body["recorder"]["since_utc"] is None
+    assert "may still be there" in body["note"]
+
+
+def test_recorder_start_and_stop(client_with):
+    collector = FakeCollector()
+    client = client_with(collector=collector)
+    assert client.post("/api/console/live/recorder/start").json()["recorder"]["recording"] is True
+    assert client.post("/api/console/live/recorder/stop").json()["recorder"]["recording"] is False
+    collector.busy = True
+    refused = client.post("/api/console/live/recorder/start")
+    assert refused.status_code == 409 and "already recording" in refused.json()["detail"]
+
+
+def test_recorder_needs_the_write_guard(client_with):
+    collector = FakeCollector()
+    client_with(collector=collector)
+    outside = TestClient(app, client=("203.0.113.9", 50000))
+    for action in ("start", "stop"):
+        assert outside.post(f"/api/console/live/recorder/{action}").status_code == 403
+    assert collector.recording is False
+    # A router mounted without the binding refuses instead of allowing.
+    with pytest.raises(HTTPException) as caught:
+        live_router.require_recorder_access()
+    assert caught.value.status_code == 503
+
+
+def test_the_backend_starts_recording_only_when_configured(monkeypatch):
+    collector = FakeCollector()
+    monkeypatch.setattr(live_router, "get_live_collector", lambda: collector)
+    monkeypatch.delenv("PRII_ACCESS_MODE", raising=False)
+    monkeypatch.delenv("ADSB_COLLECTOR_AUTOSTART", raising=False)
+    with TestClient(app):
+        assert collector.recording is False
+    monkeypatch.setenv("ADSB_COLLECTOR_AUTOSTART", "1")
+    with TestClient(app):
+        assert collector.recording is True
+    collector.recording, collector.busy = False, True
+    with TestClient(app) as client:  # another recorder holds the database: the app still starts
+        assert client.get("/health").status_code == 200
 
 
 def test_openaip_tile_requires_key_and_valid_coordinates(client_with, monkeypatch):

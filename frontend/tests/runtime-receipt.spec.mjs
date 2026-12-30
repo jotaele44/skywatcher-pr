@@ -23,13 +23,13 @@
 //
 // The run uses no outside network. Every browser request to a host other than
 // the frontend and the backend is aborted (map tiles, terrain tiles, video
-// embeds); the config points the backend's one outside feed (adsb.lol, behind
+// embeds); the config points the backend's outside feeds (those behind
 // /live) at a closed local port. So /live shows the state the backend reports
 // offline, and the data check asserts that the page says so.
 //
 // The map is read through the development-only handle frontend/src/map/testHandle.js
 // (globalThis.__skywatcherMaps.shared). /live and /console also show the map,
-// but draw no backend geometry in this run: /live draws only adsb.lol aircraft,
+// but draw no backend geometry in this run: /live draws only live-feed aircraft,
 // which the backend cannot reach here, and /console draws a fixed frontend
 // extent and capability-gated layers. They have no geometry check.
 import fs from "node:fs";

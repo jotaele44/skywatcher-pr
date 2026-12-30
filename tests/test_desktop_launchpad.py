@@ -65,6 +65,8 @@ WRITES = [
     ("POST", "/api/screenshot-runs/{job_id}/review"),
     ("POST", "/api/tracks/imported"),
     ("POST", "/api/tracks/imported/bindings/refresh"),
+    ("POST", "/api/console/live/recorder/start"),
+    ("POST", "/api/console/live/recorder/stop"),
     # Stores nothing, but can call a paid model, so Guest may not use it.
     ("POST", "/api/satim/scene-sweep"),
 ]
@@ -112,6 +114,7 @@ def test_options_bind_variables_the_backend_reads():
         for path in (
             ROOT / "server/backend/cameras_router.py",
             ROOT / "src/skywatcher/query/llm.py",
+            ROOT / "adsb/config.py",
         )
     )
     for option in _spec().options:

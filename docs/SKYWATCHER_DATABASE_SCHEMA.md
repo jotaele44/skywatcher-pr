@@ -1,8 +1,9 @@
 # Skywatcher FR24 Database Schema
 
-**Schema version:** 4 (migrations `0001`–`0004`, below).
+**Schema version:** 5 (migrations `0001`–`0005`, below).
 **DDL:** `schemas/database_schema.sql` (0001), `schemas/adsb_state_vectors.sql` (0002),
-`schemas/flight_corpus.sql` (0003), `schemas/imported_tracks.sql` (0004).
+`schemas/flight_corpus.sql` (0003), `schemas/imported_tracks.sql` (0004),
+`schemas/adsb_recorder.sql` (0005).
 **Access/init:** `src/skywatcher/fr24/database.py`, `database_migrations.py`,
 `scripts/init_database.py`, CLI `run_all.py --init-db`.
 
@@ -33,9 +34,10 @@ produced by this task.**
 ## Later migrations
 | Migration | Tables | Purpose |
 |---|---|---|
-| `0002` | `adsb_state_vectors` | Raw state vectors from an automated ADS-B provider (OpenSky by default; `adsb/providers/opensky.py`), apart from the screenshot tables. |
+| `0002` | `adsb_state_vectors` | Positions reported by live ADS-B feeds (`adsb/sink.py`), apart from the screenshot tables. |
 | `0003` | `flight_corpus_snapshots`, `flight_corpus_snapshot_sources`, `flight_corpus_records`, `flight_source_manifestations` | Flight corpus ledger: Flight Archive snapshots and their source manifestations, distinct from the reconstructed `flights` (`src/skywatcher/fr24/flight_corpus.py`). |
 | `0004` | `imported_track_sources`, `imported_track_source_blobs`, `imported_tracks`, `imported_track_points`, `imported_track_corpus_candidates` | Imported CSV/KML/KMZ/GPX track files (`src/skywatcher/fr24/track_imports.py`, parsed by `src/skywatcher/fpim/track_files.py`). |
+| `0005` | `adsb_collection_log`; new columns on `adsb_state_vectors` | ADS-B recorder (`adsb/collector.py`): when each feed was answering; per position, how it was measured, registration, type, military flag, reporting feeds and licence. |
 
 Migration `0004` keeps imported tracks apart from the screenshot `flights` /
 `track_points` tables, whose `coordinate_method` covers screenshot geometry only.
@@ -49,6 +51,13 @@ and raw and normalized UTC time. `imported_track_corpus_candidates` holds derive
 links to `flight_corpus_records` (basis `source_sha256`, `source_filename` or
 `callsign_time_overlap`; status `candidate` or `conflicting`, never bound); it is
 recomputed by `refresh_corpus_candidates` and never writes to the corpus tables.
+
+Migration `0005` adds nullable columns, so rows from an earlier poller stay valid.
+It indexes positions by aircraft and time and drops two indexes nothing used. In
+`adsb_collection_log` one row is one unbroken stretch of a feed (or `recorder`)
+being `up` or `down`. A time with no `up` row was not watched, which is different
+from no aircraft. Recorded positions are personal-use data: the federation export
+refuses them.
 
 ## Preserved invariants
 SHA-256 provenance (`screenshots.sha256`) · UTC timestamps · source references ·

@@ -17,19 +17,16 @@ endpoints only:
 The web map's internal ``re-api`` endpoint is protected by a bot-verification
 challenge and is intentionally not used. Transport is stdlib ``urllib`` so the
 core stays dependency-free; identical requests within ``ADSBLOL_CACHE_TTL_S``
-are answered from memory to keep load on the community service low.
+are answered from memory to keep load on the community service low. The API
+allows 500 requests a day per address, which :mod:`adsb.providers.budget`
+enforces; the static trace and replay files are not metered.
 """
 
 from __future__ import annotations
 
-import gzip
 import json
-import math
 import re
-import threading
 import time
-import urllib.error
-import urllib.request
 from collections import OrderedDict
 from collections.abc import Callable
 from datetime import date, datetime, timedelta, timezone
@@ -38,79 +35,33 @@ from typing import Any
 
 from .. import config
 from ..heatmap import chunk_path
-from ..models import StateVector
-from .base import AdsbProvider, ProviderError
+from .base import ProviderError
+from .budget import RequestBudget
+from .readsb_v2 import (
+    Opener,
+    ReadsbV2Provider,
+    UpstreamNotFound,
+    bbox_query_circle,
+    haversine_nm,
+    in_bbox,
+    normalize_hex,
+)
+
+__all__ = [
+    "ATTRIBUTION",
+    "LICENSE",
+    "AdsbLolProvider",
+    "UpstreamNotFound",
+    "bbox_query_circle",
+    "decode_trace",
+    "haversine_nm",
+    "in_bbox",
+    "normalize_hex",
+    "route_summary",
+]
 
 ATTRIBUTION = "adsb.lol contributors (ODbL 1.0)"
 LICENSE = "ODbL-1.0"
-HEX_RE = re.compile(r"^~?[0-9a-f]{6}$")
-FT_TO_M = 0.3048
-KT_TO_MS = 0.514444
-FPM_TO_MS = 0.00508
-EARTH_RADIUS_NM = 3440.065
-
-class UpstreamNotFound(ProviderError):
-    """adsb.lol answered 404/410: no data exists for this request."""
-
-
-Opener = Callable[[urllib.request.Request, float], tuple[int, dict[str, str], bytes]]
-
-
-def _default_opener(request: urllib.request.Request, timeout: float) -> tuple[int, dict[str, str], bytes]:
-    with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - fixed https bases
-        headers = {key.lower(): value for key, value in response.headers.items()}
-        return response.status, headers, response.read()
-
-
-def normalize_hex(value: str) -> str:
-    candidate = (value or "").strip().lower()
-    if not HEX_RE.match(candidate):
-        raise ProviderError(f"invalid ICAO hex address: {value!r}")
-    return candidate
-
-
-def haversine_nm(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    p1, p2 = math.radians(lat1), math.radians(lat2)
-    dp = p2 - p1
-    dl = math.radians(lon2 - lon1)
-    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
-    return 2 * EARTH_RADIUS_NM * math.asin(min(1.0, math.sqrt(a)))
-
-
-def bbox_query_circle(bbox: list[float], max_radius_nm: float) -> dict[str, Any]:
-    """Smallest centred circle covering ``bbox`` (west, south, east, north),
-    clamped to the upstream radius cap."""
-
-    west, south, east, north = (float(v) for v in bbox[:4])
-    if not (-90 <= south < north <= 90) or not (-180 <= west <= 180 and -180 <= east <= 180):
-        raise ProviderError(f"invalid bbox: {bbox!r}")
-    span = east - west if east >= west else east + 360 - west
-    lon = west + span / 2
-    if lon > 180:
-        lon -= 360
-    lat = (south + north) / 2
-    needed = max(
-        haversine_nm(lat, lon, corner_lat, corner_lon)
-        for corner_lat in (south, north)
-        for corner_lon in (west, east)
-    )
-    radius = min(math.ceil(needed), max_radius_nm)
-    return {
-        "lat": round(lat, 5),
-        "lon": round(lon, 5),
-        "radius_nm": radius,
-        "required_radius_nm": round(needed, 1),
-        "complete": needed <= max_radius_nm,
-    }
-
-
-def in_bbox(lat: Any, lon: Any, bbox: list[float]) -> bool:
-    if lat is None or lon is None:
-        return False
-    west, south, east, north = bbox[:4]
-    if not south <= lat <= north:
-        return False
-    return west <= lon <= east if west <= east else (lon >= west or lon <= east)
 
 
 def decode_trace(payload: dict[str, Any]) -> dict[str, Any]:
@@ -178,10 +129,16 @@ def route_summary(route: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-class AdsbLolProvider(AdsbProvider):
+class AdsbLolProvider(ReadsbV2Provider):
     """Live, historical and replay aircraft data from adsb.lol."""
 
     name = "adsblol"
+    label = "adsb.lol"
+    license = LICENSE
+    attribution = ATTRIBUTION
+    home_url = "https://adsb.lol"
+    redistributable = True
+    user_agent = config.ADSBLOL_USER_AGENT
 
     def __init__(
         self,
@@ -189,148 +146,24 @@ class AdsbLolProvider(AdsbProvider):
         api_base: str | None = None,
         site_base: str | None = None,
         cache_dir: Path | None = None,
+        budget: RequestBudget | None = None,
         opener: Opener | None = None,
         clock: Callable[[], float] = time.time,
     ) -> None:
-        self.api_base = (api_base or config.ADSBLOL_API_BASE).rstrip("/")
-        self.site_base = (site_base or config.ADSBLOL_SITE_BASE).rstrip("/")
         self.cache_dir = Path(cache_dir) if cache_dir is not None else config.ADSBLOL_CACHE_DIR
-        self._open = opener or _default_opener
-        self._clock = clock
-        self._memo: OrderedDict[str, tuple[float, bytes]] = OrderedDict()
-        self._chunks: OrderedDict[str, bytes] = OrderedDict()
-        self._lock = threading.Lock()
-
-    # ── transport ────────────────────────────────────────────────────────────
-    def _request(
-        self,
-        url: str,
-        *,
-        body: bytes | None = None,
-        ttl: float | None = None,
-        timeout: float | None = None,
-    ) -> bytes:
-        ttl = config.ADSBLOL_CACHE_TTL_S if ttl is None else ttl
-        key = url if body is None else f"{url}\n{body!r}"
-        now = self._clock()
-        if ttl > 0:
-            with self._lock:
-                cached = self._memo.get(key)
-                if cached and now - cached[0] < ttl:
-                    return cached[1]
-        headers = {"User-Agent": config.ADSBLOL_USER_AGENT, "Accept-Encoding": "gzip"}
-        if body is not None:
-            headers["Content-Type"] = "application/json"
-        last_exc: Exception | None = None
-        for attempt in range(max(1, config.FETCH_RETRIES)):
-            request = urllib.request.Request(url, data=body, headers=headers, method="POST" if body else "GET")
-            try:
-                status, response_headers, raw = self._open(request, timeout or config.FETCH_TIMEOUT_S)
-            except urllib.error.HTTPError as exc:
-                if exc.code in (404, 410):
-                    raise UpstreamNotFound(f"adsb.lol returned HTTP {exc.code} for {url}") from exc
-                if exc.code in (400, 403, 422, 429):
-                    # 429: retrying straight away only adds to the load that
-                    # triggered the rate limit; the next poll tries again.
-                    raise ProviderError(f"adsb.lol returned HTTP {exc.code} for {url}") from exc
-                last_exc = exc
-            except (urllib.error.URLError, OSError, TimeoutError) as exc:
-                last_exc = exc
-            else:
-                if status in (404, 410):
-                    raise UpstreamNotFound(f"adsb.lol returned HTTP {status} for {url}")
-                if status >= 400:
-                    raise ProviderError(f"adsb.lol returned HTTP {status} for {url}")
-                if response_headers.get("content-encoding") == "gzip" or raw[:2] == b"\x1f\x8b":
-                    try:
-                        raw = gzip.decompress(raw)
-                    except OSError as exc:
-                        raise ProviderError(f"adsb.lol sent an unreadable gzip body for {url}") from exc
-                if ttl > 0:
-                    with self._lock:
-                        self._memo[key] = (now, raw)
-                        while len(self._memo) > 64:
-                            self._memo.popitem(last=False)
-                return raw
-            if attempt < config.FETCH_RETRIES - 1:
-                time.sleep(0.5 * (attempt + 1))
-        raise ProviderError(f"adsb.lol request failed after {config.FETCH_RETRIES} attempts: {last_exc}")
-
-    def _json(self, url: str, **kwargs: Any) -> Any:
-        raw = self._request(url, **kwargs)
-        try:
-            return json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise ProviderError(f"adsb.lol sent invalid JSON for {url}") from exc
-
-    # ── live aircraft ────────────────────────────────────────────────────────
-    def fetch_aircraft(
-        self,
-        bbox: list[float],
-        *,
-        military: bool = False,
-        hexes: list[str] | None = None,
-    ) -> dict[str, Any]:
-        """Aircraft inside ``bbox`` plus any explicitly requested ``hexes``."""
-
-        circle = bbox_query_circle(bbox, config.ADSBLOL_MAX_RADIUS_NM)
-        if military:
-            url = f"{self.api_base}/v2/mil"
-            coverage = {"mode": "military_global", "complete": True}
-        else:
-            url = f"{self.api_base}/v2/point/{circle['lat']}/{circle['lon']}/{circle['radius_nm']:g}"
-            coverage = {"mode": "point_radius", **circle}
-        payload = self._json(url)
-        aircraft = [ac for ac in payload.get("ac") or [] if in_bbox(ac.get("lat"), ac.get("lon"), bbox)]
-        seen = {ac.get("hex") for ac in aircraft}
-        for hex_id in [normalize_hex(h) for h in (hexes or [])][:20]:
-            if hex_id in seen:
-                continue
-            extra = self._json(f"{self.api_base}/v2/hex/{hex_id}")
-            for ac in extra.get("ac") or []:
-                if ac.get("hex") not in seen:
-                    aircraft.append({**ac, "outside_view": True})
-                    seen.add(ac.get("hex"))
-        return {
-            "now": payload.get("now"),
-            "aircraft": aircraft,
-            "upstream_total": payload.get("total"),
-            "coverage": coverage,
-            "upstream_url": url,
-        }
-
-    def fetch_states(self, bbox: list[float]) -> list[StateVector]:
-        """Poller contract: SI-unit state vectors (OpenSky conventions)."""
-
-        result = self.fetch_aircraft(bbox)
-        now_s = (result.get("now") or self._clock() * 1000) / 1000
-        return [self._to_state_vector(ac, now_s) for ac in result["aircraft"]]
-
-    def _to_state_vector(self, ac: dict[str, Any], now_s: float) -> StateVector:
-        def scaled(value: Any, factor: float) -> float | None:
-            return round(float(value) * factor, 2) if isinstance(value, (int, float)) else None
-
-        seen_pos = ac.get("seen_pos")
-        seen = ac.get("seen")
-        alt_baro = ac.get("alt_baro")
-        return StateVector(
-            icao24=str(ac.get("hex", "")).lstrip("~"),
-            callsign=(str(ac.get("flight") or "").strip() or None),
-            origin_country=None,
-            time_position=int(now_s - seen_pos) if isinstance(seen_pos, (int, float)) else None,
-            last_contact=int(now_s - seen) if isinstance(seen, (int, float)) else None,
-            longitude=ac.get("lon"),
-            latitude=ac.get("lat"),
-            baro_altitude=scaled(alt_baro, FT_TO_M),
-            on_ground=alt_baro == "ground",
-            velocity=scaled(ac.get("gs"), KT_TO_MS),
-            true_track=ac.get("track"),
-            vertical_rate=scaled(ac.get("baro_rate", ac.get("geom_rate")), FPM_TO_MS),
-            geo_altitude=scaled(ac.get("alt_geom"), FT_TO_M),
-            squawk=ac.get("squawk"),
-            position_source=None,
-            provider=self.name,
+        super().__init__(
+            api_base=api_base or config.ADSBLOL_API_BASE,
+            budget=budget
+            or RequestBudget(
+                self.name, daily_limit=config.ADSBLOL_DAILY_LIMIT, state_dir=self.cache_dir, clock=clock
+            ),
+            opener=opener,
+            clock=clock,
         )
+        self.site_base = (site_base or config.ADSBLOL_SITE_BASE).rstrip("/")
+        self.max_radius_nm = config.ADSBLOL_MAX_RADIUS_NM
+        self.cache_ttl_s = config.ADSBLOL_CACHE_TTL_S
+        self._chunks: OrderedDict[str, bytes] = OrderedDict()
 
     # ── traces ───────────────────────────────────────────────────────────────
     def fetch_trace(self, hex_id: str, day: date | None = None) -> dict[str, Any]:
@@ -374,7 +207,7 @@ class AdsbLolProvider(AdsbProvider):
         if complete and disk.is_file():
             data = disk.read_bytes()
         if data is None:
-            data = self._request(f"{self.site_base}/{rel}", ttl=0, timeout=max(60, config.FETCH_TIMEOUT_S))
+            data = self._request(f"{self.site_base}/{rel}", ttl=0, timeout=max(60.0, config.FETCH_TIMEOUT_S))
             if complete:
                 try:
                     disk.parent.mkdir(parents=True, exist_ok=True)

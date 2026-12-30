@@ -78,6 +78,27 @@ def _migration_0004_imported_tracks(conn: sqlite3.Connection) -> None:
     conn.executescript(path.read_text(encoding="utf-8"))
 
 
+_ADSB_RECORDER_COLUMNS = {
+    "registration": "TEXT",
+    "aircraft_type": "TEXT",
+    "db_flags": "INTEGER",
+    "source_type": "TEXT",
+    "sources": "TEXT",  # comma-separated feed names
+    "license": "TEXT",
+    "position_conflict": "INTEGER NOT NULL DEFAULT 0",
+}
+
+
+def _migration_0005_adsb_recorder(conn: sqlite3.Connection) -> None:
+    """Add recorder columns, the collection log and track indexes (schemas/adsb_recorder.sql)."""
+    present = {row[1] for row in conn.execute("PRAGMA table_info(adsb_state_vectors)")}
+    for name, declaration in _ADSB_RECORDER_COLUMNS.items():
+        if name not in present:
+            conn.execute(f"ALTER TABLE adsb_state_vectors ADD COLUMN {name} {declaration}")
+    path = db.REPO_ROOT / "schemas" / "adsb_recorder.sql"
+    conn.executescript(path.read_text(encoding="utf-8"))
+
+
 # Ordered migration ledger. Append new migrations with the next integer version;
 # never edit or reorder an already-released migration.
 MIGRATIONS: list[Migration] = [
@@ -91,6 +112,7 @@ MIGRATIONS: list[Migration] = [
     Migration(
         4, "imported track files and flight-corpus candidates", _migration_0004_imported_tracks
     ),
+    Migration(5, "ADS-B recorder columns, collection log and indexes", _migration_0005_adsb_recorder),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1].version if MIGRATIONS else 0

@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
@@ -18,6 +19,9 @@ const frontendRoot = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = findRepositoryRoot(frontendRoot);
 const frontendUrl = "http://127.0.0.1:5173";
 const backendUrl = "http://127.0.0.1:8000";
+// The live feeds are not under test and limit how often an address may ask, so
+// the backend is pointed at a closed local port and answers as it does offline.
+const offlineUpstream = "http://127.0.0.1:9";
 const seedScript = path.join(repositoryRoot, "server", "ingestion", "seed_demo.py");
 const backendCommand = fs.existsSync(seedScript)
   ? "python server/ingestion/seed_demo.py && python -m uvicorn server.backend.main:app --host 127.0.0.1 --port 8000"
@@ -50,6 +54,16 @@ export default defineConfig({
       cwd: repositoryRoot,
       env: {
         ...process.env,
+        ADSBLOL_API_BASE: offlineUpstream,
+        ADSBLOL_SITE_BASE: offlineUpstream,
+        ADSBFI_API_BASE: offlineUpstream,
+        OPENSKY_API_BASE: offlineUpstream,
+        OPENSKY_TOKEN_URL: offlineUpstream,
+        ADSBDB_API_BASE: offlineUpstream,
+        HEXDB_API_BASE: offlineUpstream,
+        ADSB_COLLECTOR_AUTOSTART: "0",
+        ADSB_CACHE_DIR: path.join(os.tmpdir(), "skywatcher-parity-adsb"),
+        ADSBLOL_CACHE_DIR: path.join(os.tmpdir(), "skywatcher-parity-adsblol"),
         PYTHONPATH: [
           path.join(repositoryRoot, "src"),
           repositoryRoot,

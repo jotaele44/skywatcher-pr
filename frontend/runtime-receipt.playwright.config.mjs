@@ -7,10 +7,11 @@
 //
 // The run uses no outside network, so CI and a local run observe the same
 // thing. The spec blocks every request the browser makes to another host (map
-// tiles, video embeds). The backend's only outside feed is adsb.lol, behind
-// the /live map; it is pointed at a closed local port, so the backend answers
+// tiles, video embeds). The backend's outside feeds are those behind the /live
+// map; they are pointed at a closed local port, so the backend answers
 // the way it does offline (HTTP 200 with status "upstream_unavailable"), and
 // the openAIP key is cleared so no tile request leaves the machine.
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
@@ -47,8 +48,8 @@ export default defineConfig({
           // Data and modules outside the contract's discovery roots that the
           // observed payloads come from: the airport registry and the synthetic
           // observation package (map points, the identity check), the
-          // infrastructure and corridor model (map polygons), and the adsb.lol
-          // provider behind /live.
+          // infrastructure and corridor model (map polygons), and the
+          // live-feed collector and providers behind /live.
           "data/reference/pr_airports.jsonl",
           "exports/examples/synthetic_airspace_package",
           "gis_intelligence.py",
@@ -83,6 +84,16 @@ export default defineConfig({
         ...process.env,
         ADSBLOL_API_BASE: offlineUpstream,
         ADSBLOL_SITE_BASE: offlineUpstream,
+        ADSBFI_API_BASE: offlineUpstream,
+        OPENSKY_API_BASE: offlineUpstream,
+        OPENSKY_TOKEN_URL: offlineUpstream,
+        ADSBDB_API_BASE: offlineUpstream,
+        HEXDB_API_BASE: offlineUpstream,
+        FLYITALYADSB_API_KEY: "",
+        ADSB_COLLECTOR_AUTOSTART: "0",
+        // The run's failed requests must not count against this computer's allowance.
+        ADSB_CACHE_DIR: path.join(os.tmpdir(), "skywatcher-receipt-adsb"),
+        ADSBLOL_CACHE_DIR: path.join(os.tmpdir(), "skywatcher-receipt-adsblol"),
         OPENAIP_API_KEY: "",
         PYTHONPATH: [path.join(repositoryRoot, "src"), repositoryRoot, process.env.PYTHONPATH]
           .filter(Boolean)
