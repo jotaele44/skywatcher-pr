@@ -379,7 +379,7 @@ def live_recording_activity(
         )
     except recording.RecordingUnavailable as exc:
         logger.warning("recording activity unavailable: %s", _log_safe(exc.__cause__))
-        return {**base, "status": "unavailable", "reason": str(exc), "buckets": [], "stretches": []}
+        return {**base, "status": "unavailable", "reason": recording.UNREADABLE, "buckets": [], "stretches": []}
     return {**base, "status": "available", "reason": None, **answer}
 
 
@@ -444,7 +444,7 @@ def live_replay(
             return {**common, **recorded, "fetched_at_utc": _now_iso()}
     except recording.RecordingUnavailable as exc:
         logger.warning("recorded playback unavailable: %s", _log_safe(exc.__cause__))
-        common["recording_error"] = str(exc)
+        common["recording_error"] = recording.UNREADABLE
     latest_start = provider.latest_complete_chunk_start()
     latest_end = latest_start + timedelta(minutes=30)
     moment = requested

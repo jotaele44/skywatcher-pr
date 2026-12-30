@@ -32,8 +32,12 @@ FIELDS = [
 ]
 
 
+# What a caller may show; the error itself belongs in the log only.
+UNREADABLE = "The recording could not be read; details are in the backend log."
+
+
 class RecordingUnavailable(RuntimeError):
-    """The database exists but could not be read; the message is safe to show."""
+    """The database exists but could not be read; the cause has the details."""
 
 
 def _query(db_path: Path, sql: str, params: tuple[Any, ...]) -> list[sqlite3.Row]:
@@ -47,9 +51,9 @@ def _query(db_path: Path, sql: str, params: tuple[Any, ...]) -> list[sqlite3.Row
         # A database from before the recorder existed has nothing recorded.
         if "no such table" in str(exc) or "no such column" in str(exc):
             return []
-        raise RecordingUnavailable("The recording could not be read; details are in the backend log.") from exc
+        raise RecordingUnavailable(UNREADABLE) from exc
     except sqlite3.DatabaseError as exc:
-        raise RecordingUnavailable("The recording could not be read; details are in the backend log.") from exc
+        raise RecordingUnavailable(UNREADABLE) from exc
 
 
 def stretches(db_path: Path, start: float, end: float) -> list[tuple[int, int]]:
