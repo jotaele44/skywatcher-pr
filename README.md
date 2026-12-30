@@ -39,6 +39,7 @@ Skywatcher is the active owner of the FR24 pipeline migrated out of `spiderweb-p
 | `fr24/` | FR24 screenshot inventory, segmentation, route extraction, review queue, event export |
 | `src/skywatcher/fpim/craft_profile.py` | Per-craft profile builder (identity, home base, preferred LZs, schedule, recurring routes) |
 | `src/skywatcher/query/` | Grounded query layer over craft profiles (deterministic engine + optional LLM) |
+| `src/skywatcher/ocean/` | OceanWatcher: vessel position records and the live source behind `/ocean` ([docs/OCEAN_WATCHER.md](docs/OCEAN_WATCHER.md)) |
 | `src/skywatcher/core/cameras/` | Sky Cameras: curated public PR live-camera catalog plus a moderated community contribution queue ([docs/SKY_CAMERAS.md](docs/SKY_CAMERAS.md)) |
 
 The core is designed to run with stdlib-first dependencies. Optional geospatial layers are isolated behind separate requirements.
@@ -81,10 +82,23 @@ function-by-function map and every data source, and
 [ADR-0005](docs/adr/0005-multi-feed-collector-and-recorder.md) and
 [ADR-0006](docs/adr/0006-live-workstation-view.md) for the decisions.
 
-## One map, six views
+## OceanWatcher (vessels)
 
-Live Airspace, the Interactive Console, Observations, Routes, PR Airports and
-Aircraft Spatial Truth are views of one map that fills the window and stays alive
+The **OceanWatcher** page (`/ocean`) shows the last known positions of vessels
+around Puerto Rico, their reported details and their recent tracks. Positions come
+from [Open Waters](https://openwaters.io/ais/), a volunteer-run AIS aggregator that
+is free for non-commercial use only, through `/api/ocean/*`
+(`server/backend/ocean_router.py`, `src/skywatcher/ocean/`). Nothing is stored or
+exported. A vessel that is not shown may still be there; it is not for navigation.
+
+See [docs/OCEAN_WATCHER.md](docs/OCEAN_WATCHER.md), and
+[ADR-0008](docs/adr/ADR-0008-watcher-components.md) for how it and the later land
+and space components fit together.
+
+## One map, seven views
+
+Live Airspace, the Interactive Console, OceanWatcher, Observations, Routes, PR
+Airports and Aircraft Spatial Truth are views of one map that fills the window and stays alive
 between them; the sidebar, filters, tables and tools are panels over it. The
 console view switches that map to its offline basemap and makes no outside
 request. Other pages keep the ordinary page layout. See

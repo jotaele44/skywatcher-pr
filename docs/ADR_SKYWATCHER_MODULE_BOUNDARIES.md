@@ -299,3 +299,12 @@ Physical moves into a new src/skywatcher/rlsm package and the other canonical pa
 are planned in phases 1–4 of the registry, with re-export shims as in the
 original reorganization.
 
+## Amendment: watcher component buckets (2026-12-29)
+
+[ADR-0008](adr/ADR-0008-watcher-components.md) introduces watcher components. The
+first, OceanWatcher, is the bucket `ocean` (`src/skywatcher/ocean/`).
+
+- `ALLOWED_IMPORTS["ocean"] = {"core", "ocean"}`.
+- `ocean` is added to the allowed imports of `corrim` only, which stays the one
+  bucket that combines domains.
+- A later land or space component gets its own bucket under the same rule.

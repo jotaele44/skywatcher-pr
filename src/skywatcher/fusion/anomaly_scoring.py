@@ -38,6 +38,20 @@ def _band(score: float) -> str:
     return "suppress"
 
 
+def _number(record: Mapping[str, object], names: tuple[str, ...], default: float) -> float:
+    for name in names:
+        if record.get(name) is not None:
+            return float(record[name])  # type: ignore[arg-type]
+    return default
+
+
+def _daily_rate(record: Mapping[str, object], count: float) -> float | None:
+    if record.get("daily_rate") is not None:
+        return float(record["daily_rate"])  # type: ignore[arg-type]
+    window = float(record.get("window_days") or 0.0)  # type: ignore[arg-type]
+    return count / window if window > 0 else None
+
+
 def score_against_historical_baselines(
     current_records: Iterable[Mapping[str, object]],
     baselines: Iterable[Mapping[str, object]],
@@ -46,6 +60,11 @@ def score_against_historical_baselines(
 
     The score is intended only to prioritize analyst review. Outputs do not
     contain operational cueing or live tracking directives.
+
+    When both sides say how long they cover, daily rates are compared, so one day
+    is not anomalous merely for being shorter than a month. Otherwise the raw
+    counts are compared, and ``ratio_basis`` says so. Current records may be event
+    counts or rows of ``build_historical_baselines``.
     """
 
     registry = default_registry()
@@ -62,9 +81,16 @@ def score_against_historical_baselines(
         domain = str(record.get("domain") or record.get("source_domain") or "context")
         baseline = baseline_index.get((corridor_id, domain), {})
         historical_count = float(baseline.get("historical_count", 0.0))
-        current_count = float(record.get("event_count", 1.0))
-        confidence = float(record.get("confidence", 0.0))
-        ratio = 1.0 if historical_count <= 0 else current_count / historical_count
+        current_count = _number(record, ("event_count", "historical_count"), 1.0)
+        confidence = _number(record, ("confidence", "mean_confidence"), 0.0)
+        current_rate = _daily_rate(record, current_count)
+        historical_rate = _daily_rate(baseline, historical_count)
+        if current_rate is not None and historical_rate is not None:
+            ratio_basis = "daily_rate"
+            ratio = 1.0 if historical_rate <= 0 else current_rate / historical_rate
+        else:
+            ratio_basis = "raw_count"
+            ratio = 1.0 if historical_count <= 0 else current_count / historical_count
         ratio_component = min(1.0, max(0.0, abs(ratio - 1.0)))
         confidence_component = min(1.0, max(0.0, confidence))
         anomaly_score = round(
@@ -80,6 +106,7 @@ def score_against_historical_baselines(
             "current_count": current_count,
             "historical_count": historical_count,
             "ratio": round(ratio, 3),
+            "ratio_basis": ratio_basis,
             "confidence": confidence,
             "anomaly_score": anomaly_score,
             "review_band": band,

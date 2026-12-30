@@ -62,6 +62,7 @@ from server.backend.gis_wiring import configure as configure_gis
 from server.backend.gis_wiring import core_router as gis_core_router
 from server.backend.gis_wiring import domain_router as gis_domain_router
 from server.backend.grid_v2_api import router as grid_v2_router
+from server.backend.ocean_router import router as ocean_router
 from server.backend.satim_paths_router import require_trace_access
 from server.backend.satim_paths_router import router as satim_paths_router
 from server.backend.satim_scene_sweep_router import require_sweep_access
@@ -135,6 +136,7 @@ app.add_middleware(
 )
 app.include_router(console_router)
 app.include_router(live_router)
+app.include_router(ocean_router)
 app.include_router(spacetrack_router)
 app.include_router(screenshot_router)
 app.include_router(cameras_router)

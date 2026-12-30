@@ -53,7 +53,7 @@ test("shows Skywatcher's own readiness, start pages and entry modes", async ({ p
   }
   const starts = await page.locator("#start option").evaluateAll((options) => options.map((o) => o.value));
   expect(starts).toEqual([
-    "/", "/console", "/live", "/observations", "/aircraft", "/fr24", "/routes", "/infrastructure",
+    "/", "/console", "/live", "/ocean", "/observations", "/aircraft", "/fr24", "/routes", "/infrastructure",
     "/airports", "/review", "/export", "/readiness", "/calibration", "/analysis",
     "/spatial-truth", "/flight-archive", "/space-track", "/space-track/sky", "/sky-cameras",
   ]);

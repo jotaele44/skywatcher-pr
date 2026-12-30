@@ -28,6 +28,10 @@
 - A detailed maritime event schema and detailed external corridor CSV were intentionally not added after connector safety checks blocked payloads resembling vessel-level tracking or route registry data.
 - Maritime implementation was narrowed to `maritime_baseline.schema.json` and aggregate context IDs.
 
+> **Superseded in part (2026-12-29):** `docs/adr/ADR-0008-watcher-components.md`
+> allows vessel-level records to be shown inside this application. The
+> aggregate-only rule still holds for everything exported.
+
 ## Validation
 
 Remote branch comparison:

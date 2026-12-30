@@ -11,6 +11,7 @@ import Layout from '@/components/skywatcher/Layout';
 import Dashboard from '@/pages/Dashboard';
 import Console from '@/pages/Console';
 import LiveAirspace from '@/pages/LiveAirspace';
+import OceanWatcher from '@/pages/OceanWatcher';
 import Observations from '@/pages/Observations';
 import Aircraft from '@/pages/Aircraft';
 import FR24Intake from '@/pages/FR24Intake';
@@ -61,6 +62,7 @@ const AuthenticatedApp = () => {
             <Route path="/" element={<Dashboard />} />
             <Route path="/console" element={<Console />} />
             <Route path="/live" element={<LiveAirspace />} />
+            <Route path="/ocean" element={<OceanWatcher />} />
             <Route path="/observations" element={<Observations />} />
             <Route path="/aircraft" element={<Aircraft />} />
             <Route path="/fr24" element={<FR24Intake />} />
