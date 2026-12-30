@@ -33,6 +33,7 @@ const osmBasemap = () => ({ styleKey: OSM_STYLE_ID, style: structuredClone(OSM_S
 export const MAP_VIEWS = Object.freeze([
   { id: "live", route: "/live", label: "Live Airspace", controller: "live", network: true },
   { id: "console", route: "/console", label: "Interactive Console", controller: "console", network: false },
+  { id: "ocean", route: "/ocean", label: "OceanWatcher", controller: "ocean", network: true },
   { id: "observations", route: "/observations", label: "Airspace Observations", controller: "evidence", network: true },
   { id: "routes", route: "/routes", label: "Route-Line Mining", controller: "evidence", network: true },
   { id: "airports", route: "/airports", label: "PR Airports", controller: "evidence", network: true },

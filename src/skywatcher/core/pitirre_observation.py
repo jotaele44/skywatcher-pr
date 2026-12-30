@@ -173,3 +173,47 @@ def adapt_maritime_baseline(row: Mapping[str, Any]) -> PitirreObservation:
         },
         legacy_contract="maritime_baseline",
     )
+
+
+def adapt_vessel_position(row: Mapping[str, Any]) -> PitirreObservation:
+    """Envelope one reported vessel position (AIS) as WATER.MARITIME.
+
+    Unlike a maritime baseline this names a vessel. It must carry the
+    non-operational flag, so a row without it cannot enter correlation.
+    """
+
+    observation_id = _required_text(row, "record_id")
+    event_time = _required_text(row, "observed_at")
+    source_id = _required_text(row, "source")
+    mmsi = _required_text(row, "mmsi")
+    lat = _required_coordinate(row, "lat", minimum=-90, maximum=90)
+    lon = _required_coordinate(row, "lon", minimum=-180, maximum=180)
+    if row.get("operational_use_allowed") is not False:
+        raise ObservationAdapterError("operational_use_allowed must be false")
+
+    return _envelope(
+        row=row,
+        observation_id=observation_id,
+        domain="WATER",
+        subdomain="MARITIME",
+        event_time_raw=event_time,
+        source_ref={
+            "source_id": source_id,
+            "source_type_raw": row.get("mode"),
+            "source_record_id": mmsi,
+            "lineage_id": None,
+        },
+        spatial={
+            "mode": "SOURCE_POINT",
+            "lat": lat,
+            "lon": lon,
+            "geometry_status_raw": None,
+        },
+        evidence={
+            "evidence_tier_raw": row.get("source_tier"),
+            "confidence_raw": None,
+            "synthetic": row.get("synthetic"),
+            "operational_use_allowed": False,
+        },
+        legacy_contract="vessel_position",
+    )

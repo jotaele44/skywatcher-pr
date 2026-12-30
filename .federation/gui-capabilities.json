@@ -514,6 +514,7 @@
       "rationale": "Core domain-registry and lossless observation-envelope contracts. They support migration, validation, and downstream correlation but do not constitute a standalone user workflow or GUI surface.",
       "backend": {
         "files": [
+          "src/skywatcher/core/components.py",
           "src/skywatcher/core/domain_registry.py",
           "src/skywatcher/core/pitirre_observation.py"
         ],
@@ -525,13 +526,17 @@
           "src/skywatcher/core/pitirre_observation.py:ObservationAdapterError",
           "src/skywatcher/core/pitirre_observation.py:PitirreObservation",
           "src/skywatcher/core/pitirre_observation.py:adapt_airspace_observation",
-          "src/skywatcher/core/pitirre_observation.py:adapt_maritime_baseline"
+          "src/skywatcher/core/pitirre_observation.py:adapt_maritime_baseline",
+          "src/skywatcher/core/pitirre_observation.py:adapt_vessel_position",
+          "src/skywatcher/core/components.py:WatcherComponent",
+          "src/skywatcher/core/components.py:get_component"
         ]
       },
       "tests": {
         "backend": [
           "tests/test_pitirre_domain_registry.py",
-          "tests/test_pitirre_observation.py"
+          "tests/test_pitirre_observation.py",
+          "tests/test_watcher_components.py"
         ],
         "contract": [
           "tests/test_gui_parity.py"
@@ -1127,6 +1132,90 @@
           "frontend/src/live/liveMapEngine.test.js",
           "frontend/src/components/live/LiveControls.test.jsx",
           "frontend/src/components/live/SourcesPanel.test.jsx"
+        ],
+        "e2e": [
+          "frontend/tests/gui-parity.spec.mjs"
+        ]
+      }
+    },
+    {
+      "id": "ocean-vessel-map",
+      "classification": "user",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "OceanWatcher (WATER.MARITIME): last known AIS vessel positions around Puerto Rico and single-vessel tracks from Open Waters, on the shared map. Nothing is stored or exported. See docs/OCEAN_WATCHER.md and docs/adr/ADR-0008-watcher-components.md.",
+      "backend": {
+        "files": [
+          "server/backend/ocean_router.py",
+          "server/backend/feed_envelope.py",
+          "src/skywatcher/ocean/__init__.py",
+          "src/skywatcher/ocean/config.py",
+          "src/skywatcher/ocean/models.py",
+          "src/skywatcher/ocean/providers/__init__.py",
+          "src/skywatcher/ocean/providers/base.py",
+          "src/skywatcher/ocean/providers/openwaters.py"
+        ],
+        "endpoints": [
+          "GET /status",
+          "GET /vessels",
+          "GET /vessels/{mmsi}/track"
+        ],
+        "symbols": [
+          "server/backend/ocean_router.py:get_ocean_provider",
+          "server/backend/ocean_router.py:ocean_status",
+          "server/backend/ocean_router.py:ocean_vessels",
+          "server/backend/ocean_router.py:ocean_vessel_track",
+          "server/backend/feed_envelope.py:now_iso",
+          "server/backend/feed_envelope.py:iso",
+          "server/backend/feed_envelope.py:log_safe",
+          "server/backend/feed_envelope.py:required_bbox",
+          "server/backend/feed_envelope.py:unavailable",
+          "src/skywatcher/ocean/models.py:InvalidPosition",
+          "src/skywatcher/ocean/models.py:normalize_mmsi",
+          "src/skywatcher/ocean/models.py:normalize_time",
+          "src/skywatcher/ocean/models.py:number",
+          "src/skywatcher/ocean/models.py:vessel_record",
+          "src/skywatcher/ocean/providers/base.py:OceanProvider",
+          "src/skywatcher/ocean/providers/base.py:OceanProviderError",
+          "src/skywatcher/ocean/providers/base.py:RateLimited",
+          "src/skywatcher/ocean/providers/base.py:VesselNotFound",
+          "src/skywatcher/ocean/providers/openwaters.py:OpenWatersProvider",
+          "src/skywatcher/ocean/providers/openwaters.py:parse_track",
+          "src/skywatcher/ocean/providers/openwaters.py:parse_vessels",
+          "src/skywatcher/ocean/providers/openwaters.py:upstream_bbox"
+        ]
+      },
+      "frontend": {
+        "routes": [
+          "/ocean"
+        ],
+        "e2e_routes": [
+          "/ocean"
+        ],
+        "components": [
+          "frontend/src/App.jsx",
+          "frontend/src/pages/OceanWatcher.jsx",
+          "frontend/src/api/oceanClient.js",
+          "frontend/src/ocean/vesselLayers.js",
+          "frontend/src/ocean/vesselModel.js"
+        ],
+        "discoverability": [
+          "frontend/src/components/skywatcher/Sidebar.jsx"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_ocean_api.py",
+          "tests/test_ocean_openwaters.py",
+          "tests/test_watcher_components.py"
+        ],
+        "contract": [
+          "tests/test_gui_parity.py"
+        ],
+        "unit": [
+          "frontend/src/ocean/vesselModel.test.js",
+          "frontend/src/ocean/vesselLayers.test.js",
+          "frontend/src/pages/OceanWatcher.test.jsx"
         ],
         "e2e": [
           "frontend/tests/gui-parity.spec.mjs"

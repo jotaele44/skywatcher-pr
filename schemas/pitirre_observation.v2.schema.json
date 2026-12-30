@@ -150,7 +150,8 @@
             "airspace_observation",
             "maritime_baseline",
             "spacetrack_normalized_gp",
-            "glotec_model"
+            "glotec_model",
+            "vessel_position"
           ]
         }
       }

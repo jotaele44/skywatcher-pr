@@ -80,8 +80,8 @@ What the spec observes, per dimension:
 - **geometry** — on `/airports`, `/observations`, `/routes` and `/spatial-truth`,
   the shared map's `airports`, `observations`, `zones` and `corridors` sources
   hold exactly the features of the backend payload that feeds them (count, and
-  every coordinate matched by id), and at least one is rendered. `/live` and
-  `/console` draw no backend geometry in this run (see below), so they have no
+  every coordinate matched by id), and at least one is rendered. `/live`,
+  `/ocean` and `/console` draw no backend geometry in this run (see below), so they have no
   geometry check.
 - **device** — every active route on desktop (1280×900) and mobile web (390×844)
   passes the data health check and has no horizontal page overflow.
@@ -89,9 +89,9 @@ What the spec observes, per dimension:
 The run uses no outside network, so CI and a local run observe the same thing.
 The spec aborts every browser request to a host other than the frontend and the
 backend (map tiles, video embeds). The config points the backend's outside
-feeds, the ones behind `/live`, at a closed local port, so the backend answers as
-it does offline (HTTP 200, status `upstream_unavailable`) and the data check
-asserts that `/live` says so.
+feeds, the ones behind `/live` and Open Waters behind `/ocean`, at a closed local
+port, so the backend answers as it does offline (HTTP 200, status
+`upstream_unavailable`) and the data check asserts that both pages say so.
 
 The receipt is bound to the commit it was generated at. A later change under the
 contract's discovery roots or the receipt's `bound_paths` makes it stale, and the

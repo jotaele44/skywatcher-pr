@@ -8,8 +8,8 @@
 // The run uses no outside network, so CI and a local run observe the same
 // thing. The spec blocks every request the browser makes to another host (map
 // tiles, video embeds). The backend's outside feeds are those behind the /live
-// map; they are pointed at a closed local port, so the backend answers
-// the way it does offline (HTTP 200 with status "upstream_unavailable"), and
+// map and Open Waters, behind /ocean; they are pointed at a closed local port, so
+// the backend answers the way it does offline (HTTP 200 with status "upstream_unavailable"), and
 // the openAIP key is cleared so no tile request leaves the machine.
 import os from "node:os";
 import path from "node:path";
@@ -94,6 +94,9 @@ export default defineConfig({
         // The run's failed requests must not count against this computer's allowance.
         ADSB_CACHE_DIR: path.join(os.tmpdir(), "skywatcher-receipt-adsb"),
         ADSBLOL_CACHE_DIR: path.join(os.tmpdir(), "skywatcher-receipt-adsblol"),
+        // Open Waters (/ocean) only accepts an https base; the port is just as closed.
+        OPENWATERS_API_BASE: offlineUpstream.replace("http:", "https:"),
+        OPENWATERS_TOKEN: "",
         OPENAIP_API_KEY: "",
         PYTHONPATH: [path.join(repositoryRoot, "src"), repositoryRoot, process.env.PYTHONPATH]
           .filter(Boolean)

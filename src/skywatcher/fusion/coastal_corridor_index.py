@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from math import asin, cos, radians, sin, sqrt
+from math import asin, cos, isfinite, radians, sin, sqrt
 
 DEFAULT_CORRIDORS: tuple[dict[str, object], ...] = (
     {"corridor_id": "sj_corridor", "name": "San Juan regional corridor", "domain": "air_maritime", "center_lat": 18.456, "center_lon": -66.098, "radius_km": 25.0},
@@ -21,26 +21,45 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * radius_km * asin(sqrt(a))
 
 
-def attach_corridor(event: Mapping[str, object], corridors: Sequence[Mapping[str, object]] = DEFAULT_CORRIDORS) -> dict[str, object]:
-    """Attach nearest aggregate corridor to an event-like record."""
+def _coordinate(value: object, limit: float) -> float | None:
+    """Return a usable coordinate, or None when it is missing, malformed or out of range."""
 
-    lat = float(event.get("lat", 0.0))
-    lon = float(event.get("lon", 0.0))
-    best = None
-    best_distance = float("inf")
-    for corridor in corridors:
-        distance = haversine_km(lat, lon, float(corridor["center_lat"]), float(corridor["center_lon"]))
-        if distance < best_distance:
-            best = corridor
-            best_distance = distance
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+    return number if isfinite(number) and abs(number) <= limit else None
+
+
+def attach_corridor(event: Mapping[str, object], corridors: Sequence[Mapping[str, object]] = DEFAULT_CORRIDORS) -> dict[str, object]:
+    """Attach the aggregate corridor that contains an event-like record.
+
+    Corridors have different radii, so the nearest centre is not always the
+    corridor a point lies in: every corridor is tested, and the nearest of those
+    that contain the point is attached. Outside all of them the distance to the
+    nearest centre is still reported. A record without a usable position gets no
+    corridor and no distance; it is never placed at latitude 0, longitude 0.
+    """
 
     enriched = dict(event)
-    if best and best_distance <= float(best["radius_km"]):
-        enriched["corridor_id"] = best["corridor_id"]
-        enriched["corridor_name"] = best["name"]
-        enriched["corridor_distance_km"] = round(best_distance, 3)
-    else:
-        enriched["corridor_id"] = None
-        enriched["corridor_name"] = None
-        enriched["corridor_distance_km"] = round(best_distance, 3)
+    enriched["corridor_id"] = None
+    enriched["corridor_name"] = None
+    enriched["corridor_distance_km"] = None
+    lat = _coordinate(event.get("lat"), 90.0)
+    lon = _coordinate(event.get("lon"), 180.0)
+    if lat is None or lon is None or not corridors:
+        return enriched
+
+    measured = [
+        (haversine_km(lat, lon, float(c["center_lat"]), float(c["center_lon"])), c)  # type: ignore[arg-type]
+        for c in corridors
+    ]
+    containing = [pair for pair in measured if pair[0] <= float(pair[1]["radius_km"])]  # type: ignore[arg-type]
+    distance, corridor = min(containing or measured, key=lambda pair: pair[0])
+    enriched["corridor_distance_km"] = round(distance, 3)
+    if containing:
+        enriched["corridor_id"] = corridor["corridor_id"]
+        enriched["corridor_name"] = corridor["name"]
     return enriched

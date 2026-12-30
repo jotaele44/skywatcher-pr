@@ -138,6 +138,8 @@ LAUNCHPAD = {
          "description": "Query aircraft profiles, flights and the review queue."},
         {"route": "/live", "label": "Live Airspace",
          "description": "Live aircraft around Puerto Rico, replay and recorder."},
+        {"route": "/ocean", "label": "OceanWatcher",
+         "description": "Last known vessel positions around Puerto Rico."},
         {"route": "/observations", "label": "Airspace Observations"},
         {"route": "/aircraft", "label": "Aircraft Profiles"},
         {"route": "/fr24", "label": "FR24 Intake"},
