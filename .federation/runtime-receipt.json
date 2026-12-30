@@ -1,8 +1,8 @@
 {
   "schema_version": "federation.gui-runtime-receipt/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "subject_commit": "d4e838e39843ba4e2b063e5a6ba5f2d336ae8abf",
-  "generated_at": "2026-12-29T21:47:37.636Z",
+  "subject_commit": "31a3ecc118dc474e7a5f448976aec2ac65b9d02d",
+  "generated_at": "2026-12-30T04:29:48.292Z",
   "generator": {
     "tool": "playwright",
     "version": "1.66.1",
@@ -101,7 +101,7 @@
           "kind": "route_backend_data",
           "target": "/live",
           "outcome": "pass",
-          "detail": "/live: 20 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/console/live/aircraft 200; GET /api/console/live/status 200; live feed upstream_unavailable"
+          "detail": "/live: 21 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/console/live/aircraft 200; GET /api/console/live/sources 200; GET /api/console/live/status 200; live feed upstream_unavailable"
         },
         {
           "id": "data:/observations",
@@ -309,7 +309,7 @@
           "target": "/live",
           "device": "desktop",
           "outcome": "pass",
-          "detail": "/live at 1280x900: 20 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/console/live/aircraft 200; GET /api/console/live/status 200; live feed upstream_unavailable"
+          "detail": "/live at 1280x900: 21 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/console/live/aircraft 200; GET /api/console/live/sources 200; GET /api/console/live/status 200; live feed upstream_unavailable"
         },
         {
           "id": "device:desktop:/observations",
@@ -477,7 +477,7 @@
           "target": "/live",
           "device": "mobile_web",
           "outcome": "pass",
-          "detail": "/live at 390x844: 20 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/console/live/aircraft 200; GET /api/console/live/status 200; live feed upstream_unavailable"
+          "detail": "/live at 390x844: 21 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/console/live/aircraft 200; GET /api/console/live/sources 200; GET /api/console/live/status 200; live feed upstream_unavailable"
         },
         {
           "id": "device:mobile_web:/observations",
