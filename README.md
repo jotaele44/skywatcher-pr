@@ -39,7 +39,7 @@ Skywatcher is the active owner of the FR24 pipeline migrated out of `spiderweb-p
 | `fr24/` | FR24 screenshot inventory, segmentation, route extraction, review queue, event export |
 | `src/skywatcher/fpim/craft_profile.py` | Per-craft profile builder (identity, home base, preferred LZs, schedule, recurring routes) |
 | `src/skywatcher/query/` | Grounded query layer over craft profiles (deterministic engine + optional LLM) |
-| `src/skywatcher/ocean/` | OceanWatcher: vessel position records and the live source behind `/ocean` ([docs/OCEAN_WATCHER.md](docs/OCEAN_WATCHER.md)) |
+| `src/skywatcher/ocean/` | OceanWatcher: vessel position records, the live source and the NOAA history store behind `/ocean` ([docs/OCEAN_WATCHER.md](docs/OCEAN_WATCHER.md)) |
 | `src/skywatcher/core/cameras/` | Sky Cameras: curated public PR live-camera catalog plus a moderated community contribution queue ([docs/SKY_CAMERAS.md](docs/SKY_CAMERAS.md)) |
 
 The core is designed to run with stdlib-first dependencies. Optional geospatial layers are isolated behind separate requirements.
@@ -84,8 +84,12 @@ The **OceanWatcher** page (`/ocean`) shows the last known positions of vessels
 around Puerto Rico, their reported details and their recent tracks. Positions come
 from [Open Waters](https://openwaters.io/ais/), a volunteer-run AIS aggregator that
 is free for non-commercial use only, through `/api/ocean/*`
-(`server/backend/ocean_router.py`, `src/skywatcher/ocean/`). Nothing is stored or
-exported. A vessel that is not shown may still be there; it is not for navigation.
+(`server/backend/ocean_router.py`, `src/skywatcher/ocean/`). Live positions are not
+stored. **History** on the same page imports past days from NOAA's MarineCadastre
+archive into `data/ocean.db` on this computer
+(`server/backend/ocean_history_router.py`) and compares vessel counts per corridor.
+Nothing is exported. A vessel that is not shown may still be there; it is not for
+navigation.
 
 See [docs/OCEAN_WATCHER.md](docs/OCEAN_WATCHER.md), and
 [ADR-0008](docs/adr/ADR-0008-watcher-components.md) for how it and the later land

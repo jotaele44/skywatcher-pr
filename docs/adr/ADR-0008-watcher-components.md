@@ -41,7 +41,10 @@ fed. Two more components follow, for LAND and SPACE.
    shown here. Only aggregates, such as counts per corridor and day, may go to the
    federation export. `operational_use_allowed` is always false, and the envelope
    adapter refuses a record without it.
-6. **Live vessel data comes from Open Waters** and is not stored.
+6. **Live vessel data comes from Open Waters** and is not stored. **History comes
+   from NOAA MarineCadastre**, imported by day on request into its own database, so
+   its volume and the vessel identities in it stay out of the main one. The corridor
+   lookup is passed in by the router, because `ocean` may import Core only.
    aisstream.io was rejected because it shuts down on 2026-12-31. AISHub was
    rejected because it needs a receiver of our own and bans redistribution from
    2027-01-01.

@@ -67,6 +67,9 @@ WRITES = [
     ("POST", "/api/tracks/imported/bindings/refresh"),
     ("POST", "/api/console/live/recorder/start"),
     ("POST", "/api/console/live/recorder/stop"),
+    ("POST", "/api/ocean/history/imports"),
+    ("POST", "/api/ocean/history/imports/cancel"),
+    ("DELETE", "/api/ocean/history/days/{day}"),
     # Stores nothing, but can call a paid model, so Guest may not use it.
     ("POST", "/api/satim/scene-sweep"),
 ]

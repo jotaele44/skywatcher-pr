@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "source_commit": "05f3e3b59a8d31a9ee821fff3362d4ada148470f",
+  "source_commit": "d92b4743d2a7a15a7a1b87a0786c23916275c104",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -57,7 +57,8 @@
       "require_recorder_access",
       "require_trace_access",
       "require_sweep_access",
-      "require_screenshot_access"
+      "require_screenshot_access",
+      "require_ocean_history_access"
     ],
     "explicit_public_mutations": [
       "POST /api/sky-cameras/submissions"
@@ -67,7 +68,7 @@
         "route": "POST /api/entities/{entity_name}/filter",
         "rationale": "This endpoint filters and sorts entity rows in memory; it does not mutate persisted or session state.",
         "evidence": [
-          "server/backend/main.py:994-1009"
+          "server/backend/main.py:1004-1019"
         ]
       },
       {
@@ -85,7 +86,7 @@
         "evidence": [
           "server/backend/gis_api.py:108-148",
           "server/backend/gis_api.py:256-260",
-          "server/backend/main.py:147"
+          "server/backend/main.py:150"
         ]
       },
       {
@@ -93,7 +94,7 @@
         "rationale": "Serialises the matching features of PUBLIC layers as GeoJSON or CSV in the response body; no file or database is written. Served at POST /api/gis/export through the same /api mount as /gis/query.",
         "evidence": [
           "server/backend/gis_api.py:262-327",
-          "server/backend/main.py:147"
+          "server/backend/main.py:150"
         ]
       },
       {
@@ -102,7 +103,7 @@
         "evidence": [
           "server/backend/gis_wiring.py:397-422",
           "server/backend/gis_wiring.py:114-177",
-          "server/backend/main.py:1389-1402"
+          "server/backend/main.py:1399-1412"
         ]
       },
       {
@@ -224,7 +225,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:918"
+        "server/backend/main.py:928"
       ]
     },
     {
@@ -232,7 +233,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:958"
+        "server/backend/main.py:968"
       ]
     },
     {
@@ -240,7 +241,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:1011"
+        "server/backend/main.py:1021"
       ]
     }
   ],
@@ -291,7 +292,7 @@
       ]
     },
     {
-      "pattern": "^frontend/src/components/skywatcher/SideDrawer\\.jsx:[0-9]+:\\}\\ Open\\ \u2192$",
+      "pattern": "^frontend/src/components/skywatcher/SideDrawer\\.jsx:[0-9]+:\\}\\ Open\\ →$",
       "classification": "CLIENT_STATE",
       "rationale": "LinkChip opens the linked record's drawer through DrawerHub (openTarget); it changes which drawer is shown and makes no request.",
       "evidence": [
@@ -375,7 +376,7 @@
     {
       "pattern": "^frontend/src/components/live/MapButtons\\.jsx:[0-9]+:Zoom (?:in|out)$",
       "classification": "CLIENT_STATE",
-      "rationale": "onZoom calls the map engine's zoomBy(\u00b11).",
+      "rationale": "onZoom calls the map engine's zoomBy(±1).",
       "evidence": [
         "frontend/src/components/live/MapButtons.jsx:94",
         "frontend/src/components/live/MapButtons.jsx:97",
@@ -409,7 +410,7 @@
       ]
     },
     {
-      "pattern": "^frontend/src/components/skywatcher/GisViewerControls\\.jsx:244:\u00b7$",
+      "pattern": "^frontend/src/components/skywatcher/GisViewerControls\\.jsx:244:·$",
       "classification": "CLIENT_STATE",
       "rationale": "A search hit button fits or flies the map to the hit (flyToHit); its text is the hit label.",
       "evidence": [
@@ -668,20 +669,12 @@
       ]
     },
     {
-      "pattern": "^frontend/src/pages/OceanWatcher\\.jsx:49:unlabeled\\-control$",
-      "classification": "EXTERNAL_NAVIGATION",
-      "rationale": "Source credit link. Its text and https address come from the attribution lines of GET /api/ocean/vessels, which Open Waters' terms require to be shown.",
-      "evidence": [
-        "frontend/src/pages/OceanWatcher.jsx:49"
-      ]
-    },
-    {
       "pattern": "^frontend/src/pages/OceanWatcher\\.jsx:[0-9]+:Center$",
       "classification": "CLIENT_STATE",
       "rationale": "Moves the shared map to the selected vessel with the map store's flyTo.",
       "evidence": [
-        "frontend/src/pages/OceanWatcher.jsx:132",
-        "frontend/src/pages/OceanWatcher.jsx:279"
+        "frontend/src/pages/OceanWatcher.jsx:110",
+        "frontend/src/pages/OceanWatcher.jsx:272"
       ]
     },
     {
@@ -689,8 +682,42 @@
       "classification": "CLIENT_STATE",
       "rationale": "Fits the shared map to the area of the last vessel answer with the map store's fitBounds.",
       "evidence": [
-        "frontend/src/pages/OceanWatcher.jsx:341",
-        "frontend/src/pages/OceanWatcher.jsx:283"
+        "frontend/src/pages/OceanWatcher.jsx:361",
+        "frontend/src/pages/OceanWatcher.jsx:276"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/ocean/oceanParts\\.jsx:27:unlabeled\\-control$",
+      "classification": "EXTERNAL_NAVIGATION",
+      "rationale": "Source credit link. Its text and https address come from the attribution lines of GET /api/ocean/vessels and GET /api/ocean/history/status, which must be shown with the data.",
+      "evidence": [
+        "frontend/src/ocean/oceanParts.jsx:27"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/ocean/HistoryPanel\\.jsx:22:\\)\\}$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Chooses which stored day the page shows; the hook then reads GET /api/ocean/history/days/{day}/vessels. It changes nothing stored.",
+      "evidence": [
+        "frontend/src/ocean/HistoryPanel.jsx:22",
+        "frontend/src/ocean/useOceanHistory.js:93"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/ocean/HistoryPanel\\.jsx:28:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Time slider of the stored day, labelled by the <label> around it; the hook then reads the positions for that minute. It changes nothing stored.",
+      "evidence": [
+        "frontend/src/ocean/HistoryPanel.jsx:28",
+        "frontend/src/ocean/useOceanHistory.js:93"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/pages/OceanWatcher\\.jsx:[0-9]+:Track\\ period$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Chooses the period that Show track asks for next; no request is made until then.",
+      "evidence": [
+        "frontend/src/pages/OceanWatcher.jsx:116"
       ]
     }
   ],
@@ -709,7 +736,7 @@
     },
     {
       "claim_id": "skywatcher-pr-claim-002",
-      "frontend_pattern": "^LIVE\\$\\{\u2026\\} \u00b7 \\$\\{\u2026\\} aircraft\\$\\{\u2026\\}$",
+      "frontend_pattern": "^LIVE\\$\\{…\\} · \\$\\{…\\} aircraft\\$\\{…\\}$",
       "backend_predicate": "Shown only while the last GET /api/console/live/aircraft returned status 'available'; a failed or unavailable response shows 'Live feed unavailable' instead, and replay mode shows REPLAY.",
       "evidence": [
         "frontend/src/pages/LiveAirspace.jsx:615",
@@ -718,7 +745,7 @@
     },
     {
       "claim_id": "skywatcher-pr-claim-003",
-      "frontend_pattern": "^(?:Live feed unavailable: \\$\\{\u2026\\}|Live feed request failed)$",
+      "frontend_pattern": "^(?:Live feed unavailable: \\$\\{…\\}|Live feed request failed)$",
       "backend_predicate": "Error states of the live feed: shown when GET /api/console/live/aircraft fails or does not report status 'available'.",
       "evidence": [
         "frontend/src/pages/LiveAirspace.jsx:346",
@@ -783,7 +810,7 @@
     },
     {
       "claim_id": "skywatcher-pr-claim-010",
-      "frontend_pattern": "^(?:Live view: \\$\\{\u2026\\}|Open live stream)$",
+      "frontend_pattern": "^(?:Live view: \\$\\{…\\}|Open live stream)$",
       "backend_predicate": "Camera entries come from GET /api/sky-cameras (data/reference/sky_cameras/cameras.v1.json). 'Live' names the provider's public stream: the iframe title for an allowed embed_url, or the link to page_url; each card shows when the entry was last checked.",
       "evidence": [
         "frontend/src/components/skywatcher/CameraCard.jsx:33",
@@ -906,7 +933,7 @@
       "evidence": [
         "frontend/src/pages/FlightArchive.jsx:430",
         "src/skywatcher/fr24/flight_coverage.py:485",
-        "server/backend/main.py:488"
+        "server/backend/main.py:498"
       ]
     }
   ],
