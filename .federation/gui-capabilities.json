@@ -1155,7 +1155,7 @@
       "classification": "user",
       "status": "active",
       "requires_terminal": false,
-      "rationale": "OceanWatcher (WATER.MARITIME): last known AIS vessel positions around Puerto Rico and single-vessel tracks from Open Waters, on the shared map. Nothing is stored or exported. See docs/OCEAN_WATCHER.md and docs/adr/ADR-0008-watcher-components.md.",
+      "rationale": "OceanWatcher (WATER.MARITIME): last known AIS vessel positions around Puerto Rico and single-vessel tracks from Open Waters, on the shared map. Live positions are not stored or exported. See docs/OCEAN_WATCHER.md and docs/adr/ADR-0008-watcher-components.md.",
       "backend": {
         "files": [
           "server/backend/ocean_router.py",
@@ -1209,7 +1209,8 @@
           "frontend/src/pages/OceanWatcher.jsx",
           "frontend/src/api/oceanClient.js",
           "frontend/src/ocean/vesselLayers.js",
-          "frontend/src/ocean/vesselModel.js"
+          "frontend/src/ocean/vesselModel.js",
+          "frontend/src/ocean/oceanParts.jsx"
         ],
         "discoverability": [
           "frontend/src/components/skywatcher/Sidebar.jsx"
@@ -1228,6 +1229,90 @@
           "frontend/src/ocean/vesselModel.test.js",
           "frontend/src/ocean/vesselLayers.test.js",
           "frontend/src/pages/OceanWatcher.test.jsx"
+        ],
+        "e2e": [
+          "frontend/tests/gui-parity.spec.mjs"
+        ]
+      }
+    },
+    {
+      "id": "ocean-vessel-history",
+      "classification": "user",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "OceanWatcher history: NOAA MarineCadastre days imported from the /ocean page into a database of their own, shown at a chosen time with stored tracks and vessel counts per corridor. Vessel identity stays on this computer. See docs/OCEAN_WATCHER.md.",
+      "backend": {
+        "files": [
+          "server/backend/ocean_history_router.py",
+          "src/skywatcher/ocean/history_jobs.py",
+          "src/skywatcher/ocean/marinecadastre.py",
+          "src/skywatcher/ocean/store.py"
+        ],
+        "endpoints": [
+          "DELETE /days/{day}",
+          "GET /available",
+          "GET /corridors",
+          "GET /days/{day}/vessels",
+          "GET /vessels/{mmsi}/track",
+          "GET /status",
+          "POST /imports",
+          "POST /imports/cancel"
+        ],
+        "symbols": [
+          "server/backend/ocean_history_router.py:require_ocean_history_access",
+          "server/backend/ocean_history_router.py:bind_ocean_history_db",
+          "server/backend/ocean_history_router.py:get_history_jobs",
+          "server/backend/ocean_history_router.py:ImportRequest",
+          "server/backend/ocean_history_router.py:ocean_history_status",
+          "server/backend/ocean_history_router.py:ocean_history_available",
+          "server/backend/ocean_history_router.py:ocean_history_import",
+          "server/backend/ocean_history_router.py:ocean_history_cancel",
+          "server/backend/ocean_history_router.py:ocean_history_remove",
+          "server/backend/ocean_history_router.py:ocean_history_vessels",
+          "server/backend/ocean_history_router.py:ocean_history_track",
+          "server/backend/ocean_history_router.py:ocean_history_corridors",
+          "src/skywatcher/ocean/history_jobs.py:HistoryJobs",
+          "src/skywatcher/ocean/marinecadastre.py:ArchiveError",
+          "src/skywatcher/ocean/marinecadastre.py:ImportCancelled",
+          "src/skywatcher/ocean/marinecadastre.py:DayImport",
+          "src/skywatcher/ocean/marinecadastre.py:archive_years",
+          "src/skywatcher/ocean/marinecadastre.py:day_url",
+          "src/skywatcher/ocean/marinecadastre.py:ArchiveIndex",
+          "src/skywatcher/ocean/marinecadastre.py:read_day",
+          "src/skywatcher/ocean/marinecadastre.py:days_between",
+          "src/skywatcher/ocean/marinecadastre.py:epoch",
+          "src/skywatcher/ocean/store.py:utc_now",
+          "src/skywatcher/ocean/store.py:OceanStore"
+        ]
+      },
+      "frontend": {
+        "routes": [
+          "/ocean"
+        ],
+        "e2e_routes": [
+          "/ocean"
+        ],
+        "components": [
+          "frontend/src/App.jsx",
+          "frontend/src/pages/OceanWatcher.jsx",
+          "frontend/src/api/oceanClient.js",
+          "frontend/src/ocean/HistoryPanel.jsx",
+          "frontend/src/ocean/useOceanHistory.js"
+        ],
+        "discoverability": [
+          "frontend/src/components/skywatcher/Sidebar.jsx"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_ocean_history.py"
+        ],
+        "contract": [
+          "tests/test_gui_parity.py"
+        ],
+        "unit": [
+          "frontend/src/ocean/useOceanHistory.test.js",
+          "frontend/src/pages/OceanWatcher.history.test.jsx"
         ],
         "e2e": [
           "frontend/tests/gui-parity.spec.mjs"

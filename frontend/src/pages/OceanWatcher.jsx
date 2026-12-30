@@ -3,10 +3,14 @@ import { Anchor, Info, LocateFixed, Maximize, RefreshCw, Route as RouteIcon, Shi
 import { maplibregl } from "@/map/maplibre";
 import { oceanClient } from "@/api/oceanClient";
 import MapViewFrame from "@/components/overlay/MapViewFrame";
+import { useShell } from "@/components/overlay/ShellContext";
 import EmptyState from "@/components/skywatcher/EmptyState";
 import { FilterSelect, SearchInput, Toolbar } from "@/components/skywatcher/Toolbar";
 import { useMapView } from "@/map/SharedMap";
 import { scrollRegion } from "@/lib/scrollRegion";
+import { HistoryPanel } from "@/ocean/HistoryPanel";
+import { Credits, Rows, utc } from "@/ocean/oceanParts";
+import { addDays, useOceanHistory } from "@/ocean/useOceanHistory";
 import { VesselLayers } from "@/ocean/vesselLayers";
 import {
   FRESH_MINUTES, VESSEL_CLASSES, ageMinutes, filterVessels, formatAge, formatBearing, formatMetres, formatSpeed,
@@ -15,44 +19,17 @@ import {
 
 export const POLL_MS = 60_000;
 const NO_VESSELS = [];
-const TRACK_HOURS = [6, 24, 72, 168];
+const WATCHED_AREA = [-68.5, 17.3, -64.4, 19.2];
+const LIVE_PERIODS = [6, 24, 72, 168].map((value) => ({ value, label: value < 48 ? `${value} hours` : `${value / 24} days` }));
+// Days ending with the selected one.
+const HISTORY_PERIODS = [{ value: 1, label: "This day" }, { value: 7, label: "7 days" }, { value: 31, label: "31 days" }];
+const MODES = [{ id: "live", label: "Live" }, { id: "history", label: "History" }];
 const CLASS_OPTIONS = [{ value: "all", label: "All vessel types" }, ...VESSEL_CLASSES.map(({ id, label }) => ({ value: id, label }))];
 const ACTIVITY_OPTIONS = [
   { value: "all", label: "Any last known position" },
   { value: "fresh", label: `Heard in the last ${FRESH_MINUTES} min` },
-  { value: "moving", label: "Under way now" },
+  { value: "moving", label: "Under way" },
 ];
-
-const utc = (value) => (value ? `${value.slice(0, 10)} ${value.slice(11, 16)} UTC` : "—");
-
-function Rows({ rows }) {
-  return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-      {rows.map(([label, value]) => (
-        <React.Fragment key={label}>
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="break-words text-right text-foreground">{value ?? "—"}</dd>
-        </React.Fragment>
-      ))}
-    </dl>
-  );
-}
-
-// The credit lines are plain text from the source, with the link in brackets.
-function Credits({ lines }) {
-  return (
-    <ul className="space-y-1">
-      {lines.map((line) => {
-        const link = /^(.*?)\s*\((https:\/\/[^\s)]+)\)(.*)$/.exec(line);
-        return (
-          <li key={line}>
-            {link ? <><a className="underline hover:text-primary" href={link[2]} target="_blank" rel="noreferrer">{link[1]}</a>{link[3]}</> : line}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 function FeedPanel({ feed, summary, nowMs }) {
   const { latest, shown } = feed;
@@ -96,11 +73,11 @@ function FeedPanel({ feed, summary, nowMs }) {
   );
 }
 
-function VesselPanel({ vessel, missing, nowMs, track, hours, onHours, onShowTrack, onHideTrack, onCenter }) {
+function VesselPanel({ vessel, missing, nowMs, history, track, period, periods, onPeriod, onShowTrack, onHideTrack, onCenter }) {
   if (!vessel) {
     return (
       <p className="text-xs text-muted-foreground">
-        {missing ? "This vessel is no longer in the latest positions." : "Select a vessel on the map or in the list."}
+        {missing ? (history ? "This vessel had not been heard by the selected time." : "This vessel is no longer in the latest positions.") : "Select a vessel on the map or in the list."}
       </p>
     );
   }
@@ -112,17 +89,18 @@ function VesselPanel({ vessel, missing, nowMs, track, hours, onHours, onShowTrac
         <p className="text-xs text-muted-foreground">{vesselClass(vessel.ship_type).label}</p>
       </div>
       <Rows rows={[
-        ["Last heard", `${formatAge(age)} ago`],
+        ["Last heard", `${formatAge(age)} ${history ? "before the selected time" : "ago"}`],
         ["Reported at", utc(vessel.observed_at)],
         ["Speed", formatSpeed(vessel.sog_kn)],
         ["Course", formatBearing(vessel.cog_deg)],
         ["Heading", formatBearing(vessel.heading_deg)],
         ["Status (set by crew)", navStatusLabel(vessel.nav_status)],
-        ["Destination (set by crew)", vessel.destination],
+        // NOAA's files have neither destination nor flag.
+        ...(history ? [] : [["Destination (set by crew)", vessel.destination]]),
         ["MMSI", vessel.mmsi],
         ["IMO", vessel.imo],
         ["Call sign", vessel.call_sign],
-        ["Flag", vessel.flag],
+        ...(history ? [] : [["Flag", vessel.flag]]),
         ["Length", formatMetres(vessel.length_m)],
         ["Beam", formatMetres(vessel.beam_m)],
         ["Draught", formatMetres(vessel.draught_m, 1)],
@@ -135,13 +113,13 @@ function VesselPanel({ vessel, missing, nowMs, track, hours, onHours, onShowTrac
         <button type="button" disabled={track.status === "loading"} onClick={onShowTrack} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-secondary px-2.5 text-xs text-foreground hover:text-primary disabled:opacity-60">
           <RouteIcon className="h-3.5 w-3.5" aria-hidden="true" />Show track
         </button>
-        <select aria-label="Track period" value={hours} onChange={(event) => onHours(Number(event.target.value))} className="min-h-9 rounded-lg border border-border bg-card px-2 text-xs text-foreground">
-          {TRACK_HOURS.map((value) => <option key={value} value={value}>{value < 48 ? `${value} hours` : `${value / 24} days`}</option>)}
+        <select aria-label="Track period" value={period} onChange={(event) => onPeriod(Number(event.target.value))} className="min-h-9 rounded-lg border border-border bg-card px-2 text-xs text-foreground">
+          {periods.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </select>
       </div>
       <div className="text-xs text-muted-foreground" role="status">
         {track.status === "loading" && "Loading track…"}
-        {track.status === "ready" && `${track.points.length} positions in the ${track.hours} hours before ${utc(track.fetchedAt)}. Gaps mean the vessel was not heard.`}
+        {track.status === "ready" && `${track.summary} Gaps mean the vessel was not heard.`}
         {track.status === "message" && track.message}
         {track.status === "ready" && (
           <button type="button" onClick={onHideTrack} className="ml-2 underline hover:text-primary">Hide track</button>
@@ -158,7 +136,7 @@ function VesselPanel({ vessel, missing, nowMs, track, hours, onHours, onShowTrac
   );
 }
 
-function VesselTable({ rows, total, loaded, filters, onFilters, selected, onSelect, nowMs }) {
+function VesselTable({ rows, total, loaded, filters, onFilters, selected, onSelect, nowMs, history }) {
   return (
     <div className="space-y-3">
       <Toolbar>
@@ -171,14 +149,14 @@ function VesselTable({ rows, total, loaded, filters, onFilters, selected, onSele
         <EmptyState
           icon={Ship}
           title={!loaded ? "No positions loaded" : total ? "No vessel matches these filters" : "No vessels received"}
-          message={!loaded ? "Positions appear here once the source answers." : total ? "Change the search or the filters to see more." : "The source has no recent AIS reports for this area."}
+          message={!loaded ? "Positions appear here once they are loaded." : total ? "Change the search or the filters to see more." : "No AIS reports for this area and time."}
         />
       ) : (
         <div {...scrollRegion("Vessel table")} className="overflow-x-auto rounded-lg border border-border scrollbar-thin">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-secondary/40 text-left text-[10px] uppercase tracking-wide text-muted-foreground">
-                {["Vessel", "Type", "Speed", "Course", "Last heard", "Destination"].map((label) => <th key={label} scope="col" className="px-3 py-2 font-semibold">{label}</th>)}
+                {["Vessel", "Type", "Speed", "Course", "Last heard", ...(history ? [] : ["Destination"])].map((label) => <th key={label} scope="col" className="px-3 py-2 font-semibold">{label}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -194,7 +172,7 @@ function VesselTable({ rows, total, loaded, filters, onFilters, selected, onSele
                   <td className="px-3 py-2 text-xs tabular-nums text-foreground">{formatSpeed(vessel.sog_kn)}</td>
                   <td className="px-3 py-2 text-xs tabular-nums text-foreground">{formatBearing(vessel.cog_deg)}</td>
                   <td className="px-3 py-2 text-xs tabular-nums text-foreground">{formatAge(ageMinutes(vessel, nowMs))}</td>
-                  <td className="px-3 py-2 text-xs text-muted-foreground">{vessel.destination || "—"}</td>
+                  {!history && <td className="px-3 py-2 text-xs text-muted-foreground">{vessel.destination || "—"}</td>}
                 </tr>
               ))}
             </tbody>
@@ -210,6 +188,7 @@ function VesselTable({ rows, total, loaded, filters, onFilters, selected, onSele
 export default function OceanWatcher() {
   const mapView = useMapView("ocean");
   const { store: mapStore } = mapView;
+  const { compact } = useShell();
   const layersRef = useRef(/** @type {VesselLayers | null} */ (null));
   const [layersEpoch, setLayersEpoch] = useState(0);
 
@@ -219,8 +198,12 @@ export default function OceanWatcher() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [filters, setFilters] = useState({ query: "", classId: "all", activity: "all" });
   const [selected, setSelected] = useState(/** @type {string | null} */ (null));
+  const [mode, setMode] = useState("live");
+  const isHistory = mode === "history";
+  const history = useOceanHistory(isHistory);
   const [hours, setHours] = useState(24);
-  const [track, setTrack] = useState(/** @type {{status: string, points: any[], hours?: number, fetchedAt?: string, credits?: string[], message?: string}} */ ({ status: "idle", points: [] }));
+  const [days, setDays] = useState(1);
+  const [track, setTrack] = useState(/** @type {{status: string, points: any[], summary?: string, credits?: string[], message?: string}} */ ({ status: "idle", points: [] }));
   const trackRequest = useRef(/** @type {AbortController | null} */ (null));
   const loadRequest = useRef(/** @type {AbortController | null} */ (null));
 
@@ -244,6 +227,7 @@ export default function OceanWatcher() {
   }, []);
 
   useEffect(() => {
+    if (isHistory) return undefined;
     load();
     const timer = setInterval(() => {
       // Ages keep counting even when no request is made.
@@ -253,16 +237,18 @@ export default function OceanWatcher() {
     return () => {
       clearInterval(timer);
       loadRequest.current?.abort();
-      trackRequest.current?.abort();
     };
-  }, [load]);
+  }, [load, isHistory]);
+  useEffect(() => () => trackRequest.current?.abort(), []);
 
-  const vessels = feed.shown?.vessels || NO_VESSELS;
+  // In History every age counts back from the selected time.
+  const clockMs = isHistory ? history.atMs : nowMs;
+  const vessels = (isHistory ? history.view?.vessels : feed.shown?.vessels) || NO_VESSELS;
   const visible = useMemo(
-    () => filterVessels(vessels, { ...filters, nowMs }).sort((a, b) => Number(isMoving(b, nowMs)) - Number(isMoving(a, nowMs)) || (a.observed_at < b.observed_at ? 1 : -1)),
-    [vessels, filters, nowMs],
+    () => filterVessels(vessels, { ...filters, nowMs: clockMs }).sort((a, b) => Number(isMoving(b, clockMs)) - Number(isMoving(a, clockMs)) || (a.observed_at < b.observed_at ? 1 : -1)),
+    [vessels, filters, clockMs],
   );
-  const summary = useMemo(() => summarize(visible, nowMs), [visible, nowMs]);
+  const summary = useMemo(() => summarize(visible, clockMs), [visible, clockMs]);
   const vessel = vessels.find((row) => row.mmsi === selected) || null;
 
   const { latest, shown, loading } = feed;
@@ -276,10 +262,17 @@ export default function OceanWatcher() {
     setSelected(mmsi);
     clearTrack();
   }, [clearTrack]);
+  const switchMode = (next) => {
+    if (next === mode) return;
+    clearTrack();
+    setMode(next);
+  };
+  // A track belongs to the day it was asked for.
+  useEffect(() => { clearTrack(); }, [history.day, clearTrack]);
   const center = (row) => mapStore.flyTo({ center: [row.lon, row.lat], minZoom: 10 });
 
   const fitArea = () => {
-    const [west, south, east, north] = shown.bbox;
+    const [west, south, east, north] = shown?.bbox || WATCHED_AREA;
     mapStore.fitBounds([[west, south], [east, north]]);
   };
 
@@ -289,10 +282,23 @@ export default function OceanWatcher() {
     trackRequest.current = controller;
     setTrack({ status: "loading", points: [] });
     try {
+      if (isHistory) {
+        const start = addDays(history.day, 1 - days);
+        const body = await oceanClient.historyTrack(selected, { start, end: history.day, signal: controller.signal });
+        if (controller.signal.aborted) return;
+        setTrack({
+          status: "ready", points: body.points, credits: body.source?.attribution,
+          summary: `${body.count} stored positions ${days === 1 ? `on ${body.end}` : `from ${body.start} to ${body.end}, on imported days only`}.`,
+        });
+        return;
+      }
       const body = await oceanClient.track(selected, { hours, signal: controller.signal });
       if (controller.signal.aborted) return;
       setTrack(body.status === "available"
-        ? { status: "ready", points: body.points, hours: body.hours, fetchedAt: body.fetched_at_utc, credits: body.source?.attribution }
+        ? {
+          status: "ready", points: body.points, credits: body.source?.attribution,
+          summary: `${body.points.length} positions in the ${body.hours} hours before ${utc(body.fetched_at_utc)}.`,
+        }
         : { status: "message", points: [], message: body.reason });
     } catch (error) {
       if (!controller.signal.aborted) setTrack({ status: "message", points: [], message: `Track could not be loaded: ${error.message}` });
@@ -312,13 +318,17 @@ export default function OceanWatcher() {
       layersRef.current = null;
     };
   }, [mapView.ready, mapView.map, mapView.epoch]);
-  useEffect(() => { layersRef.current?.setVessels(vesselCollection(visible, { nowMs, selected })); }, [visible, nowMs, selected, layersEpoch]);
+  useEffect(() => { layersRef.current?.setVessels(vesselCollection(visible, { nowMs: clockMs, selected })); }, [visible, clockMs, selected, layersEpoch]);
   useEffect(() => { layersRef.current?.setTrack(trackCollection(track.points)); }, [track.points, layersEpoch]);
 
   // ── notices ────────────────────────────────────────────────────────────────
   const failed = latest && latest !== shown;
   let notice = null;
-  if (failed) {
+  if (isHistory) {
+    if (history.error) {
+      notice = <div className="rounded-lg border border-amber-400/40 bg-slate-900/90 px-3 py-2 text-xs text-slate-200" role="alert">{history.error}</div>;
+    }
+  } else if (failed) {
     notice = (
       <div className="rounded-lg border border-amber-400/40 bg-slate-900/90 px-3 py-2 text-xs text-slate-200" role="alert">
         <span className="font-semibold">Vessel positions are not updating.</span> {latest.reason}{" "}
@@ -329,33 +339,50 @@ export default function OceanWatcher() {
     notice = <div className="rounded-lg border border-border bg-slate-900/90 px-3 py-2 text-xs text-slate-200" role="status">{shown.reason}</div>;
   }
 
+  // Phones have no room for this in the bar.
+  const modeSwitch = (
+    <div role="group" aria-label="Vessel data" className="flex w-fit rounded-lg border border-border bg-secondary p-0.5">
+      {MODES.map(({ id, label }) => (
+        <button key={id} type="button" aria-pressed={mode === id} onClick={() => switchMode(id)} className={`min-h-8 rounded-md px-2.5 text-xs font-semibold ${mode === id ? "bg-primary text-primary-foreground" : "text-foreground hover:text-primary"}`}>{label}</button>
+      ))}
+    </div>
+  );
+
   return (
     <MapViewFrame
       viewId="ocean"
       title="OceanWatcher"
-      subtitle="Last known vessel positions around Puerto Rico. Not for navigation."
+      subtitle={isHistory ? "Past vessel positions around Puerto Rico, from NOAA. Not for navigation." : "Last known vessel positions around Puerto Rico. Not for navigation."}
       icon={Anchor}
       notice={notice}
       actions={(
         <>
-        <button type="button" onClick={fitArea} disabled={!shown?.bbox} aria-label="Fit the whole watched area" title="Fit the whole watched area" className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-secondary text-foreground hover:text-primary disabled:opacity-60">
+        {!compact && modeSwitch}
+        <button type="button" onClick={fitArea} aria-label="Fit the whole watched area" title="Fit the whole watched area" className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-secondary text-foreground hover:text-primary disabled:opacity-60">
           <Maximize className="h-4 w-4" aria-hidden="true" />
         </button>
-        <button type="button" onClick={load} disabled={loading} aria-label="Refresh vessel positions" title="Refresh" className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-secondary text-foreground hover:text-primary disabled:opacity-60">
+        {!isHistory && <button type="button" onClick={load} disabled={loading} aria-label="Refresh vessel positions" title="Refresh" className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-secondary text-foreground hover:text-primary disabled:opacity-60">
           <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true" />
-        </button>
+        </button>}
         </>
       )}
       panels={[
         {
-          id: "feed", label: "Feed", icon: Info, placement: "side", defaultOpen: true,
-          render: () => <FeedPanel feed={feed} summary={summary} nowMs={nowMs} />,
+          id: "feed", label: isHistory ? "Day" : "Feed", icon: Info, placement: "side", defaultOpen: true,
+          render: () => (
+            <div className="space-y-3">
+              {compact && modeSwitch}
+              {isHistory ? <HistoryPanel history={history} summary={summary} /> : <FeedPanel feed={feed} summary={summary} nowMs={nowMs} />}
+            </div>
+          ),
         },
         {
-          id: "vessel", label: "Vessel", icon: Ship, placement: "side", defaultOpen: true,
+          // A phone opens one panel: the feed, not an empty vessel.
+          id: "vessel", label: "Vessel", icon: Ship, placement: "side", defaultOpen: !compact,
           render: () => (
             <VesselPanel
-              vessel={vessel} missing={Boolean(selected)} nowMs={nowMs} track={track} hours={hours} onHours={setHours}
+              vessel={vessel} missing={Boolean(selected)} nowMs={clockMs} history={isHistory} track={track}
+              period={isHistory ? days : hours} periods={isHistory ? HISTORY_PERIODS : LIVE_PERIODS} onPeriod={isHistory ? setDays : setHours}
               onShowTrack={showTrack} onHideTrack={clearTrack} onCenter={() => center(vessel)}
             />
           ),
@@ -364,7 +391,7 @@ export default function OceanWatcher() {
           id: "vessels", label: "List", icon: Table2, placement: "bottom",
           render: () => (
             <VesselTable
-              rows={visible} total={vessels.length} loaded={Boolean(shown)} filters={filters} selected={selected} nowMs={nowMs}
+              rows={visible} total={vessels.length} loaded={Boolean(isHistory ? history.view : shown)} filters={filters} selected={selected} nowMs={clockMs} history={isHistory}
               onFilters={(patch) => setFilters((current) => ({ ...current, ...patch }))}
               onSelect={(row) => { select(row.mmsi); center(row); }}
             />

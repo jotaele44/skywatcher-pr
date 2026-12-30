@@ -57,7 +57,8 @@
       "require_recorder_access",
       "require_trace_access",
       "require_sweep_access",
-      "require_screenshot_access"
+      "require_screenshot_access",
+      "require_ocean_history_access"
     ],
     "explicit_public_mutations": [
       "POST /api/sky-cameras/submissions"
@@ -67,14 +68,14 @@
         "route": "POST /api/entities/{entity_name}/filter",
         "rationale": "This endpoint filters and sorts entity rows in memory; it does not mutate persisted or session state.",
         "evidence": [
-          "server/backend/main.py:996-1011"
+          "server/backend/main.py:1004-1019"
         ]
       },
       {
         "route": "POST /api/console/live/routes",
         "rationale": "Looks up published routes for at most 100 callsigns at adsbdb and then the adsb.lol routeset API and returns the summaries. The only state it touches is caches of those public answers (in memory, and lookups.sqlite in the ADS-B cache directory) and the count of requests sent; no Skywatcher record, recording or session state changes.",
         "evidence": [
-          "server/backend/console/live_router.py:483-533",
+          "server/backend/console/live_router.py:512-562",
           "adsb/providers/lookups.py:114-143",
           "adsb/providers/adsblol.py:227-246"
         ]
@@ -85,7 +86,7 @@
         "evidence": [
           "server/backend/gis_api.py:108-148",
           "server/backend/gis_api.py:256-260",
-          "server/backend/main.py:147"
+          "server/backend/main.py:150"
         ]
       },
       {
@@ -93,7 +94,7 @@
         "rationale": "Serialises the matching features of PUBLIC layers as GeoJSON or CSV in the response body; no file or database is written. Served at POST /api/gis/export through the same /api mount as /gis/query.",
         "evidence": [
           "server/backend/gis_api.py:262-327",
-          "server/backend/main.py:147"
+          "server/backend/main.py:150"
         ]
       },
       {
@@ -102,7 +103,7 @@
         "evidence": [
           "server/backend/gis_wiring.py:397-422",
           "server/backend/gis_wiring.py:114-177",
-          "server/backend/main.py:1391-1404"
+          "server/backend/main.py:1399-1412"
         ]
       },
       {
@@ -224,7 +225,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:918"
+        "server/backend/main.py:928"
       ]
     },
     {
@@ -232,7 +233,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:958"
+        "server/backend/main.py:968"
       ]
     },
     {
@@ -240,7 +241,7 @@
       "classification": "INTERNAL",
       "rationale": "Intentional backend surface exposed for local federation operation or read-only service support; it is not a standalone GUI capability.",
       "evidence": [
-        "server/backend/main.py:1011"
+        "server/backend/main.py:1021"
       ]
     }
   ],
@@ -618,20 +619,12 @@
       ]
     },
     {
-      "pattern": "^frontend/src/pages/OceanWatcher\\.jsx:49:unlabeled\\-control$",
-      "classification": "EXTERNAL_NAVIGATION",
-      "rationale": "Source credit link. Its text and https address come from the attribution lines of GET /api/ocean/vessels, which Open Waters' terms require to be shown.",
-      "evidence": [
-        "frontend/src/pages/OceanWatcher.jsx:49"
-      ]
-    },
-    {
       "pattern": "^frontend/src/pages/OceanWatcher\\.jsx:[0-9]+:Center$",
       "classification": "CLIENT_STATE",
       "rationale": "Moves the shared map to the selected vessel with the map store's flyTo.",
       "evidence": [
-        "frontend/src/pages/OceanWatcher.jsx:132",
-        "frontend/src/pages/OceanWatcher.jsx:279"
+        "frontend/src/pages/OceanWatcher.jsx:110",
+        "frontend/src/pages/OceanWatcher.jsx:272"
       ]
     },
     {
@@ -639,8 +632,42 @@
       "classification": "CLIENT_STATE",
       "rationale": "Fits the shared map to the area of the last vessel answer with the map store's fitBounds.",
       "evidence": [
-        "frontend/src/pages/OceanWatcher.jsx:341",
-        "frontend/src/pages/OceanWatcher.jsx:283"
+        "frontend/src/pages/OceanWatcher.jsx:361",
+        "frontend/src/pages/OceanWatcher.jsx:276"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/ocean/oceanParts\\.jsx:27:unlabeled\\-control$",
+      "classification": "EXTERNAL_NAVIGATION",
+      "rationale": "Source credit link. Its text and https address come from the attribution lines of GET /api/ocean/vessels and GET /api/ocean/history/status, which must be shown with the data.",
+      "evidence": [
+        "frontend/src/ocean/oceanParts.jsx:27"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/ocean/HistoryPanel\\.jsx:22:\\)\\}$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Chooses which stored day the page shows; the hook then reads GET /api/ocean/history/days/{day}/vessels. It changes nothing stored.",
+      "evidence": [
+        "frontend/src/ocean/HistoryPanel.jsx:22",
+        "frontend/src/ocean/useOceanHistory.js:93"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/ocean/HistoryPanel\\.jsx:28:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Time slider of the stored day, labelled by the <label> around it; the hook then reads the positions for that minute. It changes nothing stored.",
+      "evidence": [
+        "frontend/src/ocean/HistoryPanel.jsx:28",
+        "frontend/src/ocean/useOceanHistory.js:93"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/pages/OceanWatcher\\.jsx:[0-9]+:Track\\ period$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Chooses the period that Show track asks for next; no request is made until then.",
+      "evidence": [
+        "frontend/src/pages/OceanWatcher.jsx:116"
       ]
     },
     {
@@ -933,7 +960,7 @@
       "evidence": [
         "frontend/src/pages/FlightArchive.jsx:430",
         "src/skywatcher/fr24/flight_coverage.py:485",
-        "server/backend/main.py:488"
+        "server/backend/main.py:498"
       ]
     },
     {

@@ -28,3 +28,15 @@ MAX_AREA_SQ_DEG = 100.0
 AREA_QUERIES_PER_MIN = 15
 TRACK_REQUESTS_PER_MIN = 10
 MAX_TRACK_HOURS = 168
+
+# ── NOAA MarineCadastre (daily AIS archive; public) ──────────────────────────
+MARINECADASTRE_BASE = os.getenv(
+    "MARINECADASTRE_BASE", "https://noaaocm.blob.core.windows.net/ais"
+).rstrip("/")
+# Older years use other columns.
+MARINECADASTRE_FIRST_YEAR = 2025
+# One position is kept per vessel per this many minutes.
+THIN_MINUTES = 5
+MAX_IMPORT_DAYS = 31
+# Refuse to start a day when the disk has less than this left.
+MIN_FREE_BYTES = 500 * 1024 * 1024

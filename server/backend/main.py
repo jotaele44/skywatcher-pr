@@ -62,6 +62,8 @@ from server.backend.gis_wiring import configure as configure_gis
 from server.backend.gis_wiring import core_router as gis_core_router
 from server.backend.gis_wiring import domain_router as gis_domain_router
 from server.backend.grid_v2_api import router as grid_v2_router
+from server.backend.ocean_history_router import bind_ocean_history_db, require_ocean_history_access
+from server.backend.ocean_history_router import router as ocean_history_router
 from server.backend.ocean_router import router as ocean_router
 from server.backend.satim_paths_router import require_trace_access
 from server.backend.satim_paths_router import router as satim_paths_router
@@ -137,6 +139,7 @@ app.add_middleware(
 app.include_router(console_router)
 app.include_router(live_router)
 app.include_router(ocean_router)
+app.include_router(ocean_history_router)
 app.include_router(spacetrack_router)
 app.include_router(screenshot_router)
 app.include_router(cameras_router)
@@ -417,6 +420,13 @@ bind_track_import_db(lambda: ADSB_DB)
 # Starting or stopping the ADS-B recorder changes what this computer stores.
 app.dependency_overrides[require_recorder_access] = require_write_access
 bind_recorder_db(lambda: ADSB_DB)
+# Importing vessel history downloads and stores a lot; removing a day deletes it.
+app.dependency_overrides[require_ocean_history_access] = require_write_access
+bind_ocean_history_db(
+    lambda: Path(os.environ["SKYWATCHER_OCEAN_DB"])
+    if os.environ.get("SKYWATCHER_OCEAN_DB")
+    else ADSB_DB.with_name("ocean.db")
+)
 
 if not _WRITE_TOKEN:
     log.warning(

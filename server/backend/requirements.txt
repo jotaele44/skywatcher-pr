@@ -11,3 +11,5 @@ Pillow>=10.0
 pillow-heif>=1.8.1; platform_system != 'Windows'
 # Imported track files (POST /api/tracks/imported): KML/GPX parsed with DTDs forbidden.
 defusedxml>=0.7.1
+# NOAA vessel history (POST /api/ocean/history/imports): daily files are zstd-compressed.
+zstandard>=0.23
