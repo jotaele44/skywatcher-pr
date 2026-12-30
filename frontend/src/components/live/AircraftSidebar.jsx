@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from "react";
-import { X } from "lucide-react";
 import {
   altitudeColor, callsignOf, formatAltitude, formatDistanceNm, formatSpeed, sortAircraft,
 } from "@/live/aircraftModel";
@@ -15,63 +14,10 @@ const COLUMNS = [
   { id: "track", label: "Hdg" },
 ];
 
-function Row({ label, value }) {
-  return (
-    <div className="flex justify-between gap-2 border-b border-white/5 py-0.5">
-      <dt className="text-slate-400">{label}</dt>
-      <dd className="text-right font-mono">{value ?? "n/a"}</dd>
-    </div>
-  );
-}
-
-function SelectedDetails({ ac, details, units, onClear, onFollow, following, onIsolate, isolating }) {
-  const time = ac.updated_ms ? new Date(ac.updated_ms).toISOString().slice(11, 19) : null;
-  return (
-    <section aria-label="Selected aircraft" className="border-b border-white/10 p-3">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-lg font-bold leading-tight">{callsignOf(ac)}</p>
-          <p className="text-[11px] text-slate-400">
-            {[ac.registration, ac.type, ac.military ? "military" : null].filter(Boolean).join(" · ") || ac.hex}
-          </p>
-          {ac.description && <p className="text-[11px] text-slate-400">{ac.description}</p>}
-        </div>
-        <button type="button" onClick={onClear} aria-label="Clear selection" className="rounded p-1 hover:bg-white/10"><X className="h-4 w-4" /></button>
-      </div>
-      <dl className="mt-2 text-[12px]">
-        <Row label="Hex" value={ac.hex?.toUpperCase()} />
-        <Row label="Squawk" value={ac.squawk} />
-        <Row label="Altitude" value={formatAltitude(ac.alt_baro, units)} />
-        <Row label="Geom. altitude" value={formatAltitude(ac.alt_geom, units)} />
-        <Row label="Ground speed" value={formatSpeed(ac.gs, units)} />
-        <Row label="Vertical rate" value={typeof ac.baro_rate === "number" ? `${ac.baro_rate} ft/min` : null} />
-        <Row label="Track" value={typeof ac.track === "number" ? `${Math.round(ac.track)}°` : null} />
-        <Row label="Position" value={ac.lat !== null ? `${ac.lat.toFixed(4)}, ${ac.lon.toFixed(4)}` : null} />
-        <Row label="Position type" value={ac.source_type} />
-        {ac.sources?.length > 0 && <Row label="Reported by" value={ac.sources.join(", ")} />}
-        {ac.identity_source && <Row label="Registration from" value={ac.identity_source} />}
-        <Row label="Operator" value={ac.operator} />
-        <Row label="Route" value={details?.route || (details?.routeStatus === "loading" ? "loading…" : null)} />
-        <Row label="Trace" value={details?.traceStatus} />
-        <Row label="Last position (UTC)" value={time} />
-        {ac.stale && <Row label="State" value="stale (not in latest feed)" />}
-      </dl>
-      {ac.position_conflict && (
-        <p className="mt-1 text-[11px] text-amber-200">The networks disagree on where this aircraft is. The newest position is shown.</p>
-      )}
-      <div className="mt-2 flex gap-1.5 text-[12px]">
-        <button type="button" onClick={onFollow} aria-pressed={following} className={`rounded border px-2 py-0.5 ${following ? "border-white bg-white text-slate-900" : "border-white/20 hover:bg-white/10"}`}>Follow</button>
-        <button type="button" onClick={onIsolate} aria-pressed={isolating} className={`rounded border px-2 py-0.5 ${isolating ? "border-white bg-white text-slate-900" : "border-white/20 hover:bg-white/10"}`}>Isolate</button>
-      </div>
-    </section>
-  );
-}
-
-export default function AircraftSidebar({ aircraft, selected, details, units, onSelect, onClear, following, onFollow, isolating, onIsolate, feed, mode }) {
+export default function AircraftSidebar({ aircraft, selected, units, onSelect, feed, mode, replaySource = null, card = null }) {
   const [sort, setSort] = useState({ column: "distance", direction: "asc" });
   const rows = useMemo(() => sortAircraft(aircraft, sort.column, sort.direction), [aircraft, sort]);
-  const credits = creditsOf(feed?.source, mode);
-  const selectedAircraft = aircraft.filter((ac) => selected.has(ac.hex));
+  const credits = creditsOf(feed?.source, mode, replaySource);
   const toggleSort = (column) => setSort((current) => ({
     column,
     direction: current.column === column && current.direction === "asc" ? "desc" : "asc",
@@ -89,20 +35,8 @@ export default function AircraftSidebar({ aircraft, selected, details, units, on
           {feed?.fetchedAt ? ` · updated ${feed.fetchedAt.slice(11, 19)}Z` : ""}
         </p>
       </header>
-      {selectedAircraft.map((ac) => (
-        <SelectedDetails
-          key={ac.hex}
-          ac={ac}
-          details={details[ac.hex]}
-          units={units}
-          onClear={onClear}
-          onFollow={onFollow}
-          following={following}
-          onIsolate={onIsolate}
-          isolating={isolating}
-        />
-      )).slice(0, 1)}
-      {selectedAircraft.length > 1 && <p className="border-b border-white/10 px-3 py-1 text-[11px] text-slate-400">{selectedAircraft.length} aircraft selected</p>}
+      {card && <div className="max-h-[60%] overflow-y-auto border-b border-white/10 p-3 scrollbar-thin">{card}</div>}
+      {selected.size > 1 && <p className="border-b border-white/10 px-3 py-1 text-[11px] text-slate-400">{selected.size} aircraft selected</p>}
       <div className="min-h-0 flex-1 overflow-auto scrollbar-thin">
         <table className="w-full text-[12px]">
           <thead className="sticky top-0 bg-[#283048] text-left">

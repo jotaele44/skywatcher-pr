@@ -323,3 +323,11 @@ export function customBaseLayer(template) {
 }
 
 export const ALL_SOURCES = Object.freeze([...BASE_LAYERS, ...OVERLAYS]);
+
+// The one-click basemap switch. The full list stays in the layer menu.
+export const QUICK_BASEMAPS = Object.freeze([
+  { id: "esri_satellite", label: "Satellite", hint: "Satellite and aerial photos taken months or years ago, not live imagery" },
+  { id: "ofm_dark", label: "Dark", hint: "Dark street map" },
+  // The FAA's sectional tiles stop short of Puerto Rico; the San Juan terminal chart covers it.
+  { id: "vfr_terminal", label: "Chart", hint: "FAA VFR terminal chart, from zoom 10; not for navigation" },
+]);

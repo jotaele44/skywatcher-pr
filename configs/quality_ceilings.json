@@ -10,7 +10,7 @@
       "measured": "2026-12-08, mypy 2.4.1, scope [tool.mypy].files in pyproject.toml; 27 after typing public_safety records and snapshots and the fr24 screenshot jobs, certification and RLSM adapter (was 37 on main 7e329a0, after fr24/flight_coverage.py took it from 50)"
     },
     "tsc": {
-      "max_errors": 260,
+      "max_errors": 259,
       "pattern": "error TS[0-9]+:",
       "ok_exit_codes": [0, 1, 2],
       "incomplete_patterns": ["error TS5[0-9]{3}:", "error TS18003:"],

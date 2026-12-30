@@ -1,28 +1,36 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { SIDE_BUTTONS, SideButtons, TOP_BUTTONS, TopButtons } from "./MapButtons";
+import { BasemapSwitch, SIDE_BUTTONS, SideButtons, TOP_BUTTONS, TopButtons } from "./MapButtons";
 import LayerMenu from "./LayerMenu";
-import ReplayBar from "./ReplayBar";
+import AircraftCard from "./AircraftCard";
 import AircraftSidebar from "./AircraftSidebar";
-import { DEFAULT_SETTINGS } from "@/live/liveSettings";
+import FiltersPanel from "./FiltersPanel";
+import PanelsMenu from "./PanelsMenu";
+import { DEFAULT_SETTINGS, PANELS } from "@/live/liveSettings";
 import { normalizeAircraft } from "@/live/aircraftModel";
+import { NO_FILTERS } from "@/live/filters";
+import { createSignal } from "@/live/signal";
 
 describe("map buttons", () => {
   it("exposes every button from the recording with its adsb.lol meaning", () => {
     const onPress = vi.fn();
-    const onReplay = vi.fn();
-    const onSources = vi.fn();
-    render(<TopButtons active={{ T: true }} onPress={onPress} replayOpen={false} onReplay={onReplay} layersOpen={false} onLayers={() => {}} sourcesOpen={false} onSources={onSources} />);
-    fireEvent.click(screen.getByRole("button", { name: "Data sources and recorder" }));
-    expect(onSources).toHaveBeenCalled();
+    const onPanel = vi.fn();
+    const on3d = vi.fn();
+    const onNorth = vi.fn();
+    render(<TopButtons active={{ T: true }} onPress={onPress} panels={{ filters: true }} onPanel={onPanel} filterCount={2} menuOpen={false} onMenu={() => {}} mode3d={false} on3d={on3d} camera={createSignal({ bearing: -30, pitch: 45 })} onNorth={onNorth} />);
+    for (const [name, id] of [["Data sources and recorder", "sources"], [/Timeline/, "timeline"], ["Filters: 2 on", "filters"], ["Map layers", "layers"]]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(onPanel).toHaveBeenLastCalledWith(id);
+    }
+    fireEvent.click(screen.getByRole("button", { name: /Switch to 3/ }));
+    fireEvent.click(screen.getByRole("button", { name: /turned 330°, tilted 45°/ }));
+    expect(on3d).toHaveBeenCalled();
+    expect(onNorth).toHaveBeenCalled();
     expect(TOP_BUTTONS.map((b) => b.id)).toEqual(["U", "H", "T"]);
     fireEvent.click(screen.getByRole("button", { name: /only show military/i }));
     expect(onPress).toHaveBeenCalledWith("U");
     expect(screen.getByRole("button", { name: /All \(T\)racks/ })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: /Repla\(Y\)/ }));
-    expect(onReplay).toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Map layers" })).toBeInTheDocument();
   });
 
   it("renders the right-hand column L O K M P I R F plus sidebar, fullscreen, settings and zoom", () => {
@@ -62,54 +70,76 @@ describe("layer menu", () => {
   });
 });
 
-describe("replay bar", () => {
-  it("shows UTC/AST clocks and drives play, date, hour, minute and speed", () => {
-    const handlers = { onPlayPause: vi.fn(), onDate: vi.fn(), onHour: vi.fn(), onMinute: vi.fn(), onSpeed: vi.fn(), onClose: vi.fn() };
-    const replay = { ts: Date.parse("2026-11-03T16:01:00Z"), playing: true, speed: 30, loading: true, error: null };
-    render(<ReplayBar replay={replay} timeZone="America/Puerto_Rico" {...handlers} />);
-    expect(screen.getByText(/UTC: 16:01:00 \/ AST: 12:01:00/)).toBeInTheDocument();
-    expect(screen.getByText("AST Date:", { exact: false })).toBeInTheDocument();
-    expect(screen.getByText(/Loading/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Pause replay" }));
-    expect(handlers.onPlayPause).toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("Replay date (UTC)"), { target: { value: "2026-11-02" } });
-    expect(handlers.onDate).toHaveBeenCalledWith("2026-11-02");
-    fireEvent.change(screen.getByLabelText("Replay hour (UTC)"), { target: { value: "9" } });
-    expect(handlers.onHour).toHaveBeenCalledWith(9);
-    fireEvent.change(screen.getByLabelText("Replay minute (UTC)"), { target: { value: "32" } });
-    expect(handlers.onMinute).toHaveBeenCalledWith(32);
-    fireEvent.change(screen.getByLabelText("Replay speed"), { target: { value: "10" } });
-    expect(handlers.onSpeed).toHaveBeenCalledWith(1000);
+describe("filters and panels", () => {
+  it("edits one filter at a time and says how many aircraft it hides", () => {
+    const onChange = vi.fn();
+    render(<FiltersPanel filters={NO_FILTERS} onChange={onChange} shown={12} hidden={3} onDrawArea={() => {}} onClose={() => {}} />);
+    expect(screen.getByText("12 shown, 3 hidden")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Altitude, minimum"), { target: { value: "5000" } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...NO_FILTERS, altMin: "5000" });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Helicopter" }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...NO_FILTERS, categories: ["helicopter"] });
+    fireEvent.change(screen.getByRole("combobox", { name: "Military" }), { target: { value: "hide" } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...NO_FILTERS, military: "hide" });
+  });
+
+  it("offers a show or hide switch for every overlay", () => {
+    const onToggle = vi.fn();
+    render(<PanelsMenu panels={DEFAULT_SETTINGS.panels} onToggle={onToggle} onMapOnly={() => {}} onClose={() => {}} />);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(PANELS.length);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Status strip" }));
+    expect(onToggle).toHaveBeenCalledWith("strip");
+  });
+
+  it("switches the map background in one click and does not call it live", () => {
+    const onChange = vi.fn();
+    render(<BasemapSwitch baseLayer="esri_satellite" onChange={onChange} />);
+    expect(screen.getByRole("button", { name: "Satellite" })).toHaveAttribute("title", expect.stringContaining("not live imagery"));
+    fireEvent.click(screen.getByRole("button", { name: "Dark" }));
+    expect(onChange).toHaveBeenCalledWith("ofm_dark");
+  });
+});
+
+describe("selected aircraft", () => {
+  it("describes it in one sentence and says where the data comes from", () => {
+    const now = 1_000_000_000_000;
+    const ac = normalizeAircraft({
+      hex: "a1b2c3", flight: "AAL1512", t: "B738", alt_baro: 36000, gs: 430, track: 92, baro_rate: 0, type: "adsb_icao",
+      lat: 18, lon: -66, seen_pos: 40, sources: ["adsbfi", "opensky"], position_conflict: true,
+    }, now);
+    render(<AircraftCard ac={ac} details={{ route: "SJU - MIA", traceStatus: "92 points" }} units="nautical" nowMs={now} replaySource="recording" onClear={() => {}} onFollow={() => {}} following={false} onIsolate={() => {}} isolating={false} />);
+    expect(screen.getByText("Jet or airliner, level at 36,000 ft, heading east at 430 kt.")).toBeInTheDocument();
+    for (const text of ["SJU - MIA", "92 points", "adsb.fi, OpenSky", "ADS-B (adsb_icao)", "40 s", "your recording"]) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+    expect(screen.getByText(/networks disagree/)).toBeInTheDocument();
   });
 });
 
 describe("aircraft sidebar", () => {
-  it("lists aircraft, selects rows and shows the selected aircraft details", () => {
+  it("lists aircraft, selects rows and holds the selected aircraft's card", () => {
     const onSelect = vi.fn();
     const ac = { ...normalizeAircraft({ hex: "a37f12", flight: "AAL1512", t: "B738", alt_baro: 36000, gs: 430, lat: 18.4, lon: -66.1, squawk: "3037" }), distance_nm: 12 };
-    render(<AircraftSidebar aircraft={[ac]} selected={new Set(["a37f12"])} details={{ a37f12: { route: "SJU - MIA", traceStatus: "92 points" } }} units="nautical" onSelect={onSelect} onClear={() => {}} following={false} onFollow={() => {}} isolating={false} onIsolate={() => {}} feed={{ status: "available" }} mode="live" />);
+    render(<AircraftSidebar aircraft={[ac]} selected={new Set(["a37f12"])} units="nautical" onSelect={onSelect} feed={{ status: "available" }} mode="live" card={<p>card</p>} />);
     expect(screen.getByText("Live aircraft in view: 1")).toBeInTheDocument();
-    expect(screen.getByText("SJU - MIA")).toBeInTheDocument();
-    expect(screen.getByText("92 points")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByText("AAL1512")[1]);
+    expect(screen.getByText("card")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("AAL1512"));
     expect(onSelect).toHaveBeenCalledWith("a37f12", { additive: false });
   });
 
-  it("credits the networks behind the answer with links and shows who reported the aircraft", () => {
-    const raw = { hex: "a1b2c3", lat: 18, lon: -66, sources: ["adsbfi", "opensky"], position_conflict: true };
+  it("credits the networks behind the answer with links", () => {
+    const raw = { hex: "a1b2c3", lat: 18, lon: -66, sources: ["adsbfi", "opensky"] };
     const source = { feeds: [{ attribution: "adsb.fi", url: "https://adsb.fi" }, { attribution: "The OpenSky Network", url: "https://opensky-network.org" }] };
-    const props = { selected: new Set(["a1b2c3"]), details: {}, units: "nautical", onSelect: () => {}, onClear: () => {}, onFollow: () => {}, onIsolate: () => {}, following: false, isolating: false };
+    const props = { selected: new Set(["a1b2c3"]), units: "nautical", onSelect: () => {} };
     const { rerender } = render(<AircraftSidebar {...props} aircraft={[normalizeAircraft(raw)]} feed={{ status: "available", source }} mode="live" />);
     expect(screen.getByRole("link", { name: "adsb.fi" })).toHaveAttribute("href", "https://adsb.fi");
-    expect(screen.getByText("adsbfi, opensky")).toBeInTheDocument();
-    expect(screen.getByText(/networks disagree/)).toBeInTheDocument();
     rerender(<AircraftSidebar {...props} aircraft={[]} feed={{ status: "available", source }} mode="replay" />);
     expect(screen.queryByRole("link", { name: "adsb.fi" })).toBeNull();
     expect(screen.getByRole("link", { name: /adsb\.lol/ })).toBeInTheDocument();
   });
 
   it("explains an unavailable feed instead of showing an empty table", () => {
-    render(<AircraftSidebar aircraft={[]} selected={new Set()} details={{}} units="nautical" onSelect={() => {}} onClear={() => {}} feed={{ status: "upstream_unavailable", reason: "timeout" }} mode="live" />);
+    render(<AircraftSidebar aircraft={[]} selected={new Set()} units="nautical" onSelect={() => {}} feed={{ status: "upstream_unavailable", reason: "timeout" }} mode="live" />);
     expect(screen.getByText("Feed unavailable: timeout")).toBeInTheDocument();
   });
 });

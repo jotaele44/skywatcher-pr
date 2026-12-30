@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "source_commit": "d92b4743d2a7a15a7a1b87a0786c23916275c104",
+  "source_commit": "83f3d4c3099fd1121a7f1845595d6301eb053ae6",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -75,7 +75,7 @@
         "route": "POST /api/console/live/routes",
         "rationale": "Looks up published routes for at most 100 callsigns at adsbdb and then the adsb.lol routeset API and returns the summaries. The only state it touches is caches of those public answers (in memory, and lookups.sqlite in the ADS-B cache directory) and the count of requests sent; no Skywatcher record, recording or session state changes.",
         "evidence": [
-          "server/backend/console/live_router.py:430-480",
+          "server/backend/console/live_router.py:512-562",
           "adsb/providers/lookups.py:114-143",
           "adsb/providers/adsblol.py:227-246"
         ]
@@ -292,7 +292,7 @@
       ]
     },
     {
-      "pattern": "^frontend/src/components/skywatcher/SideDrawer\\.jsx:[0-9]+:\\}\\ Open\\ →$",
+      "pattern": "^frontend/src/components/skywatcher/SideDrawer\\.jsx:[0-9]+:\\}\\ Open\\ \u2192$",
       "classification": "CLIENT_STATE",
       "rationale": "LinkChip opens the linked record's drawer through DrawerHub (openTarget); it changes which drawer is shown and makes no request.",
       "evidence": [
@@ -333,54 +333,13 @@
       ]
     },
     {
-      "pattern": "^frontend/src/components/live/AircraftSidebar\\.jsx:[0-9]+:Clear\\ selection$",
-      "classification": "CLIENT_STATE",
-      "rationale": "Clears the selected aircraft set in LiveAirspace state (setSelected(new Set())).",
-      "evidence": [
-        "frontend/src/components/live/AircraftSidebar.jsx:39",
-        "frontend/src/pages/LiveAirspace.jsx:732"
-      ]
-    },
-    {
-      "pattern": "^frontend/src/components/live/AircraftSidebar\\.jsx:[0-9]+:(?:Follow|Isolate)$",
-      "classification": "CLIENT_STATE",
-      "rationale": "Toggle the follow and isolate flags in LiveAirspace state; aria-pressed reflects the flag.",
-      "evidence": [
-        "frontend/src/components/live/AircraftSidebar.jsx:63",
-        "frontend/src/components/live/AircraftSidebar.jsx:64",
-        "frontend/src/pages/LiveAirspace.jsx:734",
-        "frontend/src/pages/LiveAirspace.jsx:736"
-      ]
-    },
-    {
-      "pattern": "^frontend/src/components/live/LayerMenu\\.jsx:20:unlabeled\\-control$",
-      "classification": "CLIENT_STATE",
-      "rationale": "Each Check is an input inside a label (its name is the label text). onChange updates feature or base layer settings, which LiveAirspace saves to browser storage through saveSettings.",
-      "evidence": [
-        "frontend/src/components/live/LayerMenu.jsx:17",
-        "frontend/src/components/live/LayerMenu.jsx:59",
-        "frontend/src/components/live/LayerMenu.jsx:86",
-        "frontend/src/pages/LiveAirspace.jsx:89"
-      ]
-    },
-    {
-      "pattern": "^frontend/src/components/live/MapButtons\\.jsx:41:\\}$",
-      "classification": "CLIENT_STATE",
-      "rationale": "MapButton is named by aria-label={title}. onPress(id) runs LiveAirspace press(), which toggles map labels, tracks, follow, isolate and military filters or flies the map home; no request.",
-      "evidence": [
-        "frontend/src/components/live/MapButtons.jsx:39",
-        "frontend/src/components/live/MapButtons.jsx:90",
-        "frontend/src/pages/LiveAirspace.jsx:546"
-      ]
-    },
-    {
       "pattern": "^frontend/src/components/live/MapButtons\\.jsx:[0-9]+:Zoom (?:in|out)$",
       "classification": "CLIENT_STATE",
-      "rationale": "onZoom calls the map engine's zoomBy(±1).",
+      "rationale": "onZoom calls the map engine's zoomBy(\u00b11).",
       "evidence": [
-        "frontend/src/components/live/MapButtons.jsx:94",
-        "frontend/src/components/live/MapButtons.jsx:97",
-        "frontend/src/pages/LiveAirspace.jsx:677"
+        "frontend/src/components/live/MapButtons.jsx:128",
+        "frontend/src/components/live/MapButtons.jsx:131",
+        "frontend/src/pages/LiveAirspace.jsx:773"
       ]
     },
     {
@@ -410,7 +369,7 @@
       ]
     },
     {
-      "pattern": "^frontend/src/components/skywatcher/GisViewerControls\\.jsx:244:·$",
+      "pattern": "^frontend/src/components/skywatcher/GisViewerControls\\.jsx:244:\u00b7$",
       "classification": "CLIENT_STATE",
       "rationale": "A search hit button fits or flies the map to the hit (flyToHit); its text is the hit label.",
       "evidence": [
@@ -538,8 +497,8 @@
       "rationale": "Every control in this file is an anchor inside a data-source attribution string. MapLibre's AttributionControl renders them as credit links to the providers, as their licences require (ODbL, CC BY-NC 4.0, NOAA and NASA public data). The file has no JSX.",
       "evidence": [
         "frontend/src/live/sourceCatalog.js:14",
-        "frontend/src/live/liveMapEngine.js:27",
-        "frontend/src/live/liveMapEngine.js:121"
+        "frontend/src/live/liveMapEngine.js:35",
+        "frontend/src/live/liveMapEngine.js:133"
       ]
     },
     {
@@ -547,18 +506,9 @@
       "classification": "EXTERNAL_NAVIGATION",
       "rationale": "Credit links to the feeds' own sites, opened in a new tab. The name and address come from GET /api/console/live/sources and from the source block of GET /api/console/live/aircraft.",
       "evidence": [
-        "frontend/src/components/live/SourcesPanel.jsx:16",
-        "frontend/src/components/live/AircraftSidebar.jsx:87",
+        "frontend/src/components/live/SourcesPanel.jsx:17",
+        "frontend/src/components/live/AircraftSidebar.jsx:33",
         "frontend/src/live/sourcesModel.js:44"
-      ]
-    },
-    {
-      "pattern": "^frontend/src/components/live/SourcesPanel\\.jsx:[0-9]+:Close\\ data\\ sources$",
-      "classification": "CLIENT_STATE",
-      "rationale": "Closes the panel in LiveAirspace state (setPanel(null)). The panel's other button starts and stops the recorder through POST /api/console/live/recorder/start and /stop.",
-      "evidence": [
-        "frontend/src/components/live/SourcesPanel.jsx:78",
-        "frontend/src/pages/LiveAirspace.jsx:690"
       ]
     },
     {
@@ -566,8 +516,8 @@
       "classification": "EXTERNAL_NAVIGATION",
       "rationale": "The aircraft layer's attribution string credits adsb.fi, OpenSky and adsb.lol (ODbL 1.0) with a link each, as adsb.fi's terms require.",
       "evidence": [
-        "frontend/src/live/liveMapEngine.js:17",
-        "frontend/src/live/liveMapEngine.js:121"
+        "frontend/src/live/liveMapEngine.js:20",
+        "frontend/src/live/liveMapEngine.js:133"
       ]
     },
     {
@@ -719,6 +669,82 @@
       "evidence": [
         "frontend/src/pages/OceanWatcher.jsx:116"
       ]
+    },
+    {
+      "pattern": "^frontend/src/components/live/AircraftCard\\.jsx:[0-9]+:Clear\\ selection$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Clears the selected aircraft set in LiveAirspace state (setSelected(new Set())).",
+      "evidence": [
+        "frontend/src/components/live/AircraftCard.jsx:34",
+        "frontend/src/pages/LiveAirspace.jsx:640"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/components/live/AircraftCard\\.jsx:[0-9]+:(?:Follow|Isolate)$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Toggle the follow and isolate flags in LiveAirspace state; aria-pressed reflects the flag.",
+      "evidence": [
+        "frontend/src/components/live/AircraftCard.jsx:64",
+        "frontend/src/components/live/AircraftCard.jsx:65",
+        "frontend/src/pages/LiveAirspace.jsx:642",
+        "frontend/src/pages/LiveAirspace.jsx:644"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/components/live/LayerMenu\\.jsx:21:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Each Check is an input inside a label (its name is the label text). onChange updates feature or base layer settings, which LiveAirspace saves to browser storage through saveSettings.",
+      "evidence": [
+        "frontend/src/components/live/LayerMenu.jsx:18",
+        "frontend/src/components/live/LayerMenu.jsx:57",
+        "frontend/src/components/live/LayerMenu.jsx:84",
+        "frontend/src/pages/LiveAirspace.jsx:117"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/components/live/MapButtons\\.jsx:45:\\}$",
+      "classification": "CLIENT_STATE",
+      "rationale": "MapButton is named by aria-label={title}. The letters run LiveAirspace press(), which toggles map labels, tracks, follow, isolate and the military filter or flies the map home. The others show or hide a panel, switch 2D and 3D, or turn the map north; no request of their own.",
+      "evidence": [
+        "frontend/src/components/live/MapButtons.jsx:45",
+        "frontend/src/components/live/MapButtons.jsx:76",
+        "frontend/src/pages/LiveAirspace.jsx:555",
+        "frontend/src/pages/LiveAirspace.jsx:121"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/components/live/(?:Panel|Timeline|SourcesPanel)\\.jsx:[0-9]+:Close(?:\\ .*)?$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Closes the panel or timeline through LiveAirspace showPanel(id, false), which saves the state in browser storage. The Sources panel's other button starts and stops the recorder through POST /api/console/live/recorder/start and /stop.",
+      "evidence": [
+        "frontend/src/components/live/Panel.jsx:5",
+        "frontend/src/components/live/Timeline.jsx:110",
+        "frontend/src/pages/LiveAirspace.jsx:121"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/components/live/(?:FiltersPanel|PanelsMenu|StatusStrip)\\.jsx:[0-9]+:",
+      "classification": "CLIENT_STATE",
+      "rationale": "Filters, area drawing, panel switches and the link button change LiveAirspace state and browser storage only; applyFilters() runs in the browser. 'Back to live' ends playback (useReplay goLive).",
+      "evidence": [
+        "frontend/src/pages/LiveAirspace.jsx:124",
+        "frontend/src/pages/LiveAirspace.jsx:121",
+        "frontend/src/live/filters.js:135",
+        "frontend/src/components/live/PanelsMenu.jsx:11",
+        "frontend/src/live/useReplay.js:40"
+      ]
+    },
+    {
+      "pattern": "^frontend/src/components/live/(?:Timeline|MapButtons)\\.jsx:[0-9]+:(?!Close|Zoom)",
+      "classification": "CLIENT_STATE",
+      "rationale": "The timeline's day, time, play, step and speed controls set the playback state of useReplay, which reads GET /api/console/live/replay; the day overview reads GET /api/console/live/recording/activity. The background switch in MapButtons changes the saved base layer.",
+      "evidence": [
+        "frontend/src/components/live/Timeline.jsx:20",
+        "frontend/src/live/useReplay.js:98",
+        "frontend/src/components/live/MapButtons.jsx:95",
+        "server/backend/console/live_router.py:393",
+        "server/backend/console/live_router.py:333"
+      ]
     }
   ],
   "state_claims": [
@@ -729,27 +755,27 @@
       "evidence": [
         "frontend/src/map/views.js:34",
         "frontend/src/components/skywatcher/Sidebar.jsx:28",
-        "frontend/src/pages/LiveAirspace.jsx:640",
+        "frontend/src/pages/LiveAirspace.jsx:668",
         "frontend/src/api/liveClient.js:39",
-        "server/backend/console/live_router.py:213"
+        "server/backend/console/live_router.py:215"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-002",
-      "frontend_pattern": "^LIVE\\$\\{…\\} · \\$\\{…\\} aircraft\\$\\{…\\}$",
+      "frontend_pattern": "^LIVE\\$\\{\u2026\\} \u00b7 \\$\\{\u2026\\} aircraft\\$\\{\u2026\\}$",
       "backend_predicate": "Shown only while the last GET /api/console/live/aircraft returned status 'available'; a failed or unavailable response shows 'Live feed unavailable' instead, and replay mode shows REPLAY.",
       "evidence": [
-        "frontend/src/pages/LiveAirspace.jsx:615",
-        "server/backend/console/live_router.py:243"
+        "frontend/src/pages/LiveAirspace.jsx:623",
+        "server/backend/console/live_router.py:245"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-003",
-      "frontend_pattern": "^(?:Live feed unavailable: \\$\\{…\\}|Live feed request failed)$",
+      "frontend_pattern": "^(?:Live feed unavailable: \\$\\{\u2026\\}|Live feed request failed)$",
       "backend_predicate": "Error states of the live feed: shown when GET /api/console/live/aircraft fails or does not report status 'available'.",
       "evidence": [
-        "frontend/src/pages/LiveAirspace.jsx:346",
-        "frontend/src/pages/LiveAirspace.jsx:620"
+        "frontend/src/pages/LiveAirspace.jsx:443",
+        "frontend/src/pages/LiveAirspace.jsx:628"
       ]
     },
     {
@@ -757,17 +783,18 @@
       "frontend_pattern": "still updates from the live feed around the home position",
       "backend_predicate": "WebGL fallback text: the aircraft list keeps polling GET /api/console/live/aircraft when the map cannot start.",
       "evidence": [
-        "frontend/src/pages/LiveAirspace.jsx:649",
-        "frontend/src/pages/LiveAirspace.jsx:348"
+        "frontend/src/pages/LiveAirspace.jsx:677",
+        "frontend/src/pages/LiveAirspace.jsx:446"
       ]
     },
     {
       "claim_id": "skywatcher-pr-claim-005",
-      "frontend_pattern": "^(?-i:Live|Close replay and return to live)$",
+      "frontend_pattern": "^(?-i:Live|Return to live|Back to live)$",
       "backend_predicate": "Mode labels for the live map: 'Live' marks the polling view and returns from replay (GET /api/console/live/replay) to it; the sidebar header reads Live or Replay from that mode. SyntheticDataBadge shows 'Live' only for records whose synthetic flag is false.",
       "evidence": [
-        "frontend/src/components/live/AircraftSidebar.jsx:83",
-        "frontend/src/components/live/ReplayBar.jsx:37",
+        "frontend/src/components/live/AircraftSidebar.jsx:29",
+        "frontend/src/components/live/Timeline.jsx:109",
+        "frontend/src/components/live/StatusStrip.jsx:59",
         "frontend/src/components/skywatcher/SyntheticDataBadge.jsx:5"
       ]
     },
@@ -776,8 +803,8 @@
       "frontend_pattern": "^Live refresh interval \\(s\\)$",
       "backend_predicate": "Labels settings.refreshS, the delay between polls of GET /api/console/live/aircraft.",
       "evidence": [
-        "frontend/src/components/live/SettingsPanel.jsx:45",
-        "frontend/src/pages/LiveAirspace.jsx:348"
+        "frontend/src/components/live/SettingsPanel.jsx:49",
+        "frontend/src/pages/LiveAirspace.jsx:446"
       ]
     },
     {
@@ -785,8 +812,8 @@
       "frontend_pattern": "^Set home to current view$",
       "backend_predicate": "'Current view' is the map viewport held in LiveAirspace viewRef; the button saves it as the home position in browser settings. No backend state is claimed.",
       "evidence": [
-        "frontend/src/components/live/SettingsPanel.jsx:53",
-        "frontend/src/pages/LiveAirspace.jsx:697"
+        "frontend/src/components/live/SettingsPanel.jsx:57",
+        "frontend/src/pages/LiveAirspace.jsx:753"
       ]
     },
     {
@@ -810,7 +837,7 @@
     },
     {
       "claim_id": "skywatcher-pr-claim-010",
-      "frontend_pattern": "^(?:Live view: \\$\\{…\\}|Open live stream)$",
+      "frontend_pattern": "^(?:Live view: \\$\\{\u2026\\}|Open live stream)$",
       "backend_predicate": "Camera entries come from GET /api/sky-cameras (data/reference/sky_cameras/cameras.v1.json). 'Live' names the provider's public stream: the iframe title for an allowed embed_url, or the link to page_url; each card shows when the entry was last checked.",
       "evidence": [
         "frontend/src/components/skywatcher/CameraCard.jsx:33",
@@ -934,6 +961,25 @@
         "frontend/src/pages/FlightArchive.jsx:430",
         "src/skywatcher/fr24/flight_coverage.py:485",
         "server/backend/main.py:498"
+      ]
+    },
+    {
+      "claim_id": "skywatcher-pr-claim-023",
+      "frontend_pattern": "^(?:Feed status unavailable|Recording|Not recording)$",
+      "backend_predicate": "The status strip reads GET /api/console/live/sources: 'Recording' only while its recorder.recording is true, 'Feed status unavailable' when the request fails.",
+      "evidence": [
+        "frontend/src/components/live/StatusStrip.jsx:26",
+        "frontend/src/components/live/StatusStrip.jsx:37",
+        "server/backend/console/live_router.py:260"
+      ]
+    },
+    {
+      "claim_id": "skywatcher-pr-claim-024",
+      "frontend_pattern": "^(?:Your recording|adsb\\.lol history)$",
+      "backend_predicate": "Names the source of the playback answer: the feed field of GET /api/console/live/replay is recording.replay for this computer's recording, otherwise adsb.lol's history.",
+      "evidence": [
+        "frontend/src/components/live/Timeline.jsx:9",
+        "server/backend/console/live_router.py:357"
       ]
     }
   ],

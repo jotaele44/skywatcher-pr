@@ -2,7 +2,8 @@
 
 Live aircraft come from one shared collector (``adsb/collector.py``) that fuses
 adsb.fi, OpenSky and adsb.lol, so several map tabs cost no extra upstream
-requests. Traces and replay come from adsb.lol, routes from adsbdb and then
+requests. Traces come from adsb.lol, playback from the recorder's own database and,
+where nothing was recorded, from adsb.lol; routes come from adsbdb and then
 adsb.lol, tiles from the key-gated openAIP. The browser cannot call these
 services directly: they send no CORS headers or share one per-address allowance,
 the replay chunks are ~15 MB each and are cut down here to the viewport, and the
@@ -23,13 +24,14 @@ import threading
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response
 
 from adsb import config as adsb_config
+from adsb import recording
 from adsb.collector import Collector, RecorderError
 from adsb.heatmap import HeatmapFormatError, chunk_index, decode_heatmap
 from adsb.providers import get_provider
@@ -323,6 +325,70 @@ def live_trace(
     }
 
 
+def _recording_path() -> Path | None:
+    return _recorder_db() if _recorder_db is not None else None
+
+
+@router.get("/recording/activity")
+def live_recording_activity(
+    start: str = Query(..., description="ISO-8601 UTC start, usually local midnight"),
+    hours: int = Query(24, ge=1, le=48),
+) -> dict[str, Any]:
+    """How much was recorded per quarter hour, and when nothing was being recorded."""
+
+    try:
+        begin = parse_utc_datetime(start, field_name="start")
+    except UTCValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    path = _recording_path()
+    base = {"feed": "recording.activity", "start_utc": _iso(begin.timestamp()), "hours": hours}
+    try:
+        answer = (
+            recording.activity(path, begin.timestamp(), begin.timestamp() + hours * 3600)
+            if path is not None
+            else {"bucket_s": recording.BUCKET_S, "buckets": [], "stretches": []}
+        )
+    except recording.RecordingUnavailable as exc:
+        logger.warning("recording activity unavailable: %s", _log_safe(exc.__cause__))
+        return {**base, "status": "unavailable", "reason": recording.UNREADABLE, "buckets": [], "stretches": []}
+    return {**base, "status": "available", "reason": None, **answer}
+
+
+def _recorded_replay(moment: datetime, box: list[float], window_s: int) -> tuple[dict[str, Any] | None, float | None]:
+    """The recorded answer for ``moment``, or when the next recording starts."""
+
+    path = _recording_path()
+    if path is None:
+        return None, None
+    ts = moment.timestamp()
+    ahead = [item for item in recording.stretches(path, ts, ts + 86_400) if item[1] - ts > recording.FRAME_S]
+    if not ahead or ahead[0][0] > ts:
+        return None, float(ahead[0][0]) if ahead else None
+    end = min(ts + window_s, float(ahead[0][1]))
+    answer = recording.frames(path, box, ts, end)
+    return {
+        "feed": "recording.replay",
+        "status": "available",
+        "reason": None,
+        "ts_utc": _iso(ts),
+        "clamped_to_latest": False,
+        "fields": recording.FIELDS,
+        "window": {"start_utc": _iso(ts), "end_utc": _iso(end)},
+        "thinning": {"positions": answer["positions"], "one_in": answer["one_in"]},
+        "valid_s": answer["valid_s"],
+        "frames": answer["frames"],
+        "source": {
+            "provider": "Your recording",
+            "feed": "recording.replay",
+            "feeds": answer["feeds"],
+            "license": "; ".join(answer["licenses"]),
+            "source_family": "operational_position",
+            "source_method": "local_recording",
+            "persisted": True,
+        },
+    }, None
+
+
 @router.get("/replay")
 def live_replay(
     provider: LiveProvider,
@@ -330,11 +396,26 @@ def live_replay(
     bbox: str = Query(..., description="west,south,east,north"),
     window_s: int = Query(300, ge=10, le=1800, description="Seconds of frames to return from ts"),
 ) -> dict[str, Any]:
+    """Past aircraft: this computer's own recording where there is one, else adsb.lol."""
+
     box = _bbox(bbox)
     try:
         requested = parse_utc_datetime(ts, field_name="ts")
     except UTCValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    common = {
+        "requested_ts_utc": requested.isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "bbox": box,
+        "recording_error": None,
+    }
+    recorded_from: float | None = None
+    try:
+        recorded, recorded_from = _recorded_replay(requested, box, window_s)
+        if recorded is not None:
+            return {**common, **recorded, "fetched_at_utc": _now_iso()}
+    except recording.RecordingUnavailable as exc:
+        logger.warning("recorded playback unavailable: %s", _log_safe(exc.__cause__))
+        common["recording_error"] = recording.UNREADABLE
     latest_start = provider.latest_complete_chunk_start()
     latest_end = latest_start + timedelta(minutes=30)
     moment = requested
@@ -346,12 +427,13 @@ def live_replay(
         clamped = True
     chunk_start = moment.replace(minute=(moment.minute // 30) * 30, second=0, microsecond=0)
     window_end = min(moment.timestamp() + window_s, (chunk_start + timedelta(minutes=30)).timestamp())
+    if recorded_from is not None and recorded_from > moment.timestamp():
+        window_end = min(window_end, recorded_from)  # the recording takes over from there
     base = {
-        "requested_ts_utc": requested.isoformat(timespec="seconds").replace("+00:00", "Z"),
+        **common,
         "ts_utc": moment.isoformat(timespec="seconds").replace("+00:00", "Z"),
         "clamped_to_latest": clamped,
         "latest_available_utc": _iso(latest_end.timestamp() - 1),
-        "bbox": box,
         "fields": REPLAY_FIELDS,
     }
     try:

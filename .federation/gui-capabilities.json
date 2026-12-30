@@ -1053,7 +1053,7 @@
       "classification": "user",
       "status": "active",
       "requires_terminal": false,
-      "rationale": "Live map of the monitored area: aircraft fused from adsb.fi, OpenSky and adsb.lol, traces and replay from adsb.lol, routes from adsbdb and adsb.lol, every basemap and overlay of the adsb.lol layer menu, and a Sources panel with each feed's health and the recorder's start and stop. See docs/console/LIVE_AIRSPACE.md.",
+      "rationale": "Live map of the monitored area: aircraft fused from adsb.fi, OpenSky and adsb.lol, traces from adsb.lol, playback of the operator's recording or adsb.lol history on a timeline, filters, 2D and 3D, a show and hide switch for every panel, a link to the current view, routes from adsbdb and adsb.lol, every basemap and overlay of the adsb.lol layer menu, and a Sources panel with each feed's health and the recorder's start and stop. See docs/console/LIVE_AIRSPACE.md.",
       "backend": {
         "files": [
           "server/backend/console/live_router.py"
@@ -1065,6 +1065,7 @@
           "POST /recorder/start",
           "POST /recorder/stop",
           "GET /trace/{hex_id}",
+          "GET /recording/activity",
           "GET /replay",
           "POST /routes",
           "GET /tiles/openaip/{z}/{x}/{y}.png"
@@ -1075,6 +1076,7 @@
           "server/backend/console/live_router.py:live_aircraft",
           "server/backend/console/live_router.py:live_trace",
           "server/backend/console/live_router.py:live_replay",
+          "server/backend/console/live_router.py:live_recording_activity",
           "server/backend/console/live_router.py:live_routes",
           "server/backend/console/live_router.py:openaip_tile",
           "server/backend/console/live_router.py:bind_recorder_db",
@@ -1100,7 +1102,13 @@
           "frontend/src/api/liveClient.js",
           "frontend/src/components/live/MapButtons.jsx",
           "frontend/src/components/live/LayerMenu.jsx",
-          "frontend/src/components/live/ReplayBar.jsx",
+          "frontend/src/components/live/Timeline.jsx",
+          "frontend/src/components/live/StatusStrip.jsx",
+          "frontend/src/components/live/CursorReadout.jsx",
+          "frontend/src/components/live/AircraftCard.jsx",
+          "frontend/src/components/live/FiltersPanel.jsx",
+          "frontend/src/components/live/PanelsMenu.jsx",
+          "frontend/src/components/live/Panel.jsx",
           "frontend/src/components/live/SettingsPanel.jsx",
           "frontend/src/components/live/AircraftSidebar.jsx",
           "frontend/src/components/live/SourcesPanel.jsx"
@@ -1112,6 +1120,7 @@
       "tests": {
         "backend": [
           "tests/test_console_live_api.py",
+          "tests/test_adsb_recording.py",
           "tests/test_adsb_lol_provider.py",
           "tests/test_adsb_heatmap.py",
           "tests/test_adsb_provider.py",
@@ -1127,7 +1136,10 @@
         "unit": [
           "frontend/src/live/sourceCatalog.test.js",
           "frontend/src/live/aircraftModel.test.js",
-          "frontend/src/live/replayModel.test.js",
+          "frontend/src/live/timelineModel.test.js",
+          "frontend/src/live/useReplay.test.jsx",
+          "frontend/src/live/filters.test.js",
+          "frontend/src/live/liveView.test.js",
           "frontend/src/live/geoSettingsIcons.test.js",
           "frontend/src/live/liveMapEngine.test.js",
           "frontend/src/components/live/LiveControls.test.jsx",

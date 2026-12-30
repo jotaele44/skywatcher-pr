@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   aircraftFeatureCollection, altitudeColor, altitudeHsl, appendTrailPoint, bearingDeg, distanceNm,
   formatAltitude, formatDistanceNm, formatSpeed, isMilitary, labelText, mergeSnapshot, normalizeAircraft,
-  shapeFor, sortAircraft, trailSegments, visibleAircraft,
+  ageOpacity, shapeFor, sortAircraft, trailSegments,
 } from "./aircraftModel";
 
 const RAW = {
@@ -68,15 +68,6 @@ describe("aircraft model", () => {
     expect(labelText(ac, { selected: true })).toBe("AAL1512");
   });
 
-  it("isolates selection and filters military", () => {
-    const a = normalizeAircraft({ hex: "aaaaaa", lat: 1, lon: 1 });
-    const b = normalizeAircraft({ hex: "bbbbbb", lat: 1, lon: 1, dbFlags: 1 });
-    const c = normalizeAircraft({ hex: "cccccc" });
-    expect(visibleAircraft([a, b, c]).map((x) => x.hex)).toEqual(["aaaaaa", "bbbbbb"]);
-    expect(visibleAircraft([a, b], { isolate: true, selected: new Set(["aaaaaa"]) }).map((x) => x.hex)).toEqual(["aaaaaa"]);
-    expect(visibleAircraft([a, b], { military: true }).map((x) => x.hex)).toEqual(["bbbbbb"]);
-  });
-
   it("keeps vanished aircraft only briefly unless persistence mode is on", () => {
     const store = mergeSnapshot(new Map(), [{ hex: "aaaaaa" }], { nowMs: 0 });
     expect(mergeSnapshot(store, [], { nowMs: 30_000 }).get("aaaaaa").stale).toBe(true);
@@ -109,5 +100,15 @@ describe("aircraft model", () => {
   it("sorts the aircraft table", () => {
     const list = [{ hex: "b", alt_baro: 100 }, { hex: "a", alt_baro: "ground" }, { hex: "c", alt_baro: 900 }];
     expect(sortAircraft(list, "altitude", "desc").map((x) => x.hex)).toEqual(["c", "b", "a"]);
+  });
+
+  it("fades old positions without hiding them", () => {
+    expect(ageOpacity(5)).toBe(1);
+    expect(ageOpacity(60)).toBeLessThan(1);
+    expect(ageOpacity(600)).toBe(0.35);
+    const ac = normalizeAircraft({ hex: "aaaaaa", flight: "OLD1", lat: 18, lon: -66, seen_pos: 300 }, 1e12);
+    const { properties } = aircraftFeatureCollection([ac], { labels: true, ages: true, nowMs: 1e12 }).features[0];
+    expect(properties.opacity).toBe(0.35);
+    expect(properties.label).toBe("OLD1\n5 min old");
   });
 });

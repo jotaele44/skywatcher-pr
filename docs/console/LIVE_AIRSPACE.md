@@ -24,44 +24,108 @@ Every function in the recording and where it lives here.
 | Map pans/zooms from Puerto Rico to New York with live aircraft | MapLibre map, viewport remembered per browser, aircraft refreshed every 5 s (configurable) for the visible area | `pages/LiveAirspace.jsx`, `live/liveMapEngine.js` |
 | Aircraft icons shaped by type, coloured by altitude, rotated by track | SDF silhouettes (airliner, heavy, small jet, prop, helicopter, glider, balloon, UAV, ground vehicle) tinted on the tar1090 altitude scale; red outline for squawk 7500/7600/7700 | `live/aircraftIcons.js`, `live/aircraftModel.js` |
 | Map dimmed | Map dim on by default at 45 %; `B` or Settings toggles and adjusts it | `liveMapEngine.setDim` |
-| **U** — only military aircraft | `military=true`: aircraft in the view that a feed flags as military | `live_router.live_aircraft` |
+| **U** — only military aircraft | Sets the military filter to "only"; outside the monitored area the backend is asked for military aircraft worldwide | `live/filters.js`, `live_router.live_aircraft` |
 | **H** — home / reset map | Returns to the home view (Puerto Rico; Settings can set it) and clears selection, follow and isolate | `LiveAirspace.resetMap` |
 | **T** — all tracks | Trails for every aircraft in view | `LiveAirspace.renderMap` |
-| Replay button (▶) | Replay bar; see below | `components/live/ReplayBar.jsx` |
+| Replay button (▶) | Timeline; see below | `components/live/Timeline.jsx`, `live/useReplay.js` |
 | Layers button + layer menu (`»` closes it) | Same entries, groups and order as the adsb.lol menu | `components/live/LayerMenu.jsx`, `live/sourceCatalog.js` |
 | `<` — sidebar | Aircraft list for the view (sortable: callsign, type, squawk, altitude, speed, distance, heading) and selected-aircraft details: registration, type, operator, altitudes, speed, vertical rate, position, position type, reporting feeds, route, trace size | `components/live/AircraftSidebar.jsx` |
 | Fullscreen | Fullscreen API on the document (the map is the application backdrop, ADR-0004); CSS fallback where the API is missing (iPhone) | `LiveAirspace.toggleFullscreen` |
-| Settings cog | Units (nautical / imperial / metric), map dim, range-ring distances, refresh interval, local time zone, set home, reset | `components/live/SettingsPanel.jsx` |
+| Settings cog | Units (nautical / imperial / metric), map dim, position age in labels, height scale in 3D, range-ring distances, refresh interval, local time zone, set home, reset | `components/live/SettingsPanel.jsx` |
 | **L** — labels | Callsign labels | `aircraftModel.labelText` |
 | **O** — label extensions | Adds altitude, speed and type to labels | `aircraftModel.labelText` |
 | **K** — track labels | Altitude and UTC time along the selected aircraft's track | `LiveAirspace.renderMap` |
 | **M** — multi-select | Clicks add to the selection (Ctrl/⌘-click works too) | `LiveAirspace.select` |
-| **P** — persistence mode | Aircraft that leave the feed stay on the map, marked stale | `aircraftModel.mergeSnapshot` |
-| **I** — isolate | Only selected aircraft are shown | `aircraftModel.visibleAircraft` |
+| **P** — persistence mode | Aircraft that leave the feed stay on the map, faded | `aircraftModel.mergeSnapshot` |
+| **I** — isolate | Only selected aircraft are shown | `filters.applyFilters` |
 | **R** — follow a random plane | Picks a random airborne aircraft in view, selects and follows it | `LiveAirspace.followRandom` |
 | **F** — follow | Keeps the selected aircraft centred | `LiveAirspace.renderMap` |
 | Selecting an aircraft | Loads its full-day trace and route; the trail is drawn coloured by altitude | `live_router.live_trace`, `live_router.live_routes` |
 | `+` / `−`, scale bar in NM, attribution | Zoom buttons, MapLibre scale bar following the unit setting, full attribution (Esri, OSM, the aircraft feeds, …) | `liveMapEngine` |
-| Keyboard letters in button titles | `U H T L O K M P I R F`, `Y` replay, `B` dim, `Esc` clear | `LiveAirspace` keydown handler |
+| Keyboard letters in button titles | `U H T L O K M P I R F`, `Y` timeline, `D` 3D, `N` north up, `B` dim, `Esc` clear | `LiveAirspace` keydown handler |
 
-### Replay bar
+## Workstation functions
 
-As on adsb.lol: **Play/Pause**, a UTC date picker, an hour slider, a minute
-slider and a speed slider (cubic, 1×–1000×, default 30×). It shows the UTC date,
-`UTC: hh:mm:ss / AST: hh:mm:ss` (the browser's zone, or the zone in Settings),
-the local date, and `Loading …` while a chunk downloads.
+These go beyond the recording ([ADR-0006](../adr/0006-live-workstation-view.md)).
+The map is the backdrop; everything else lies over it and can be hidden.
 
-adsb.lol publishes history as half-hour chunks and the half hour in progress is
-not published yet, so opening replay (or asking for a time after the newest
-chunk) starts one minute into the newest complete half hour — 16:01 UTC in the
-recording, taken at 16:32 UTC. The backend downloads the chunk once, decodes it
-(`adsb/heatmap.py`), and returns only the slices for the view, five minutes at a
-time. Completed chunks are cached under `data/cache/adsblol/` (git-ignored).
+### Moving, turning and tilting
 
-Replay data has no heading, type or registration, so headings come from
-successive positions and type/registration from what the live feed or a trace
-already reported for that aircraft. `U` in replay therefore only shows aircraft
-already known to be military.
+Drag with the right button, or with Ctrl held, or with two fingers on a touch
+screen, to turn and tilt the map. The compass shows north; clicking it (or `N`)
+turns the map back, flat and north-up. Leaving `/live` gives the other map views
+their own camera angle back.
+
+### 3D
+
+The **3D** button (or `D`) tilts the map and adds terrain. Aircraft are drawn at
+their reported altitude, with a line down to the ground and trails at the height
+flown. Heights are drawn 3 times taller by default (Settings: 1 to 10), and the
+status strip says so. In 2D no terrain is downloaded and no 3D work is done.
+
+MapLibre cannot lift its own icons off the ground, so `live/aircraft3d.js` draws
+them in a custom layer. Altitude is the reported pressure altitude. It is not
+corrected for the day's air pressure, so the drawn height above the terrain is
+approximate and must not be read as clearance.
+
+### Panels
+
+The panels button opens a list with a switch for each overlay: status strip,
+cursor readout, letter buttons, aircraft card, aircraft list, filters, timeline,
+layers, sources, settings. Each keeps its state in the browser. **Hide
+everything** is the application's "Map only" (Alt+M). On a phone the larger panels
+open one at a time. The map credits always stay in view, because the feeds require
+them. The strip also stays while playing the past, when a feed or the map
+background fails, and while filters hide aircraft.
+
+| Overlay | Shows |
+|---|---|
+| Status strip | aircraft in view, military and on the ground, hidden by filters, age of each feed's last answer, whether the recorder runs |
+| Cursor readout | latitude and longitude, MGRS, distance and bearing from home, ground height from the elevation tiles |
+| Aircraft card | one plain sentence, every value, then **Where this comes from**: feeds, position type, position age |
+| Background switch | satellite, dark or chart in one click. Satellite is a composite of older images, not live imagery. The chart is the FAA San Juan terminal chart, from zoom 10; the FAA's sectional tiles do not reach Puerto Rico |
+
+A position that gets old fades on the map from 15 seconds on. Settings can add the
+age to the labels.
+
+### Filters
+
+Altitude, speed, military, on the ground, aircraft type, reporting feed, position
+type, text (callsign, registration, type, operator) and an area drawn on the map.
+One function (`live/filters.js`) decides for the map, the list, the counts and
+playback. An aircraft that does not report a value is hidden by a filter on that
+value. Selected aircraft always stay visible.
+
+### Timeline and playback
+
+The timeline button (or `Y`) shows one day in the chosen time zone, in quarter
+hours: blue is what this computer recorded, striped is time when it was not
+recording, and a thin grey line means it recorded and saw no aircraft. Drag or use
+the arrow keys to choose a time; play, pause, step, and set the speed from 1× to
+300×.
+
+Playback uses **your own recording** first. Where there is none it uses adsb.lol's
+history, and the timeline names the source. Live and past aircraft are never on
+the map together, and the strip reads REPLAY with the time until you return to
+live. When playback catches up with the present it returns to live by itself.
+
+- **Your recording** has position ages, headings, types and feeds. A position is
+  shown for up to 90 seconds in the air and 16 minutes on the ground, because
+  steady flight and parked aircraft are stored less often. If a request would
+  return more than 60,000 rows, the backend thins them, and the page says so.
+- **adsb.lol history** comes in half-hour chunks. The half hour in progress is not
+  published yet, so asking for it gives the newest complete one, and the page says
+  so. The backend downloads a chunk once, decodes it (`adsb/heatmap.py`) and
+  returns the slices for the view. Completed chunks are cached under
+  `data/cache/adsblol/` (git-ignored). It has no heading, type or registration, so
+  headings come from successive positions, and types from what the live feed or a
+  trace already reported.
+
+### Links
+
+The page address holds the camera, layers, filters, 2D or 3D and the playback
+time. **Copy link to this view** in the panels list copies it. A link to a time
+opens in playback; it plays the recording of the computer that opens it.
 
 ## Data sources
 
@@ -96,10 +160,11 @@ not mixed up with a real airframe.
 | Data | Upstream | Backend endpoint |
 |---|---|---|
 | Aircraft in the view | the collector inside the monitored area; adsb.fi directly outside it | `GET /api/console/live/aircraft?bbox=` |
-| Military only (U) | the same answer, filtered by the feeds' military flag | `GET /api/console/live/aircraft?bbox=&military=true` |
+| Military only (U), outside the monitored area | the feeds' military lists | `GET /api/console/live/aircraft?bbox=&military=true` |
 | Selected aircraft outside the view | the collector, then the feeds | `…/aircraft?hex=` |
 | Traces | `https://adsb.lol/data/traces/{xx}/trace_full_{hex}.json` (today), `https://adsb.lol/globe_history/YYYY/MM/DD/traces/…` (past days) | `GET /api/console/live/trace/{hex}?date=` |
-| Replay | `https://adsb.lol/globe_history/YYYY/MM/DD/heatmap/NN.bin.ttf` | `GET /api/console/live/replay?ts=&bbox=&window_s=` |
+| What was recorded on a day | `adsb_state_vectors`, `adsb_collection_log` | `GET /api/console/live/recording/activity?start=&hours=` |
+| Playback | your recording (`adsb/recording.py`), otherwise `https://adsb.lol/globe_history/YYYY/MM/DD/heatmap/NN.bin.ttf` | `GET /api/console/live/replay?ts=&bbox=&window_s=` |
 | Routes | adsbdb, then `POST https://api.adsb.lol/api/0/routeset` | `POST /api/console/live/routes` |
 | Registration and type, when no feed has them | adsbdb, then hexdb.io | with the aircraft |
 | Feed health, allowances and the recorder | — | `GET /api/console/live/sources` |
@@ -208,7 +273,7 @@ and **Range rings** (100/150/200 by default, around your position or home).
 | `ADSBLOL_MAX_RADIUS_NM` | `250` | upstream query radius cap |
 
 Browser preferences (base layer, overlays, labels, units, dim, rings, home, time
-zone) are stored in `localStorage` under `skywatcher.live.settings.v1`; the
+zone, panels, filters, 2D or 3D) are stored in `localStorage` under `skywatcher.live.settings.v1`; the
 viewport under `skywatcher.live.viewport.v1`.
 
 ## Tests
@@ -217,19 +282,24 @@ viewport under `skywatcher.live.viewport.v1`.
   `tests/test_adsb_provider.py`, `tests/test_adsb_budget.py`,
   `tests/test_adsb_fusion.py`, `tests/test_adsb_collector.py`,
   `tests/test_adsb_lookups.py`, `tests/test_adsb_sink.py`,
-  `tests/test_adsb_coverage.py`, `tests/test_console_live_api.py` (fake HTTP; no
+  `tests/test_adsb_coverage.py`, `tests/test_adsb_recording.py`,
+  `tests/test_console_live_api.py` (fake HTTP; no
   network).
 - Frontend unit: `frontend/src/live/*.test.js`,
   `frontend/src/components/live/SourcesPanel.test.jsx`,
   `frontend/src/components/live/LiveControls.test.jsx` — including a check that
   the layer menu lists exactly the recording's entries in order.
-- E2E: the `live airspace map …` test in `frontend/tests/gui-parity.spec.mjs`
-  (stubbed feeds) plus the manifest-driven route test.
+- E2E: the `live airspace …` and `a link opens the live map …` tests in
+  `frontend/tests/gui-parity.spec.mjs` (stubbed feeds) plus the manifest-driven route test.
 
 ## Known limits
 
 - openAIP needs a free API key; without it the overlay is disabled in the menu.
 - Many callsigns, above all private and military ones, have no published route;
   the sidebar then shows it as unknown.
-- Replay covers complete half hours only, as on adsb.lol.
+- adsb.lol history covers complete half hours only.
+- Turning, tilting and 3D ask for aircraft around the map centre, not out to the
+  horizon.
+- 3D needs a graphics card to move smoothly. With 300 aircraft on a machine
+  without one it drew about 4 frames a second, against 13 in 2D.
 - Some IFR High chart tiles do not exist upstream (open ocean) and return 404.

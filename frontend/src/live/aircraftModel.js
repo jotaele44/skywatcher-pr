@@ -167,7 +167,7 @@ export function callsignOf(ac) {
   return ac.flight || ac.registration || ac.hex?.toUpperCase() || "";
 }
 
-export function labelText(ac, { labels = false, extended = false, selected = false, units = "nautical" } = {}) {
+export function labelText(ac, { labels = false, extended = false, selected = false, units = "nautical", ages = false, ageS = null } = {}) {
   if (!labels && !selected) return "";
   const lines = [callsignOf(ac)];
   if (extended) {
@@ -176,17 +176,40 @@ export function labelText(ac, { labels = false, extended = false, selected = fal
     lines.push([alt, speed].filter(Boolean).join("  "));
     if (ac.type) lines.push(ac.type);
   }
+  if (ages && typeof ageS === "number") lines.push(`${formatAgeS(ageS)} old`);
   return lines.filter(Boolean).join("\n");
 }
 
-// ── visibility / filtering ──────────────────────────────────────────────────
-export function visibleAircraft(aircraft, { isolate = false, selected = new Set(), military = false } = {}) {
-  return aircraft.filter((ac) => {
-    if (ac.lat === null || ac.lon === null) return false;
-    if (isolate && selected.size && !selected.has(ac.hex)) return false;
-    if (military && !ac.military && !selected.has(ac.hex)) return false;
-    return true;
-  });
+// ── position age ────────────────────────────────────────────────────────────
+// Feeds answer minutes apart during an outage, and a mountain can hide an
+// aircraft for a while, so an old position looks old: full strength up to 15 s,
+// then fading to 35 % at two minutes.
+export function ageOpacity(ageS) {
+  if (typeof ageS !== "number" || ageS <= 15) return 1;
+  return Math.max(0.35, 1 - (0.65 * (ageS - 15)) / 105);
+}
+
+export function positionAgeS(ac, nowMs) {
+  return typeof ac.updated_ms === "number" ? Math.max(0, (nowMs - ac.updated_ms) / 1000) : null;
+}
+
+export function formatAgeS(ageS) {
+  if (typeof ageS !== "number") return "n/a";
+  return ageS < 90 ? `${Math.round(ageS)} s` : `${Math.round(ageS / 60)} min`;
+}
+
+/** One plain sentence about an aircraft; only what was reported, never intent. */
+export function describeAircraft(ac, units = "nautical") {
+  const kind = { helicopter: "Helicopter", glider: "Glider", balloon: "Balloon", uav: "Drone", ground: "Ground vehicle", prop: "Propeller aircraft", unknown: "Aircraft of unknown type" }[ac.shape] || "Jet or airliner";
+  const what = ac.military ? `Military ${kind.toLowerCase()}` : kind;
+  if (ac.alt_baro === "ground") return `${what} on the ground.`;
+  const rate = ac.baro_rate;
+  const motion = typeof rate !== "number" ? "flying" : rate > 300 ? "climbing" : rate < -300 ? "descending" : "level";
+  const points = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+  const heading = typeof ac.track === "number" ? `, heading ${points[Math.round(ac.track / 45) % 8]}` : "";
+  const height = typeof ac.alt_baro === "number" ? ` at ${formatAltitude(ac.alt_baro, units)}` : ", altitude not reported";
+  const speed = typeof ac.gs === "number" ? ` at ${formatSpeed(ac.gs, units)}` : "";
+  return `${what}, ${motion}${height}${heading}${speed}.`;
 }
 
 // Merge a fresh feed snapshot into the store. In persistence mode aircraft
@@ -236,13 +259,14 @@ export function trailSegments(points, { gapMs = 10 * 60_000 } = {}) {
 // ── GeoJSON ─────────────────────────────────────────────────────────────────
 /**
  * @param {Array<any>} aircraft
- * @param {{labels?: boolean, extended?: boolean, selected?: Set<string>, units?: string}} [options]
+ * @param {{labels?: boolean, extended?: boolean, ages?: boolean, nowMs?: number, selected?: Set<string>, units?: string}} [options]
  */
-export function aircraftFeatureCollection(aircraft, { labels, extended, selected = new Set(), units = "nautical" } = {}) {
+export function aircraftFeatureCollection(aircraft, { labels, extended, ages, nowMs = Date.now(), selected = new Set(), units = "nautical" } = {}) {
   return {
     type: "FeatureCollection",
     features: aircraft.map((ac) => {
       const isSelected = selected.has(ac.hex);
+      const ageS = positionAgeS(ac, nowMs);
       return {
         type: "Feature",
         id: ac.hex,
@@ -253,10 +277,10 @@ export function aircraftFeatureCollection(aircraft, { labels, extended, selected
           color: altitudeColor(ac.alt_baro),
           track: ac.track ?? 0,
           selected: isSelected,
-          stale: Boolean(ac.stale),
+          opacity: ageOpacity(ageS),
           military: Boolean(ac.military),
           emergency: Boolean(ac.emergency) || ["7500", "7600", "7700"].includes(ac.squawk),
-          label: labelText(ac, { labels, extended, selected: isSelected, units }),
+          label: labelText(ac, { labels, extended, selected: isSelected, units, ages, ageS }),
           sortKey: isSelected ? 1e6 : typeof ac.alt_baro === "number" ? ac.alt_baro : 0,
         },
         geometry: { type: "Point", coordinates: [ac.lon, ac.lat] },
