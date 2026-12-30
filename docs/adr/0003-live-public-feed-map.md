@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Amends:** [ADR-0002](0002-interactive-airspace-console.md) (single diagnostic console route)
 - **Amended by:** [ADR-0004](0004-shared-map-views.md) — `/live` is a view of the one shared, full-window map; the engine attaches to that map instead of building its own.
+- **Amended by:** [ADR-0005](0005-multi-feed-collector-and-recorder.md) — several feeds instead of adsb.lol alone (point 2), and a recorder on the page (point 6).
 - **Production UI owner:** `thehub-pr` (unchanged)
 
 ## Context

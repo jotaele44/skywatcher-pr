@@ -27,15 +27,23 @@ import sqlite3
 import sys
 import uuid
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 
 from server.backend.console import router as console_router
+from server.backend.console.live_router import (
+    bind_recorder_db,
+    require_recorder_access,
+    shutdown_collector,
+    start_recorder_if_configured,
+)
 from server.backend.console.live_router import router as live_router
 from server.backend.console.repositories import RepositoryRegistry, row_has_complete_provenance
 from server.backend.console.repositories.normalize import attach_provenance
@@ -49,7 +57,7 @@ if str(ROOT / "src") not in sys.path:
 # Load after the src bootstrap: the screenshot router imports skywatcher.fr24.
 from server.backend.cameras_router import require_reviewer
 from server.backend.cameras_router import router as cameras_router
-from server.backend.gis_wiring import GisSources
+from server.backend.gis_wiring import GisSources, adsb_samples
 from server.backend.gis_wiring import configure as configure_gis
 from server.backend.gis_wiring import core_router as gis_core_router
 from server.backend.gis_wiring import domain_router as gis_domain_router
@@ -102,10 +110,21 @@ P1_ACQUISITION_MANIFEST = ROOT / "data" / "flight_acquisition" / "p1_2026-09-25.
 
 
 
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Start the ADS-B recorder where that is configured, and stop polling on exit."""
+    await run_in_threadpool(start_recorder_if_configured)
+    try:
+        yield
+    finally:
+        await run_in_threadpool(shutdown_collector)
+
+
 app = FastAPI(
     title="Skywatcher-PR Dashboard API",
     description="Read-only federation entity API over committed Skywatcher artifacts.",
     version="0.2.0",
+    lifespan=_lifespan,
 )
 
 app.add_middleware(
@@ -395,6 +414,9 @@ app.dependency_overrides[require_sweep_access] = require_write_access
 # ADSB_DB when called, so a test that swaps ADSB_DB is honoured.
 app.dependency_overrides[require_track_import_access] = require_write_access
 bind_track_import_db(lambda: ADSB_DB)
+# Starting or stopping the ADS-B recorder changes what this computer stores.
+app.dependency_overrides[require_recorder_access] = require_write_access
+bind_recorder_db(lambda: ADSB_DB)
 
 if not _WRITE_TOKEN:
     log.warning(
@@ -1453,35 +1475,29 @@ def geo_observations_heatmap() -> dict[str, Any]:
 
 @app.get("/api/geo/tracks/{icao24}.geojson")
 def geo_track(icao24: str) -> dict[str, Any]:
-    """A single aircraft's ADS-B track as a GeoJSON LineString. The same
+    """A single aircraft's last 24 recorded hours as a GeoJSON LineString. The same
     point-list-to-LineString shape as the Spiderweb bridge export's
     _line_string() (spiderweb_export.py), kept as a local one-liner rather
     than an import across the src/skywatcher package boundary: unlike
     gis_intelligence.py, this endpoint has no reason to ever hard-fail when
     that boundary is unavailable (e.g. the frozen desktop build).
     """
-    rows = _adsb_rows(
-        """SELECT icao24, callsign, latitude, longitude, time_position
-           FROM adsb_state_vectors
-           WHERE icao24 = ? AND latitude IS NOT NULL AND longitude IS NOT NULL
-           ORDER BY time_position ASC""",
-        (icao24,),
-    )
-    coords = [[float(r["longitude"]), float(r["latitude"])] for r in rows]
-    if len(coords) < 2:
+    samples = adsb_samples(icao24=icao24, last_day=True)
+    points = samples.tracks.get(icao24, [])
+    if len(points) < 2:
         return {"type": "FeatureCollection", "features": []}
-    geometry = {"type": "LineString", "coordinates": coords}
+    summary = samples.aircraft[icao24]
     return {
         "type": "FeatureCollection",
         "features": [{
             "type": "Feature",
-            "geometry": geometry,
+            "geometry": {"type": "LineString", "coordinates": [[p.lon, p.lat] for p in points]},
             "properties": {
                 "icao24": icao24,
-                "callsign": rows[0].get("callsign"),
-                "point_count": len(rows),
-                "first_time_position": rows[0].get("time_position"),
-                "last_time_position": rows[-1].get("time_position"),
+                "callsign": summary["callsign"],
+                "point_count": summary["point_count"],
+                "first_time_position": summary["first_t"],
+                "last_time_position": summary["last_t"],
             },
         }],
     }
@@ -1489,24 +1505,13 @@ def geo_track(icao24: str) -> dict[str, Any]:
 
 @app.get("/api/geo/tracks")
 def geo_track_index() -> list[dict[str, Any]]:
-    """Distinct aircraft with a recorded ADS-B track, for a track-picker UI.
-    Empty on a checkout without an active poller, same as geo_track above.
+    """Aircraft with an ADS-B track in the last 24 recorded hours, for a
+    track-picker UI. Empty on a checkout without a recording, same as geo_track.
     """
-    rows = _adsb_rows(
-        """SELECT icao24, callsign, COUNT(*) AS point_count
-           FROM adsb_state_vectors
-           WHERE latitude IS NOT NULL AND longitude IS NOT NULL
-           GROUP BY icao24
-           HAVING COUNT(*) >= 2
-           ORDER BY point_count DESC"""
-    )
+    rows = [r for r in adsb_samples().aircraft.values() if r["point_count"] >= 2]
     return [
-        {
-            "icao24": r["icao24"],
-            "callsign": r.get("callsign"),
-            "point_count": r["point_count"],
-        }
-        for r in rows
+        {"icao24": r["icao24"], "callsign": r["callsign"], "point_count": r["point_count"]}
+        for r in sorted(rows, key=lambda r: (-r["point_count"], r["icao24"]))
     ]
 
 

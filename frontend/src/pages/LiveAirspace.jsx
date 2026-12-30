@@ -19,6 +19,7 @@ import { normalizeViewport } from "@/console/viewportState";
 import { SideButtons, TopButtons } from "@/components/live/MapButtons";
 import LayerMenu from "@/components/live/LayerMenu";
 import ReplayBar from "@/components/live/ReplayBar";
+import SourcesPanel from "@/components/live/SourcesPanel";
 import SettingsPanel from "@/components/live/SettingsPanel";
 import AircraftSidebar from "@/components/live/AircraftSidebar";
 
@@ -94,7 +95,7 @@ export default function LiveAirspace() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [mapError, setMapError] = useState(null);
-  const [feed, setFeed] = useState(/** @type {{status: string, reason?: string, fetchedAt?: string, count?: number, coverage?: any}} */ ({ status: "loading" }));
+  const [feed, setFeed] = useState(/** @type {{status: string, reason?: string, fetchedAt?: string, count?: number, coverage?: any, source?: any}} */ ({ status: "loading" }));
   const [aircraftList, setAircraftList] = useState([]);
   const [details, setDetails] = useState({});
   const [liveStatus, setLiveStatus] = useState(null);
@@ -119,7 +120,7 @@ export default function LiveAirspace() {
     const visible = visibleAircraft(all, {
       isolate: toggles.I,
       selected,
-      // Live military mode is filtered upstream (/v2/mil); replay uses what
+      // Live military mode is filtered by the backend; replay uses what
       // the live feed taught us about each airframe.
       military: toggles.U && replay.open,
     });
@@ -337,7 +338,7 @@ export default function LiveAirspace() {
         }
         setFeed({
           status: response.status, reason: response.reason, fetchedAt: response.fetched_at_utc,
-          count: response.count, coverage: response.coverage,
+          count: response.count, coverage: response.coverage, source: response.source,
         });
         renderRef.current();
       } catch (error) {
@@ -615,7 +616,7 @@ export default function LiveAirspace() {
       const partial = feed.coverage && feed.coverage.complete === false;
       return { tone: partial ? "warn" : "live", text: `LIVE${toggles.U ? " · MIL" : ""} · ${aircraftList.length} aircraft${partial ? " · zoom in for full coverage" : ""}` };
     }
-    if (feed.status === "loading") return { tone: "muted", text: "Connecting to adsb.lol…" };
+    if (feed.status === "loading") return { tone: "muted", text: "Connecting to the live feeds…" };
     return { tone: "error", text: `Live feed unavailable: ${feed.reason || feed.status}` };
   }, [mapError, replay.open, feed, aircraftList.length, toggles.U]);
 
@@ -661,6 +662,8 @@ export default function LiveAirspace() {
           onReplay={openReplay}
           layersOpen={panel === "layers"}
           onLayers={() => setPanel((p) => (p === "layers" ? null : "layers"))}
+          sourcesOpen={panel === "sources"}
+          onSources={() => setPanel((p) => (p === "sources" ? null : "sources"))}
         />
         <SideButtons
           active={activeButtons}
@@ -684,6 +687,7 @@ export default function LiveAirspace() {
             geoError={geoError}
           />
         )}
+        {panel === "sources" && <SourcesPanel onClose={() => setPanel(null)} />}
         {panel === "settings" && (
           <SettingsPanel
             settings={settings}

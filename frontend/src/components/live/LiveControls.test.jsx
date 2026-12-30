@@ -12,7 +12,10 @@ describe("map buttons", () => {
   it("exposes every button from the recording with its adsb.lol meaning", () => {
     const onPress = vi.fn();
     const onReplay = vi.fn();
-    render(<TopButtons active={{ T: true }} onPress={onPress} replayOpen={false} onReplay={onReplay} layersOpen={false} onLayers={() => {}} />);
+    const onSources = vi.fn();
+    render(<TopButtons active={{ T: true }} onPress={onPress} replayOpen={false} onReplay={onReplay} layersOpen={false} onLayers={() => {}} sourcesOpen={false} onSources={onSources} />);
+    fireEvent.click(screen.getByRole("button", { name: "Data sources and recorder" }));
+    expect(onSources).toHaveBeenCalled();
     expect(TOP_BUTTONS.map((b) => b.id)).toEqual(["U", "H", "T"]);
     fireEvent.click(screen.getByRole("button", { name: /only show military/i }));
     expect(onPress).toHaveBeenCalledWith("U");
@@ -90,6 +93,19 @@ describe("aircraft sidebar", () => {
     expect(screen.getByText("92 points")).toBeInTheDocument();
     fireEvent.click(screen.getAllByText("AAL1512")[1]);
     expect(onSelect).toHaveBeenCalledWith("a37f12", { additive: false });
+  });
+
+  it("credits the networks behind the answer with links and shows who reported the aircraft", () => {
+    const raw = { hex: "a1b2c3", lat: 18, lon: -66, sources: ["adsbfi", "opensky"], position_conflict: true };
+    const source = { feeds: [{ attribution: "adsb.fi", url: "https://adsb.fi" }, { attribution: "The OpenSky Network", url: "https://opensky-network.org" }] };
+    const props = { selected: new Set(["a1b2c3"]), details: {}, units: "nautical", onSelect: () => {}, onClear: () => {}, onFollow: () => {}, onIsolate: () => {}, following: false, isolating: false };
+    const { rerender } = render(<AircraftSidebar {...props} aircraft={[normalizeAircraft(raw)]} feed={{ status: "available", source }} mode="live" />);
+    expect(screen.getByRole("link", { name: "adsb.fi" })).toHaveAttribute("href", "https://adsb.fi");
+    expect(screen.getByText("adsbfi, opensky")).toBeInTheDocument();
+    expect(screen.getByText(/networks disagree/)).toBeInTheDocument();
+    rerender(<AircraftSidebar {...props} aircraft={[]} feed={{ status: "available", source }} mode="replay" />);
+    expect(screen.queryByRole("link", { name: "adsb.fi" })).toBeNull();
+    expect(screen.getByRole("link", { name: /adsb\.lol/ })).toBeInTheDocument();
   });
 
   it("explains an unavailable feed instead of showing an empty table", () => {

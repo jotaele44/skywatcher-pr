@@ -131,3 +131,15 @@ def test_corridor_relation_requires_containment():
     inside = air.corridor_relations({"in": [-66.05, 18.45], "out": [-65.0, 18.45]}, [corridor])
     assert [r["properties"]["aircraft_id"] for r in inside] == ["in"]
     assert inside[0]["properties"]["method"] == "containment"
+
+
+def test_time_in_area_infers_nothing_across_a_long_gap():
+    area = gq.parse_geometry(SQUARE)
+    lon, lat = -66.0, 18.45
+    points = [air.TrackPoint(lon, lat, t) for t in (0, 60, 60 + air.MAX_GAP_S + 1, 120 + air.MAX_GAP_S + 1)]
+    result = air.time_in_area(points, area)
+    assert result["entered"] and result["seconds_inside"] == 120
+    assert [iv["open_at_end"] for iv in result["intervals"]] == [True, True]
+    # Outside on both sides of the gap: a straight line through the area is not a transit.
+    apart = [air.TrackPoint(-67.5, lat, 0), air.TrackPoint(-64.5, lat, air.MAX_GAP_S + 1)]
+    assert air.time_in_area(apart, area)["entered"] is False

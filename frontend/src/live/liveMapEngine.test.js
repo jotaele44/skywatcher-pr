@@ -184,6 +184,13 @@ describe("LiveMapEngine on a shared map", () => {
     expect(map.setMaxPitch).toHaveBeenCalledWith(0);
   });
 
+  it("draws aircraft although the basemap's tiles are still downloading", () => {
+    const map = sharedMap();
+    map.isStyleLoaded = () => false; // "style.load" has fired and will not again
+    new LiveMapEngine({ maplibregl, map, baseLayerId: "esri_satellite" });
+    expect(map.getLayer("sw-aircraft")).toBeTruthy();
+  });
+
   it("removes only what it added and leaves the map alive", () => {
     const map = sharedMap();
     map.addSource("evidence", { type: "geojson" });

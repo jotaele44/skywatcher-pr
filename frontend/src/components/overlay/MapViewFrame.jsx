@@ -44,7 +44,9 @@ export default function MapViewFrame({ viewId, title, subtitle = "", icon: Icon 
   useLayoutEffect(() => {
     const node = focusRef.current;
     if (!node) return undefined;
+    let active = true;
     const measure = () => {
+      if (!active) return;
       if (immersive) {
         store.setInsets(NO_INSETS);
         return;
@@ -62,8 +64,12 @@ export default function MapViewFrame({ viewId, title, subtitle = "", icon: Icon 
     observer?.observe(node);
     window.addEventListener("resize", measure);
     return () => {
+      active = false;
       observer?.disconnect();
       window.removeEventListener("resize", measure);
+      // The frame owns these insets only while mounted. The persistent map
+      // survives navigation, so an unframed view must not inherit our rails.
+      store.setInsets(NO_INSETS);
     };
   }, [store, immersive]);
 

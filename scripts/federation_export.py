@@ -197,6 +197,26 @@ def _lineage(phase: str, inputs: list[str]) -> dict[str, Any]:
     }
 
 
+# Feeds of the live map and recorder (registry/source_registry.yaml). Their terms
+# allow personal or research use, so nothing from them may leave in a package.
+LIVE_FEEDS = ("adsbfi", "adsb.fi", "opensky", "adsblol", "adsb.lol", "flyitalyadsb", "adsb_state_vectors")
+_ORIGIN_FIELDS = ("provider", "source_id", "source_name", "source_path", "source_ref", "license", "sources")
+
+
+class LiveFeedExportError(ValueError):
+    """The package holds rows from a live feed that may not be redistributed."""
+
+
+def refuse_live_feed_rows(*tables: list[dict[str, Any]]) -> None:
+    for row in (row for table in tables for row in table):
+        for field in _ORIGIN_FIELDS:
+            value = str(row.get(field) or "").lower()
+            feed = next((name for name in LIVE_FEEDS if name in value), None)
+            if feed:
+                row_id = row.get("observation_id") or row.get("source_id") or "?"
+                raise LiveFeedExportError(f"{row_id}: {field} names the live feed {feed!r}, which is not exported")
+
+
 def build_streams(
     observations: list[dict[str, Any]],
     sources: list[dict[str, Any]],
@@ -206,6 +226,7 @@ def build_streams(
     endpoint_events: list[dict[str, Any]] | None = None,
     alerts: list[dict[str, Any]] | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
+    refuse_live_feed_rows(observations, sources, endpoint_events or [], alerts or [])
     inputs = ["observations.csv", "sources.json"]
     src_rows: dict[str, dict[str, Any]] = {}
     src_entity_id: dict[str, str] = {}
@@ -727,7 +748,11 @@ def main() -> int:
     endpoint_events = _load_optional_json(pkg, "endpoint_events.json")
     alerts = _load_optional_json(pkg, "alerts.json")
     now = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-    streams = build_streams(observations, sources, now, airfields, hangar_zones, endpoint_events, alerts)
+    try:
+        streams = build_streams(observations, sources, now, airfields, hangar_zones, endpoint_events, alerts)
+    except LiveFeedExportError as exc:
+        print(f"FAIL — {exc}")
+        return 1
     streams["source_monitors"] = build_source_monitors(sources, now)
 
     if args.mode == "production":

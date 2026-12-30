@@ -419,9 +419,22 @@ test("live airspace map exposes the adsb.lol-equivalent controls, layers, replay
     body: JSON.stringify(body),
   });
   const source = { provider: "adsb.lol", license: "ODbL-1.0", attribution: "adsb.lol contributors (ODbL 1.0)", persisted: false };
+  const fused = { ...source, provider: "adsb.fi", attribution: "adsb.fi", feeds: [{ id: "adsbfi", label: "adsb.fi", url: "https://adsb.fi", license: "personal", attribution: "adsb.fi" }] };
+  let recording = false;
+  const sourcesReport = () => ({
+    area: { lat: 18.25, lon: -66.65, radius_nm: 250 }, note: "It may still be there.",
+    recorder: { recording, since_utc: recording ? "2026-11-03T16:30:00Z" : null, rows_written: 12, error: null, retention_days: 30, database_bytes: 40960 },
+    sources: [{ id: "adsbfi", label: "adsb.fi", role: "primary", state: "up", reason: null, last_success_utc: "2026-11-03T16:32:00Z", interval_s: 5, aircraft: 118, only_here: 79, allowance: { limit: null, remaining: null, resets_at_utc: null }, license: "personal", url: "https://adsb.fi" }],
+  });
+  await page.route("**/api/console/live/sources", (route) => json(route, sourcesReport()));
+  await page.route(/\/api\/console\/live\/recorder\/(start|stop)$/, (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "http://127.0.0.1:5173", "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type,authorization", "access-control-allow-methods": "POST" } });
+    recording = route.request().url().endsWith("/start");
+    return json(route, sourcesReport());
+  });
   await page.route(/\/api\/console\/live\/aircraft\?/, (route) => json(route, {
-    feed: "adsblol.aircraft", status: "available", reason: null, fetched_at_utc: "2026-11-03T16:32:00Z",
-    coverage: { mode: "point_radius", complete: true }, count: 2, source,
+    feed: "live.aircraft", status: "available", reason: null, fetched_at_utc: "2026-11-03T16:32:00Z",
+    coverage: { mode: "monitored_area", complete: true }, count: 2, source: fused,
     aircraft: [
       { hex: "a37f12", flight: "AAL1512 ", t: "B738", r: "N123AA", alt_baro: 36000, gs: 430, track: 90, lat: 18.3, lon: -66.3, squawk: "3037" },
       { hex: "ae04ef", flight: "PAT079 ", t: "B190", dbFlags: 1, alt_baro: 9000, gs: 250, track: 180, lat: 18.1, lon: -66.6, squawk: "2307" },
@@ -432,7 +445,7 @@ test("live airspace map exposes the adsb.lol-equivalent controls, layers, replay
     points: [{ t: 1793723000, lat: 18.2, lon: -66.4, alt_baro: 30000 }, { t: 1793723060, lat: 18.3, lon: -66.3, alt_baro: 36000 }],
   }));
   await page.route("**/api/console/live/routes", (route) => json(route, {
-    feed: "adsblol.routes", status: "available", source, routes: [{ callsign: "AAL1512", route: "SJU - MIA", cities: "San Juan - Miami" }],
+    feed: "live.routes", status: "available", source, routes: [{ callsign: "AAL1512", route: "SJU - MIA", cities: "San Juan - Miami" }],
   }));
   await page.route(/\/api\/console\/live\/replay\?/, (route) => json(route, {
     feed: "adsblol.replay", status: "available", clamped_to_latest: true, ts_utc: "2026-11-03T16:01:00Z", source,
@@ -447,7 +460,7 @@ test("live airspace map exposes the adsb.lol-equivalent controls, layers, replay
   await page.locator('a[href="/live"]').first().click();
   await expect(page).toHaveURL(/\/live\/?$/);
 
-  for (const name of [/Only show military/i, /\(H\)ome/, /All \(T\)racks/, /Repla\(Y\)/, /^Map layers$/,
+  for (const name of [/Only show military/i, /\(H\)ome/, /All \(T\)racks/, /Repla\(Y\)/, /^Map layers$/, /^Data sources and recorder$/,
     /aircraft sidebar/, /^Fullscreen$/, /^Settings$/, /\(L\)abels/, /extensi\(O\)ns/, /trac\(K\) labels/,
     /\(M\)ulti-select/, /\(P\)ersistence/, /\(I\)solate/, /\(R\)andom/, /\(F\)ollow selected/, /^Zoom in$/, /^Zoom out$/]) {
     await expect(page.getByRole("button", { name }).first()).toBeVisible();
@@ -459,8 +472,18 @@ test("live airspace map exposes the adsb.lol-equivalent controls, layers, replay
   await list.getByText("AAL1512").first().click();
   await expect(list.getByText("SJU - MIA (San Juan - Miami)")).toBeVisible();
   await expect(list.getByText("2 points")).toBeVisible();
+  await expect(list.getByRole("link", { name: "adsb.fi" })).toHaveAttribute("href", "https://adsb.fi");
 
   await page.getByRole("button", { name: /Collapse aircraft sidebar/ }).click();
+  await page.getByRole("button", { name: "Data sources and recorder" }).click();
+  const sources = page.getByRole("dialog", { name: "Data sources" });
+  await expect(sources.getByText("118 aircraft, 79 seen only here")).toBeVisible();
+  await sources.getByRole("button", { name: "Start recording" }).click();
+  await expect(sources.getByText("Recording", { exact: true })).toBeVisible();
+  await sources.getByRole("button", { name: "Stop recording" }).click();
+  await expect(sources.getByText("Not recording")).toBeVisible();
+  await sources.getByRole("button", { name: "Close data sources" }).click();
+
   await page.getByRole("button", { name: /^Map layers$/ }).click();
   const layers = page.getByRole("dialog", { name: "Map layers" });
   await expect(layers.getByRole("radio", { name: /ESRI\.com Satellite/ })).toBeChecked();

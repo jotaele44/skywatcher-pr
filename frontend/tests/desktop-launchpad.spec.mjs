@@ -53,7 +53,7 @@ test("shows Skywatcher's own readiness, start pages and entry modes", async ({ p
   }
   const starts = await page.locator("#start option").evaluateAll((options) => options.map((o) => o.value));
   expect(starts).toEqual([
-    "/", "/console", "/ocean", "/observations", "/aircraft", "/fr24", "/routes", "/infrastructure",
+    "/", "/console", "/live", "/ocean", "/observations", "/aircraft", "/fr24", "/routes", "/infrastructure",
     "/airports", "/review", "/export", "/readiness", "/calibration", "/analysis",
     "/spatial-truth", "/flight-archive", "/space-track", "/space-track/sky", "/sky-cameras",
   ]);
@@ -104,6 +104,8 @@ test("Guest opens on the chosen page, may search, and is refused writes", async 
   const write = await request.post(CREATE, { data: { name: "probe" } });
   expect(write.status()).toBe(403);
   expect((await write.json()).detail).toMatch(GUEST_REFUSAL);
+  const record = await request.post("/app/api/console/live/recorder/start");
+  expect(record.status()).toBe(403);
 });
 
 test("Operator options reach the backend and writes get through", async ({ page, request }) => {

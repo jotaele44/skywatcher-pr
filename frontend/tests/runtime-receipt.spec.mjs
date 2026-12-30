@@ -23,7 +23,7 @@
 //
 // The run uses no outside network. Every browser request to a host other than
 // the frontend and the backend is aborted (map tiles, terrain tiles, video
-// embeds); the config points the backend's outside feeds (adsb.lol behind /live,
+// embeds); the config points the backend's outside feeds (those behind /live,
 // Open Waters behind /ocean) at a closed local port. So both pages show the state
 // the backend reports offline, and the data check asserts that they say so.
 //

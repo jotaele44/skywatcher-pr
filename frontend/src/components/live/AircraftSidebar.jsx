@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import {
   altitudeColor, callsignOf, formatAltitude, formatDistanceNm, formatSpeed, sortAircraft,
 } from "@/live/aircraftModel";
+import { creditsOf } from "@/live/sourcesModel";
 
 const COLUMNS = [
   { id: "flight", label: "Callsign" },
@@ -46,13 +47,18 @@ function SelectedDetails({ ac, details, units, onClear, onFollow, following, onI
         <Row label="Vertical rate" value={typeof ac.baro_rate === "number" ? `${ac.baro_rate} ft/min` : null} />
         <Row label="Track" value={typeof ac.track === "number" ? `${Math.round(ac.track)}°` : null} />
         <Row label="Position" value={ac.lat !== null ? `${ac.lat.toFixed(4)}, ${ac.lon.toFixed(4)}` : null} />
-        <Row label="Source" value={ac.source_type} />
+        <Row label="Position type" value={ac.source_type} />
+        {ac.sources?.length > 0 && <Row label="Reported by" value={ac.sources.join(", ")} />}
+        {ac.identity_source && <Row label="Registration from" value={ac.identity_source} />}
         <Row label="Operator" value={ac.operator} />
         <Row label="Route" value={details?.route || (details?.routeStatus === "loading" ? "loading…" : null)} />
         <Row label="Trace" value={details?.traceStatus} />
         <Row label="Last position (UTC)" value={time} />
         {ac.stale && <Row label="State" value="stale (not in latest feed)" />}
       </dl>
+      {ac.position_conflict && (
+        <p className="mt-1 text-[11px] text-amber-200">The networks disagree on where this aircraft is. The newest position is shown.</p>
+      )}
       <div className="mt-2 flex gap-1.5 text-[12px]">
         <button type="button" onClick={onFollow} aria-pressed={following} className={`rounded border px-2 py-0.5 ${following ? "border-white bg-white text-slate-900" : "border-white/20 hover:bg-white/10"}`}>Follow</button>
         <button type="button" onClick={onIsolate} aria-pressed={isolating} className={`rounded border px-2 py-0.5 ${isolating ? "border-white bg-white text-slate-900" : "border-white/20 hover:bg-white/10"}`}>Isolate</button>
@@ -64,6 +70,7 @@ function SelectedDetails({ ac, details, units, onClear, onFollow, following, onI
 export default function AircraftSidebar({ aircraft, selected, details, units, onSelect, onClear, following, onFollow, isolating, onIsolate, feed, mode }) {
   const [sort, setSort] = useState({ column: "distance", direction: "asc" });
   const rows = useMemo(() => sortAircraft(aircraft, sort.column, sort.direction), [aircraft, sort]);
+  const credits = creditsOf(feed?.source, mode);
   const selectedAircraft = aircraft.filter((ac) => selected.has(ac.hex));
   const toggleSort = (column) => setSort((current) => ({
     column,
@@ -75,7 +82,11 @@ export default function AircraftSidebar({ aircraft, selected, details, units, on
       <header className="border-b border-white/10 px-3 py-2">
         <p className="text-sm font-bold">{mode === "replay" ? "Replay" : "Live"} aircraft in view: {aircraft.length}</p>
         <p className="text-[11px] text-slate-400">
-          Data: adsb.lol contributors (ODbL 1.0){feed?.fetchedAt ? ` · updated ${feed.fetchedAt.slice(11, 19)}Z` : ""}
+          Data:{" "}
+          {credits.length ? credits.map((credit, index) => (
+            <React.Fragment key={credit.url}>{index > 0 && ", "}<a href={credit.url} target="_blank" rel="noreferrer" className="underline decoration-white/30 hover:decoration-white">{credit.label}</a></React.Fragment>
+          )) : "none in view"}
+          {feed?.fetchedAt ? ` · updated ${feed.fetchedAt.slice(11, 19)}Z` : ""}
         </p>
       </header>
       {selectedAircraft.map((ac) => (

@@ -38,6 +38,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 CATALOG_PATH = REPO_ROOT / "configs" / "gis_layer_catalog.json"
 PRODUCER_REPO = "skywatcher-pr"
 MAX_TRACK_SAMPLES = 200_000
+DEFAULT_TRACK_WINDOW_S = 86_400
 
 
 @dataclass(frozen=True)
@@ -87,49 +88,102 @@ def _epoch(value: str | None) -> float | None:
 # ─── Loaders ──────────────────────────────────────────────────────────────────
 
 
-def _adsb_samples(
-    start: float | None = None, end: float | None = None, icao24: str | None = None
-) -> dict[str, list[air.TrackPoint]]:
-    """ADS-B samples grouped by aircraft, time-ordered. Empty without a poller DB."""
+@dataclass(frozen=True)
+class TrackSamples:
+    """ADS-B samples per aircraft, and what was left out to get them."""
+
+    tracks: dict[str, list[air.TrackPoint]]
+    aircraft: dict[str, dict[str, Any]]  # per aircraft: callsign, point_count, first_t, last_t
+    start: float | None
+    end: float | None
+    window_defaulted: bool
+    total: int
+    stride: int
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "start_utc": air.iso_utc(self.start),
+            "end_utc": air.iso_utc(self.end),
+            "window_defaulted": self.window_defaulted,
+            "samples_recorded": self.total,
+            "samples_used": sum(len(points) for points in self.tracks.values()),
+            "one_in": self.stride,
+        }
+
+
+def adsb_samples(
+    start: float | None = None,
+    end: float | None = None,
+    icao24: str | None = None,
+    *,
+    last_day: bool | None = None,
+) -> TrackSamples:
+    """ADS-B samples grouped by aircraft, time-ordered. Empty without a recorder DB.
+
+    Without a time range the last 24 recorded hours are used (all of them for a
+    single aircraft, unless ``last_day`` says otherwise). When the window holds
+    more than ``MAX_TRACK_SAMPLES``, every aircraft is thinned by the same factor
+    and keeps its first and last sample: no aircraft is dropped.
+    """
     clauses = ["latitude IS NOT NULL", "longitude IS NOT NULL", "time_position IS NOT NULL"]
     params: list[Any] = []
+    if icao24:
+        clauses.append("icao24 = ?")
+        params.append(icao24)
+    if last_day is None:
+        last_day = icao24 is None
+    defaulted = start is None and end is None and last_day
+    if defaulted:
+        newest = _src().adsb_rows(
+            f"SELECT MAX(time_position) AS t FROM adsb_state_vectors WHERE {' AND '.join(clauses)}", tuple(params)
+        )
+        if newest and newest[0]["t"] is not None:
+            end = float(newest[0]["t"])
+            start = end - DEFAULT_TRACK_WINDOW_S
     if start is not None:
         clauses.append("time_position >= ?")
         params.append(start)
     if end is not None:
         clauses.append("time_position <= ?")
         params.append(end)
-    if icao24:
-        clauses.append("icao24 = ?")
-        params.append(icao24)
-    rows = _src().adsb_rows(
-        "SELECT icao24, latitude, longitude, time_position FROM adsb_state_vectors WHERE "
-        + " AND ".join(clauses)
-        + f" ORDER BY icao24, time_position LIMIT {MAX_TRACK_SAMPLES}",
-        tuple(params),
-    )
+    where = " AND ".join(clauses)
+    aircraft = {
+        str(row["icao24"]): row
+        for row in _src().adsb_rows(
+            f"""SELECT icao24, MAX(callsign) AS callsign, COUNT(*) AS point_count,
+                       MIN(time_position) AS first_t, MAX(time_position) AS last_t
+                FROM adsb_state_vectors WHERE {where} GROUP BY icao24""",
+            tuple(params),
+        )
+    }
+    total = sum(int(row["point_count"]) for row in aircraft.values())
+    stride = max(1, -(-total // MAX_TRACK_SAMPLES))
+    columns = "icao24, latitude, longitude, time_position"
+    if stride == 1:
+        query = f"SELECT {columns} FROM adsb_state_vectors WHERE {where} ORDER BY icao24, time_position"
+    else:
+        query = f"""SELECT {columns} FROM (
+                        SELECT {columns},
+                               ROW_NUMBER() OVER (PARTITION BY icao24 ORDER BY time_position) AS n,
+                               COUNT(*) OVER (PARTITION BY icao24) AS total
+                        FROM adsb_state_vectors WHERE {where})
+                    WHERE (n - 1) % {stride} = 0 OR n = total
+                    ORDER BY icao24, time_position"""
     tracks: dict[str, list[air.TrackPoint]] = {}
-    for row in rows:
+    for row in _src().adsb_rows(query, tuple(params)):
         tracks.setdefault(str(row["icao24"]), []).append(
             air.TrackPoint(float(row["longitude"]), float(row["latitude"]), float(row["time_position"]))
         )
-    return tracks
+    return TrackSamples(tracks, aircraft, start, end, defaulted, total, stride)
 
 
 def _adsb_track_features() -> list[dict[str, Any]]:
-    rows = _src().adsb_rows(
-        """SELECT icao24, MAX(callsign) AS callsign, COUNT(*) AS point_count,
-                  MIN(time_position) AS first_t, MAX(time_position) AS last_t
-           FROM adsb_state_vectors
-           WHERE latitude IS NOT NULL AND longitude IS NOT NULL
-           GROUP BY icao24 HAVING COUNT(*) >= 2"""
-    )
-    meta = {str(r["icao24"]): r for r in rows}
+    samples = adsb_samples()
     features = []
-    for icao24, points in _adsb_samples().items():
-        if icao24 not in meta or len(points) < 2:
+    for icao24, points in samples.tracks.items():
+        if len(points) < 2:
             continue
-        r = meta[icao24]
+        r = samples.aircraft[icao24]
         features.append(
             {
                 "type": "Feature",
@@ -139,6 +193,7 @@ def _adsb_track_features() -> list[dict[str, Any]]:
                     "icao24": icao24,
                     "callsign": (r.get("callsign") or "").strip() or None,
                     "point_count": r["point_count"],
+                    "points_drawn": len(points),
                     "first_seen_utc": air.iso_utc(r.get("first_t")),
                     "last_seen_utc": air.iso_utc(r.get("last_t")),
                 },
@@ -172,7 +227,7 @@ def _rlsm_features() -> list[dict[str, Any]]:
 def _latest_positions() -> dict[str, list[float]]:
     """Latest known position per aircraft: ADS-B (icao24), else RLSM (registration/callsign)."""
     latest: dict[str, list[float]] = {}
-    for icao24, points in _adsb_samples().items():
+    for icao24, points in adsb_samples().tracks.items():
         if points:
             latest[icao24] = [points[-1].lon, points[-1].lat]
     for feature in sorted(_rlsm_features(), key=lambda f: str((f["properties"] or {}).get("observed_at") or "")):
@@ -343,7 +398,8 @@ async def gis_layer_geojson(layer_id: str) -> JSONResponse:
 def gis_tracks_aoi(req: TracksAoiRequest) -> dict[str, Any]:
     """Per-aircraft entry/exit times and time inside the area, from ADS-B samples."""
     area, t0, t1, start, end = _parse_area(req)
-    tracks = _adsb_samples(t0, t1, req.icao24)
+    samples = adsb_samples(t0, t1, req.icao24)
+    tracks = samples.tracks
     results = []
     for icao24, points in sorted(tracks.items()):
         result = air.time_in_area(points, area)
@@ -354,12 +410,14 @@ def gis_tracks_aoi(req: TracksAoiRequest) -> dict[str, Any]:
         "producer_repo": PRODUCER_REPO,
         "geometry": req.geometry,
         "time_range": {"start": start, "end": end},
+        "sampling": samples.describe(),
         "aircraft_considered": len(tracks),
         "aircraft_entered": len(results),
         "aircraft": results[: req.limit],
         "truncated": len(results) > req.limit,
         "source_available": _src().adsb_db.is_file(),
-        "method": "Crossings located by bisection on the straight segment between consecutive samples; time interpolated linearly.",
+        "method": "Crossings located by bisection on the straight segment between consecutive samples; time interpolated linearly. "
+        + f"Samples more than {air.MAX_GAP_S // 60} minutes apart are not joined: nobody was watching in between.",
         "evidence_state": "COMPUTED",
     }
 
@@ -383,22 +441,32 @@ async def gis_scenario(req: ScenarioRequest) -> dict[str, Any]:
                 and (not start or key >= start) and (not end or key <= end)
             ]
         point_layers[layer_id] = features
-    return air.what_if_zone(
+    samples = adsb_samples(t0, t1)
+    result = air.what_if_zone(
         req.geometry,
         area,
-        tracks=_adsb_samples(t0, t1),
+        tracks=samples.tracks,
         point_layers=point_layers,
         zones=LOADERS["restricted_zones"](),
         areas_at=_areas_at,
         time_range=req.time_range,
     )
+    if samples.tracks and samples.window_defaulted:
+        result["notes"].append(
+            f"No time range was given: tracks are the last 24 recorded hours, to {air.iso_utc(samples.end)}."
+        )
+    if samples.stride > 1:
+        result["notes"].append(
+            f"Tracks were thinned to one sample in {samples.stride}; short entries can be missing."
+        )
+    return result
 
 
 @domain_router.get("/features/{layer_id}/{feature_id}/history")
 async def gis_feature_history(layer_id: str, feature_id: str) -> dict[str, Any]:
     """Timeline for an aircraft (ADS-B samples, RLSM sightings) or an observation."""
     if layer_id == "adsb_tracks":
-        points = _adsb_samples(icao24=feature_id).get(feature_id, [])
+        points = adsb_samples(icao24=feature_id).tracks.get(feature_id, [])
         events = [{"time_utc": air.iso_utc(p.t), "lon": p.lon, "lat": p.lat, "kind": "adsb_sample"} for p in points]
     elif layer_id == "rlsm_aircraft_positions":
         features = LOADERS[layer_id]()

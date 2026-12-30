@@ -71,7 +71,11 @@ Skywatcher-specific (`server/backend/gis_wiring.py`, analysis in
   segment between two samples, with time interpolated linearly. A segment whose
   samples are both outside but which clips the area is counted in
   `transits_between_samples` with no duration, because the samples cannot say how
-  long. The result is `COMPUTED` and reports `source_available`.
+  long. The result is `COMPUTED` and reports `source_available`. Two samples more
+  than 20 minutes apart are not joined: nobody knows where the aircraft was.
+  Without a `time_range` it covers the last 24 hours. When there are more samples
+  than one answer can hold, every aircraft is thinned evenly, none is left out,
+  and `sampling` says how much.
 - `POST /api/gis/scenario` — a what-if zone: which recorded aircraft and observations
   fall inside a drawn area, as a `gis-scenario-result/1.0` document. It is always
   `HYPOTHESIS`, `persisted: false`, and states that it is a retrospective geometry
