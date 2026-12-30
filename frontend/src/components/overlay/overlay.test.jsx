@@ -24,6 +24,13 @@ function renderFrame() {
 describe("MapViewFrame overlays", () => {
   beforeEach(() => localStorage.clear());
 
+  it("releases overlay insets on unmount for the next map route", () => {
+    const { store, unmount } = renderFrame();
+    expect(store.insets.bottom).toBeGreaterThan(0);
+    unmount();
+    expect(store.insets).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+  });
+
   it("declares one toggle per panel and opens only the default", () => {
     renderFrame();
     expect(screen.getByRole("heading", { level: 1, name: "Test view" })).toBeTruthy();

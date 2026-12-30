@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "source_commit": "d4e838e39843ba4e2b063e5a6ba5f2d336ae8abf",
+  "source_commit": "c2f5de98b1624153fb2a1a901f376fc6d0296129",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
