@@ -1,8 +1,8 @@
 {
   "schema_version": "federation.gui-runtime-receipt/1.0",
   "repository": "Jotaele44/skywatcher-pr",
-  "subject_commit": "5bc86ae8da3c9361cbade8fff8445aaf4c5a7f43",
-  "generated_at": "2026-12-30T04:33:45.492Z",
+  "subject_commit": "ecf940c2ad071c99c82978a5b8bce4dd90aa06c1",
+  "generated_at": "2026-12-30T15:06:46.356Z",
   "generator": {
     "tool": "playwright",
     "version": "1.66.1",
@@ -109,6 +109,13 @@
           "target": "/observations",
           "outcome": "pass",
           "detail": "/observations: 22 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/geo/corridors.geojson 200; GET /api/geo/infrastructure.geojson 200; GET /api/geo/observations/heatmap.geojson 200; GET /api/gis/catalog 200"
+        },
+        {
+          "id": "data:/ocean",
+          "kind": "route_backend_data",
+          "target": "/ocean",
+          "outcome": "pass",
+          "detail": "/ocean: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/ocean/vessels 200; vessel feed upstream_unavailable"
         },
         {
           "id": "data:/readiness",
@@ -320,6 +327,14 @@
           "detail": "/observations at 1280x900: 22 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/geo/corridors.geojson 200; GET /api/geo/infrastructure.geojson 200; GET /api/geo/observations/heatmap.geojson 200; GET /api/gis/catalog 200"
         },
         {
+          "id": "device:desktop:/ocean",
+          "kind": "device_route",
+          "target": "/ocean",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/ocean at 1280x900: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/ocean/vessels 200; vessel feed upstream_unavailable"
+        },
+        {
           "id": "device:desktop:/readiness",
           "kind": "device_route",
           "target": "/readiness",
@@ -486,6 +501,14 @@
           "device": "mobile_web",
           "outcome": "pass",
           "detail": "/observations at 390x844: 22 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/geo/corridors.geojson 200; GET /api/geo/infrastructure.geojson 200; GET /api/geo/observations/heatmap.geojson 200; GET /api/gis/catalog 200"
+        },
+        {
+          "id": "device:mobile_web:/ocean",
+          "kind": "device_route",
+          "target": "/ocean",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/ocean at 390x844: 19 backend responses, all 2xx/3xx; 17 entity list GETs; GET /api/apps/public-settings 200; GET /api/ocean/vessels 200; vessel feed upstream_unavailable"
         },
         {
           "id": "device:mobile_web:/readiness",
