@@ -111,7 +111,8 @@ export function useOceanHistory(active) {
     return () => controller.abort();
   }, [active, day, dayKey]);
 
-  const act = useCallback(async (request) => {
+  // Runs an import, cancel or removal; each answers with the new status.
+  const run = useCallback(async (request) => {
     setBusy(true);
     setActionError(null);
     try {
@@ -133,8 +134,6 @@ export function useOceanHistory(active) {
     status, published, day, receipt, minute, view, corridors, error, actionError, busy, importing, atMs,
     selectDay: setChosen,
     selectMinute: setMinute,
-    importDays: (start, end) => act(() => oceanClient.importDays(start, end)),
-    cancelImports: () => act(() => oceanClient.cancelImports()),
-    removeDay: (target) => act(() => oceanClient.removeDay(target)),
-  }), [status, published, day, receipt, minute, view, corridors, error, actionError, busy, importing, atMs, act]);
+    run,
+  }), [status, published, day, receipt, minute, view, corridors, error, actionError, busy, importing, atMs, run]);
 }

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Download, Trash2 } from "lucide-react";
+import { oceanClient } from "@/api/oceanClient";
 import { Credits, Rows, utc } from "@/ocean/oceanParts";
 import { planImport } from "@/ocean/useOceanHistory";
 import { FRESH_MINUTES } from "@/ocean/vesselModel";
@@ -89,6 +90,7 @@ function CorridorSection({ corridors }) {
 
 function ImportRow({ row, history }) {
   const percent = row.bytes_total ? Math.floor((100 * row.bytes_done) / row.bytes_total) : 0;
+  const retry = () => history.run(() => oceanClient.importDays(row.day, row.day));
   return (
     <li className="space-y-1 rounded-lg border border-border bg-card/60 p-2">
       <div className="flex items-center justify-between gap-2">
@@ -98,7 +100,7 @@ function ImportRow({ row, history }) {
       {row.status === "RUNNING" && <progress className="h-1.5 w-full" max={100} value={percent} aria-label={`Import of ${row.day}`} />}
       {row.message && <p className="text-amber-300">{row.message}</p>}
       {!["QUEUED", "RUNNING"].includes(row.status) && (
-        <button type="button" disabled={history.busy} onClick={() => history.importDays(row.day, row.day)} className="underline hover:text-primary disabled:opacity-60" aria-label={`Try ${row.day} again`}>Try again</button>
+        <button type="button" disabled={history.busy} onClick={retry} className="underline hover:text-primary disabled:opacity-60" aria-label={`Try ${row.day} again`}>Try again</button>
       )}
     </li>
   );
@@ -115,6 +117,13 @@ function ImportSection({ history }) {
   const plan = planImport(published.days, start, end, status.max_import_days);
   const again = status.days.filter((row) => row.day >= start && row.day <= end).length;
   const rows = status.imports.filter((row) => row.status !== "DONE");
+  const importRange = () => history.run(() => oceanClient.importDays(start, end));
+  const cancelImports = () => history.run(() => oceanClient.cancelImports());
+  const removeDay = () => {
+    const target = removing;
+    setRemoving(null);
+    history.run(() => oceanClient.removeDay(target));
+  };
   return (
     <section className="space-y-3" aria-label="Import days from NOAA">
       <h3 className="font-semibold text-foreground">Import days from NOAA</h3>
@@ -132,10 +141,10 @@ function ImportSection({ history }) {
           : plan.problem || `${plan.days} ${plan.days === 1 ? "day" : "days"}, ${megabytes(plan.bytes)} to download. Only positions around Puerto Rico are kept.${again ? ` ${again} already imported and will be replaced.` : ""}`)}
       </p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={BUTTON} disabled={busy || Boolean(published.reason) || Boolean(plan.problem)} onClick={() => history.importDays(start, end)}>
+        <button type="button" className={BUTTON} disabled={busy || Boolean(published.reason) || Boolean(plan.problem)} onClick={importRange}>
           <Download className="h-3.5 w-3.5" aria-hidden="true" />Import
         </button>
-        {importing && <button type="button" className={BUTTON} disabled={busy} onClick={history.cancelImports}>Cancel imports</button>}
+        {importing && <button type="button" className={BUTTON} disabled={busy} onClick={cancelImports}>Cancel imports</button>}
       </div>
       {history.actionError && <p role="alert" className="text-amber-300">{history.actionError}</p>}
       {rows.length > 0 && <ul className="space-y-2" aria-label="Imports">{rows.map((row) => <ImportRow key={row.day} row={row} history={history} />)}</ul>}
@@ -148,7 +157,7 @@ function ImportSection({ history }) {
                 <span className="text-foreground">{row.day}</span>
                 {removing === row.day ? (
                   <span className="flex gap-3">
-                    <button type="button" disabled={busy} className="font-semibold text-amber-300 underline" onClick={() => { setRemoving(null); history.removeDay(row.day); }}>Remove {row.day}</button>
+                    <button type="button" disabled={busy} className="font-semibold text-amber-300 underline" onClick={removeDay}>Remove {row.day}</button>
                     <button type="button" className="underline" onClick={() => setRemoving(null)}>Keep</button>
                   </span>
                 ) : (

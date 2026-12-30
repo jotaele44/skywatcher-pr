@@ -93,9 +93,6 @@ def _source() -> dict[str, Any]:
     }
 
 
-_WRITE = [Depends(require_ocean_history_access)]
-
-
 class ImportRequest(BaseModel):
     start: date
     end: date
@@ -136,7 +133,7 @@ def ocean_history_available(year: int = Query(..., ge=2009, le=2100)) -> dict[st
     }
 
 
-@router.post("/imports", status_code=202, dependencies=_WRITE)
+@router.post("/imports", status_code=202, dependencies=[Depends(require_ocean_history_access)])
 def ocean_history_import(body: ImportRequest) -> dict[str, Any]:
     if body.end < body.start:
         raise HTTPException(status_code=422, detail="The end day is before the start day.")
@@ -150,13 +147,13 @@ def ocean_history_import(body: ImportRequest) -> dict[str, Any]:
     return ocean_history_status()
 
 
-@router.post("/imports/cancel", dependencies=_WRITE)
+@router.post("/imports/cancel", dependencies=[Depends(require_ocean_history_access)])
 def ocean_history_cancel() -> dict[str, Any]:
     get_history_jobs().cancel()
     return ocean_history_status()
 
 
-@router.delete("/days/{day}", dependencies=_WRITE)
+@router.delete("/days/{day}", dependencies=[Depends(require_ocean_history_access)])
 def ocean_history_remove(day: date) -> dict[str, Any]:
     if not get_history_jobs().store.remove_day(day):
         raise HTTPException(status_code=404, detail="This day is not imported.")
