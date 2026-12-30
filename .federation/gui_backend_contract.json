@@ -68,7 +68,7 @@
         "route": "POST /api/entities/{entity_name}/filter",
         "rationale": "This endpoint filters and sorts entity rows in memory; it does not mutate persisted or session state.",
         "evidence": [
-          "server/backend/main.py:994-1009"
+          "server/backend/main.py:1004-1019"
         ]
       },
       {
@@ -103,7 +103,7 @@
         "evidence": [
           "server/backend/gis_wiring.py:397-422",
           "server/backend/gis_wiring.py:114-177",
-          "server/backend/main.py:1389-1402"
+          "server/backend/main.py:1399-1412"
         ]
       },
       {
@@ -682,7 +682,7 @@
       "classification": "CLIENT_STATE",
       "rationale": "Fits the shared map to the area of the last vessel answer with the map store's fitBounds.",
       "evidence": [
-        "frontend/src/pages/OceanWatcher.jsx:341",
+        "frontend/src/pages/OceanWatcher.jsx:361",
         "frontend/src/pages/OceanWatcher.jsx:276"
       ]
     },
@@ -717,7 +717,7 @@
       "classification": "CLIENT_STATE",
       "rationale": "Chooses the period that Show track asks for next; no request is made until then.",
       "evidence": [
-        "frontend/src/pages/OceanWatcher.jsx:93"
+        "frontend/src/pages/OceanWatcher.jsx:116"
       ]
     }
   ],
